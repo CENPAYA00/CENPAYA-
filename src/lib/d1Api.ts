@@ -84,8 +84,6 @@ export function getD1ApiUrl(path: string): string {
 }
 
 export async function d1Request<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
-  const headers = new Headers(options.headers);
-  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   // Resolve configuration before the network catch so a missing Pages
   // environment variable is reported accurately instead of looking like an outage.
   const apiUrl = getD1ApiUrl(path);
