@@ -71,13 +71,39 @@ async function isAuthorized(env, request) {
   return supplied.length > 0 && await safeEqual(supplied, expected);
 }
 
-async function readJson(request) {
-  const raw = await request.arrayBuffer();
-  if (raw.byteLength > MAX_BODY_BYTES) {
-    return { error: 'payload too large', status: 413 };
-  }
+async function readLimitedBody(request, maxBytes) {
+  if (!request.body) return { bytes: new Uint8Array() };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
   try {
-    const value = JSON.parse(new TextDecoder().decode(raw));
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { error: 'payload too large', status: 413 };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { bytes };
+}
+
+async function readJson(request) {
+  const raw = await readLimitedBody(request, MAX_BODY_BYTES);
+  if (raw.error) return raw;
+  try {
+    const value = JSON.parse(new TextDecoder().decode(raw.bytes));
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return { error: 'body must be an object', status: 400 };
     }
@@ -221,9 +247,9 @@ async function handleMedia(env, request, key, searchParams, authorized) {
   if (request.method === 'POST' || request.method === 'PUT') {
     const length = Number(request.headers.get('content-length') || 0);
     if (length > MAX_MEDIA_BYTES) return json(env, request, { error: 'file too large' }, 413);
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > MAX_MEDIA_BYTES) return json(env, request, { error: 'file too large' }, 413);
-    const object = await bucket.put(safeKey, bytes, {
+    const uploaded = await readLimitedBody(request, MAX_MEDIA_BYTES);
+    if (uploaded.error) return json(env, request, { error: 'file too large' }, 413);
+    const object = await bucket.put(safeKey, uploaded.bytes, {
       httpMetadata: { contentType: request.headers.get('content-type') || 'application/octet-stream' },
     });
     return json(env, request, { success: true, key: safeKey, size: object.size }, 201);
