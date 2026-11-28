@@ -1,4 +1,4 @@
-name = "cenpaya-d1-worker"
+name = "cenpaya-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"
 
@@ -19,9 +19,9 @@ binding = "AI"
 # Configure the following bindings in the D1 Worker's Cloudflare environment.
 # AI: existing Workers AI / AI Search binding used with AI_SEARCH_NAME.
 # CACHE: existing KV namespace; optional and only for rebuildable public cache.
-# OTP_DELIVERY: service binding to the Cenpaya API email-delivery Worker.
+# OTP_DELIVERY is not configured here; D1 auth delivery must use the configured provider integration.
 #
-# Configure these Worker variables:
+# Configure these Worker variables for the cenpaya-api D1 Worker:
 # ALLOWED_ORIGINS = exact comma-separated frontend origins
 # FRONTEND_URL = canonical frontend origin
 # GOOGLE_REDIRECT_URI = https://<this-worker-host>/api/auth/google/callback
