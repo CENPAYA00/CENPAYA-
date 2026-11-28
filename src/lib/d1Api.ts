@@ -86,11 +86,14 @@ export function getD1ApiUrl(path: string): string {
 export async function d1Request<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  // Resolve configuration before the network catch so a missing Pages
+  // environment variable is reported accurately instead of looking like an outage.
+  const apiUrl = getD1ApiUrl(path);
   const run = async (token: string | null): Promise<Response> => {
     const requestHeaders = new Headers(options.headers);
     if (options.body && !requestHeaders.has('Content-Type')) requestHeaders.set('Content-Type', 'application/json');
     if (token) requestHeaders.set('Authorization', `Bearer ${token}`);
-    return fetch(getD1ApiUrl(path), { ...options, headers: requestHeaders, credentials: 'include' });
+    return fetch(apiUrl, { ...options, headers: requestHeaders, credentials: 'include' });
   };
   let response: Response;
   try {
@@ -100,7 +103,7 @@ export async function d1Request<T>(path: string, options: RequestInit = {}): Pro
       if (refreshed) response = await run(refreshed);
     }
   } catch {
-    throw new Error('Unable to reach CenPaya services. Check your connection and D1 API configuration.');
+    throw new Error(`Unable to reach the D1 API at ${API_BASE}. Check the deployed Worker URL, Cloudflare Pages environment variable VITE_D1_API_URL, and Worker CORS settings.`);
   }
   const payload = await response.json().catch(() => ({})) as ApiResult<T>;
   if (!response.ok || payload.success === false) {
