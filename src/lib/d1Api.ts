@@ -47,7 +47,7 @@ export async function refreshD1Session(force = false): Promise<string | null> {
 }
 
 export function getD1ApiUrl(path: string): string {
-  if (!API_BASE) throw new Error('D1 API is not configured. Set VITE_D1_API_URL to the deployed D1 Worker URL.');
+  if (!API_BASE) throw new Error('D1 API is not configured. In Cloudflare Pages, add VITE_D1_API_URL with the deployed D1 Worker HTTPS URL, then trigger a new deployment.');
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
@@ -59,8 +59,9 @@ export async function d1Request<T>(path: string, options: RequestInit = {}): Pro
   let response: Response;
   try {
     response = await fetch(getD1ApiUrl(path), { ...options, headers, credentials: 'include' });
-  } catch {
-    throw new Error('Unable to reach CenPaya services. Check your connection and D1 API configuration.');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'Network request failed';
+    throw new Error(`Unable to reach the D1 Worker at ${API_BASE || '(missing VITE_D1_API_URL)'}. Check the Worker URL, its availability, and its CORS allowed origins. Details: ${detail}`);
   }
   const payload = await response.json().catch(() => ({})) as ApiResult<T>;
   if (!response.ok || payload.success === false) {
