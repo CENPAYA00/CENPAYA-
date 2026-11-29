@@ -38,14 +38,14 @@ export async function rateLimit(env:Env,key:string,max:number,windowSeconds:numb
   return (row?.count||0)<=max;
 }
 export async function sendOtp(env:Env,db:D1Database,userId:string,channel:"email"|"sms",destination:string,purpose:"verify_email"|"verify_phone"|"password_reset"):Promise<boolean>{
-  if(!env.OTP_DELIVERY || !env.OTP_PEPPER)return false;
+  if(!env.OTP_DELIVERY || !env.OTP_PEPPER || !env.D1_INTERNAL_CALL_SECRET)return false;
   const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
   const id=uuid(), codeHash=await hmac(userId+":"+purpose+":"+code,env.OTP_PEPPER);
   const expires=new Date(Date.now()+10*60*1000).toISOString();
   await db.prepare("DELETE FROM otp_codes WHERE user_id=? AND purpose=? AND verified_at IS NULL").bind(userId,purpose).run();
   await db.prepare("INSERT INTO otp_codes(id,user_id,channel,destination,provider,purpose,code_hash,expires_at) VALUES(?,?,?,?,?,?,?,?)")
     .bind(id,userId,channel,destination,"worker",purpose,codeHash,expires).run();
-  const response=await env.OTP_DELIVERY.fetch("https://otp-delivery.internal/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel,destination,code,purpose})});
+  const response=await env.OTP_DELIVERY.fetch("https://otp-delivery.internal/send",{method:"POST",headers:{"Content-Type":"application/json","X-CenPaya-Internal-Secret":env.D1_INTERNAL_CALL_SECRET},body:JSON.stringify({channel,destination,code,purpose})});
   if(!response.ok){await db.prepare("DELETE FROM otp_codes WHERE id=?").bind(id).run();return false;}
   return true;
 }
