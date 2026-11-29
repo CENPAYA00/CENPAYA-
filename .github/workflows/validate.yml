@@ -14,7 +14,7 @@ on:
 
 jobs:
   frontend:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/d1-worker-api-v2' || github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,12 +22,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run dup-check
 
   supabase-worker:
-    if: github.ref == 'refs/heads/migration/supabase-worker-api' || github.event_name == 'pull_request' && github.base_ref == 'migration/supabase-worker-api'
+    if: github.ref == 'refs/heads/migration/supabase-worker-api' || github.event_name == 'pull_request' && (github.head_ref == 'migration/supabase-worker-api' || github.base_ref == 'migration/supabase-worker-api')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -43,7 +43,7 @@ jobs:
       - run: npm run build
 
   d1-worker:
-    if: github.ref == 'refs/heads/migration/d1-worker-api-v2' || github.event_name == 'pull_request' && github.base_ref == 'migration/d1-worker-api-v2'
+    if: github.ref == 'refs/heads/migration/d1-worker-api-v2' || github.event_name == 'pull_request' && (github.head_ref == 'migration/d1-worker-api-v2' || github.base_ref == 'migration/d1-worker-api-v2')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

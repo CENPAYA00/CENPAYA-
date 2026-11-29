@@ -1,6 +1,9 @@
+import { cpus } from 'node:os';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const hasCpuInfo = cpus().length > 0;
 
 const brandIcon = '/icons/image_76ec5c90%20(1)%20(1)%20(1).png';
 
@@ -27,6 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        ...(hasCpuInfo ? {} : { mode: 'development' as const }),
         importScripts: ['/push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         // Never cache authenticated API responses. D1 owns non-financial
