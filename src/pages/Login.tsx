@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { d1Login, d1Request } from '../lib/d1Api';
 import { useNavigate, Link } from 'react-router-dom';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -98,6 +99,8 @@ export default function Login() {
           >
             {loading ? 'Logging in...' : 'Log In'}
           </button>
+
+          <GoogleSignInButton />
 
           <div className="text-center mt-5 pt-5 border-t border-gray-100 dark:border-darkline">
             <p className="text-sm text-gray-500">
