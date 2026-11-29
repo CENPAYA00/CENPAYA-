@@ -19,7 +19,11 @@ binding = "AI"
 # Configure the following bindings in the D1 Worker's Cloudflare environment.
 # AI: existing Workers AI / AI Search binding used with AI_SEARCH_NAME.
 # CACHE: existing KV namespace; optional and only for rebuildable public cache.
-# OTP_DELIVERY is not configured here; D1 auth delivery must use the configured provider integration.
+[[services]]
+binding = "OTP_DELIVERY"
+service = "cenpaya-otp-delivery"
+
+# OTP delivery uses the dedicated internal Worker service binding above.
 #
 # Configure these Worker variables for the cenpaya-api D1 Worker:
 # ALLOWED_ORIGINS = exact comma-separated frontend origins
