@@ -9,7 +9,7 @@ const request = (body, secret = "test-secret", method = "POST") => new Request("
 });
 
 test("rejects requests without the internal shared secret", async () => {
-  const response = await worker.fetch(request({}), env);
+  const response = await worker.fetch(request({}, ""), env);
   assert.equal(response.status, 401);
 });
 
