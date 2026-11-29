@@ -4,7 +4,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
 import DobPicker from '../components/DobPicker';
-import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export default function Signup() {
   const [firstName, setFirstName] = useState('');
@@ -278,8 +277,6 @@ export default function Signup() {
               <Link to="/" className="text-accent font-bold">{t('login')}</Link>
             </p>
           </div>
-
-          <GoogleSignInButton label="Sign up with Google" />
         </form>
 
         <p className="text-center text-xs text-gray-400 mt-4 leading-relaxed">
