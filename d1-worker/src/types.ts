@@ -7,6 +7,8 @@ export type User = {
 export interface Env {
   DB: D1Database;
   ALLOWED_ORIGINS: string;
+  SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
   OTP_PEPPER: string;
   OTP_DELIVERY?: Fetcher;
   SESSION_TTL_SECONDS?: string;
