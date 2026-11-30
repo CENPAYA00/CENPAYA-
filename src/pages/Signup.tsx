@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { d1Register } from '../lib/d1Api';
+import { d1GoogleSignIn, d1Register } from '../lib/d1Api';
 import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
@@ -21,9 +21,11 @@ export default function Signup() {
   const navigate = useNavigate();
   const { t, lang, setLang } = useI18n();
 
-  const handleGoogleSignup = () => {
-    const returnTo = window.location.origin;
-    window.location.assign(`/api/auth/google/start?return_to=${encodeURIComponent(returnTo)}`);
+  const handleGoogleSignup = async () => {
+    setErrorMsg('');
+    if (!accepted) return setErrorMsg('Please accept the Terms of Service and Privacy Policy before continuing with Google.');
+    try { await d1GoogleSignIn(); }
+    catch (error) { setErrorMsg(error instanceof Error ? error.message : 'Google sign-in is not available.'); }
   };
 
   const passwordChecks = {
