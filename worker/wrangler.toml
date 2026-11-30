@@ -14,7 +14,7 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 [[services]]
 binding = "D1_IDENTITY"
-service = "cenpaya-d1-worker"
+service = "cenpaya-api"
 
 # Configure as Cloudflare Worker secrets, never commit values:
 # SUPABASE_ANON_KEY
