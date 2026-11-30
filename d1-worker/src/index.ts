@@ -1,5 +1,6 @@
 import type { Env } from "./types.js";
 import { handleGoogleOAuth } from "./oauth.js";
+import { handleSessionExchange } from "./supabase-auth.js";
 import { auth } from "./auth.js";
 import { handleAuthRoutes } from "./auth-routes.js";
 import { handleInternalRoutes } from "./internal.js";
@@ -88,6 +89,11 @@ function withCors(response: Response, request: Request, env: Env): Response {
 async function handle(request:Request,env:Env):Promise<Response>{
   const pre=cors(request,env); if(pre)return pre;
   const url=new URL(request.url), path=url.pathname.replace(/\/$/,"")||"/", method=request.method.toUpperCase();
+  const exchangeResponse=await handleSessionExchange(request,env,path,method);
+  if(exchangeResponse)return exchangeResponse;
+  // Supabase owns email/password, Google, email OTP and password-reset authentication.
+  // Keep only the existing D1 phone-verification endpoints for the account settings flow.
+  if(path.startsWith("/api/auth/") && path!=="/api/auth/verify" && path!=="/api/auth/otp/resend")return fail("Sign-in moved to Supabase.",410);
   const oauthResponse = await handleGoogleOAuth(request,env,url,path,method);
   if(oauthResponse)return oauthResponse;
   if(path==="/health"&&method==="GET"){
