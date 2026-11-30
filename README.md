@@ -15,10 +15,11 @@ Existing paths are kept stable because Vite, Wrangler, Supabase CLI, migrations,
 
 ## Backend split
 
-- **Cloudflare Worker + D1:** authentication, verification, profiles, marketplace, social content, chat, notifications, and general application data.
-- **Supabase:** all financial operations, referrals, boosts, subscriptions, platform API vault, and the complete admin/super-admin control plane, including roles, permissions, staff access, audit, platform settings, and administrative actions.
+- **Supabase Auth:** email/password registration and login, Google sign-in, email verification, password reset, and the browser authentication session.
+- **Cloudflare Worker + D1:** application profiles, marketplace, social content, chat, notifications, and general application data. The D1 Worker validates Supabase access tokens and issues short-lived D1 session tokens for existing APIs.
+- **Supabase:** financial operations, referrals, boosts, subscriptions, platform API vault, and the complete admin/super-admin control plane, including roles, permissions, staff access, audit, platform settings, and administrative actions.
 
-The D1 Worker is the source of user identity. Supabase Auth is not used for application login or email/phone verification. Keep authenticated API responses out of PWA caches.
+The D1 Worker does not own email/password or Google authentication. Its short-lived session token remains the identity credential for existing D1 APIs and the private Supabase Worker service binding. Phone verification remains on the existing D1 OTP route for account verification settings. Keep authenticated API responses out of PWA caches.
 
 ## Local commands
 
