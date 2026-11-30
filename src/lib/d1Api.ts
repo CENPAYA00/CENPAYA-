@@ -40,6 +40,13 @@ export function setD1Token(token: string | null) {
   if (!token && refreshTimer) { clearTimeout(refreshTimer); refreshTimer = undefined; }
 }
 
+/* Prevent a previous user's in-memory D1 token surviving an account switch or sign-out. */
+supabaseAuth.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) {
+    setD1Token(null);
+  }
+});
+
 /**
  * Supabase Auth proves the browser identity. Its access token is exchanged for a short-lived
  * D1 session token used by existing D1 APIs and the private Supabase Worker binding.
