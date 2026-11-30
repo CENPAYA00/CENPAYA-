@@ -74,6 +74,12 @@ test("refuses banned or inactive accounts", async () => {
   assert.equal((await exchange(FAKE_JWT + "4", baseEnv(db))).status, 403);
 });
 
+test("refuses an unverified Supabase email", async () => {
+  withSupabase({ id: USER_ID, email: "s@x.com", email_confirmed_at: null, confirmed_at: null, user_metadata: {} });
+  const response = await exchange(FAKE_JWT + "6", baseEnv(makeDb({ existing: activeUser })));
+  assert.equal(response.status, 403);
+});
+
 test("is unavailable until SUPABASE_URL and SUPABASE_ANON_KEY are configured", async () => {
   assert.equal((await exchange(FAKE_JWT + "5", { DB: makeDb() })).status, 401);
 });
