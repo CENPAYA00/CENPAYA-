@@ -46,11 +46,11 @@ export default function ForgotPassword() {
             </div>
           ) : !sent ? (
             <>
-              <p className="text-[10px] text-gray-500 mb-4">Enter your account email or phone number. We will send a password reset code to your verified contact.</p>
+              <p className="text-[10px] text-gray-500 mb-4">Enter the email address linked to your account. We will send a password reset code to that email.</p>
               <form onSubmit={handleRequest}>
-                <label className="block text-[10px] font-medium text-gray-600 mb-1">Email or Phone Number</label>
+                <label className="block text-[10px] font-medium text-gray-600 mb-1">Email address</label>
                 <div className="relative mb-3"><Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input type="text" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email or phone" className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-accent bg-gray-50" required />
+                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-accent bg-gray-50" required />
                 </div>
                 {errorMsg && <div className="bg-red-50 border border-red-200 text-red-600 text-[10px] p-2 rounded-lg mb-3">{errorMsg}</div>}
                 <button type="submit" disabled={loading} className="w-full bg-brand text-white font-bold py-2.5 rounded-lg text-xs disabled:opacity-50">{loading ? 'Sending...' : 'Send Reset Code'}</button>
