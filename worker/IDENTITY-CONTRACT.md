@@ -73,7 +73,7 @@ Do not auto-create a Supabase user, insert a shadow identity, copy the D1 profil
 ## Required Cloudflare bindings and secrets
 
 **Supabase Worker**
-- Service binding `D1_IDENTITY` → service `cenpaya-d1-worker`.
+- Service binding `D1_IDENTITY` → service `cenpaya-api` (the deployed D1 Worker name). The D1 identity assertion JWT issuer remains `cenpaya-d1-worker`.
 - Secrets `D1_INTERNAL_CALL_SECRET`, `D1_TO_SUPABASE_HMAC_SECRET`, and the active Supabase JWT signing material.
 - Variables `SUPABASE_URL`, `SUPABASE_JWT_ALGORITHM`, `SUPABASE_ANON_KEY`, and exact allowed frontend origins.
 
