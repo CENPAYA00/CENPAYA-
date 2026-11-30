@@ -23,6 +23,34 @@ const queryClient = new QueryClient({
   },
 });
 
+class AppErrorBoundary extends React.Component<React.PropsWithChildren, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24, background: '#eef2f0', color: '#12261c', fontFamily: 'system-ui, sans-serif' }}>
+          <section style={{ width: '100%', maxWidth: 420, padding: 24, borderRadius: 20, background: '#fff', textAlign: 'center', boxShadow: '0 8px 30px rgba(0,0,0,.08)' }}>
+            <h1 style={{ fontSize: 24, fontWeight: 800, marginBottom: 8 }}>CenPaya</h1>
+            <p style={{ marginBottom: 20 }}>The page could not load. Please try again.</p>
+            <button onClick={() => window.location.reload()} style={{ width: '100%', padding: 13, borderRadius: 12, background: '#0F5132', color: '#fff', fontWeight: 700 }}>Reload page</button>
+            <p style={{ marginTop: 16, fontSize: 14 }}>
+              <a href="/login" style={{ color: '#0F5132', fontWeight: 700 }}>Log in</a>
+              {' · '}
+              <a href="/signup" style={{ color: '#0F5132', fontWeight: 700 }}>Create account</a>
+            </p>
+          </section>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   console.error('[CenPaya] Mount failed: #root element not found in index.html');
@@ -40,7 +68,7 @@ if (!rootElement) {
               <SoundProvider>
                 {/* 3. Render the popup host */}
                 <NotifyHost />
-                <App />
+                <AppErrorBoundary><App /></AppErrorBoundary>
               </SoundProvider>
             </I18nProvider>
           </ThemeProvider>
