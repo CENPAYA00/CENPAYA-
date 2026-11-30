@@ -59,6 +59,7 @@ export async function resolveSupabaseUser(token: string, env: Env): Promise<Reso
   if (!looksLikeJwt(token)) return { error: "unauthorized", status: 401 };
   const identity = await lookup(token, env);
   if (!identity) return { error: "unauthorized", status: 401 };
+  if (!identity.confirmed) return { error: "Verify your email address before signing in", status: 403 };
   const db = env.DB;
 
   let user = await readUser(db, identity.id);
