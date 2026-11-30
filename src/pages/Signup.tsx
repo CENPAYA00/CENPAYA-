@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { d1Register } from '../lib/d1Api';
+import { supabase } from '../lib/supabase';
+import { exchangeSupabaseSession } from '../lib/d1Api';
 import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
@@ -18,6 +19,7 @@ export default function Signup() {
   const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
   const navigate = useNavigate();
   const { t, lang, setLang } = useI18n();
 
@@ -42,13 +44,12 @@ export default function Signup() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-
-    if (!firstName || !lastName) return setErrorMsg('Please enter your first and last name.');
+    setNoticeMsg('');
+    if (!firstName.trim() || !lastName.trim()) return setErrorMsg('Please enter your first and last name.');
     if (!passwordValid) return setErrorMsg('Password must contain at least 12 characters, a letter and a number.');
     if (!passwordsMatch) return setErrorMsg('Passwords do not match.');
     if (!gender) return setErrorMsg('Please select your gender.');
     if (!dob) return setErrorMsg('Please select your date of birth.');
-
     const age = calculateAge(dob);
     if (age === null || age < 13) return setErrorMsg(t('must_be_13'));
     if (age > 120) return setErrorMsg('Please enter a valid date of birth.');
@@ -56,27 +57,52 @@ export default function Signup() {
 
     setLoading(true);
     const cleanEmail = email.trim().toLowerCase();
-    const baseUsername = `${firstName.toLowerCase()}_${lastName.toLowerCase()}`
-      .replace(/\s+/g, '')
-      .replace(/[^a-z0-9_]/g, '')
-      .slice(0, 22) || 'cenpaya_user';
-    const suffix = Math.floor(Math.random() * 9000 + 1000).toString();
-    const username = `${baseUsername}_${suffix}`.slice(0, 30);
+    const baseUsername = (firstName.toLowerCase() + '_' + lastName.toLowerCase())
+      .replace(/\s+/g, '').replace(/[^a-z0-9_]/g, '').slice(0, 22) || 'cenpaya_user';
+    const username = (baseUsername + '_' + Math.floor(Math.random() * 9000 + 1000)).slice(0, 30);
     try {
-      const result = await d1Register({
-        username,
-        display_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+      const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        gender,
-        date_of_birth: dob,
-        preferred_lang: lang === 'fr' ? 'fr' : 'en',
-        terms_accepted: true,
+        options: {
+          emailRedirectTo: window.location.origin + '/login',
+          data: {
+            username,
+            display_name: (firstName.trim() + ' ' + lastName.trim()).trim(),
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            gender,
+            date_of_birth: dob,
+            preferred_language: lang === 'fr' ? 'fr' : 'en',
+            terms_accepted: true,
+          },
+        },
       });
-      navigate(`/verify-otp?email=${encodeURIComponent(cleanEmail)}&user_id=${encodeURIComponent(result.user_id)}&purpose=verify_email`);
+      if (error) throw error;
+      if (data.session?.access_token) {
+        await exchangeSupabaseSession(data.session.access_token);
+        navigate('/onboarding', { replace: true });
+      } else {
+        setNoticeMsg('Check your email and confirm your address. Then return here to log in.');
+      }
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Unable to create your account.');
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignup = async () => {
+    setErrorMsg('');
+    setNoticeMsg('');
+    if (!accepted) { setErrorMsg('Please accept the Terms of Service and Privacy Policy first.'); return; }
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/login' },
+    });
+    if (error) {
+      setErrorMsg(error.message);
       setLoading(false);
     }
   };
@@ -256,6 +282,7 @@ export default function Signup() {
             </span>
           </label>
 
+          {noticeMsg && <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-700 mb-4">{noticeMsg}</div>}
           {errorMsg && (
             <div className="bg-red-50 border border-red-200 text-red-600 text-sm p-3 rounded-xl mb-4">
               {errorMsg}
@@ -271,6 +298,7 @@ export default function Signup() {
           </button>
 
 
+          <button type="button" onClick={handleGoogleSignup} disabled={loading} className="w-full mt-3 border border-gray-200 dark:border-darkline rounded-xl py-3 font-semibold text-sm text-navy dark:text-white disabled:opacity-50">Continue with Google</button>
           <div className="text-center mt-6 pt-5 border-t border-gray-100 dark:border-darkline">
             <p className="text-sm text-gray-500">
               {t('already_have_account')}{' '}
@@ -300,4 +328,3 @@ function PasswordCheck({ label, ok }: { label: string; ok: boolean }) {
       <span className={`text-xs ${ok ? 'text-green-600 font-medium' : 'text-gray-400'}`}>{label}</span>
     </div>
   );
-      }
