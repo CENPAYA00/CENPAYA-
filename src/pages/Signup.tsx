@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabaseAuth } from '../lib/supabaseAuth';
+import { supabaseAuth, authConfigError } from '../lib/supabaseAuth';
 import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
@@ -21,6 +21,7 @@ export default function Signup() {
   const [errorMsg, setErrorMsg] = useState('');
   const navigate = useNavigate();
   const { t, lang, setLang } = useI18n();
+  const configError = authConfigError();
 
   const passwordChecks = {
     length: password.length >= 12,
@@ -43,8 +44,9 @@ export default function Signup() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    if (configError) return setErrorMsg(configError);
 
-    if (!firstName || !lastName) return setErrorMsg('Please enter your first and last name.');
+    if (!firstName.trim() || !lastName.trim()) return setErrorMsg('Please enter your first and last name.');
     if (!passwordValid) return setErrorMsg('Password must contain at least 12 characters, a letter and a number.');
     if (!passwordsMatch) return setErrorMsg('Passwords do not match.');
     if (!gender) return setErrorMsg('Please select your gender.');
@@ -124,6 +126,8 @@ export default function Signup() {
             Buy. Sell. Grow. Africa's marketplace.
           </p>
         </div>
+
+        {configError && <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{configError}</div>}
 
         <form onSubmit={handleSignup} className="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-darkline">
           <h2 className="text-lg font-bold text-navy dark:text-white mb-4">{t('create_your_account')}</h2>
