@@ -1,3 +1,4 @@
+import { supabase } from './supabase';
 const API_BASE = String(import.meta.env.VITE_D1_API_URL ?? '').trim().replace(/\/$/, '');
 let sessionToken: string | null = null;
 let sessionTokenExpiresAt = 0;
@@ -33,17 +34,30 @@ export function getD1Token(): string | null {
 
 export function setD1Token(token: string | null) { sessionToken = token; sessionTokenExpiresAt = token ? Date.now() + 900_000 : 0; }
 
+export async function exchangeSupabaseSession(accessToken: string): Promise<string> {
+  const response = await fetch(getD1ApiUrl('/api/session/exchange'), {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    cache: 'no-store',
+  }).catch(() => { throw new Error('Unable to connect to the authentication service.'); });
+  const payload = await response.json().catch(() => ({})) as { success?: boolean; token?: string; error?: string; expires_in?: number };
+  if (!response.ok || !payload.token) throw new D1ApiError(payload.error || 'Unable to create your CenPaya session.', response.status);
+  setD1Token(payload.token);
+  sessionTokenExpiresAt = Date.now() + Math.max(60, Number(payload.expires_in) || 900) * 1000;
+  return payload.token;
+}
+
 export async function refreshD1Session(force = false): Promise<string | null> {
   if (!force && getD1Token()) return sessionToken;
   try {
-    const response = await fetch(getD1ApiUrl('/api/auth/refresh'), {
-      method: 'POST', credentials: 'include', cache: 'no-store',
-    });
-    const payload = await response.json().catch(() => ({})) as { token?: string; expires_in?: number };
-    sessionToken = response.ok && typeof payload.token === 'string' ? payload.token : null;
-    sessionTokenExpiresAt = sessionToken ? Date.now() + Math.max(60, Number(payload.expires_in) || 900) * 1000 : 0;
-    return sessionToken;
-  } catch { sessionToken = null; sessionTokenExpiresAt = 0; return null; }
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session?.access_token) { setD1Token(null); return null; }
+    return await exchangeSupabaseSession(data.session.access_token);
+  } catch {
+    setD1Token(null);
+    return null;
+  }
 }
 
 export function getD1ApiUrl(path: string): string {
@@ -52,19 +66,26 @@ export function getD1ApiUrl(path: string): string {
 }
 
 export async function d1Request<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
-  const headers = new Headers(options.headers);
-  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const token = getD1Token();
-  if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
+  const apiUrl = getD1ApiUrl(path);
+  const run = (token: string | null) => {
+    const headers = new Headers(options.headers);
+    if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    if (token) headers.set('Authorization', 'Bearer ' + token);
+    return fetch(apiUrl, { ...options, headers, credentials: 'include', cache: 'no-store' });
+  };
   let response: Response;
   try {
-    response = await fetch(getD1ApiUrl(path), { ...options, headers, credentials: 'include' });
+    response = await run(getD1Token());
+    if (response.status === 401) {
+      const refreshed = await refreshD1Session(true);
+      if (refreshed) response = await run(refreshed);
+    }
   } catch {
     throw new Error('Unable to reach CenPaya services. Check your connection and D1 API configuration.');
   }
   const payload = await response.json().catch(() => ({})) as ApiResult<T>;
   if (!response.ok || payload.success === false) {
-    throw new D1ApiError(payload.error || `Request failed (${response.status})`, response.status);
+    throw new D1ApiError(payload.error || 'Request failed (' + response.status + ')', response.status);
   }
   return payload;
 }
@@ -122,6 +143,6 @@ export function d1UpdateProfile(input: Record<string, unknown>) {
 }
 
 export async function d1Logout() {
-  try { await d1Request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }); }
-  finally { setD1Token(null); }
+  try { await d1Request<{ success: boolean }>('/api/session/logout', { method: 'POST' }); }
+  finally { setD1Token(null); await supabase.auth.signOut(); }
 }
