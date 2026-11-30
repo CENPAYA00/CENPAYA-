@@ -47,7 +47,14 @@ export default function Layout() {
 
     const init = async () => {
       // 1. Check Supabase session first (this is the main auth now)
-      const { data: { session } } = await supabaseAuth.auth.getSession();
+      let session = null;
+      try {
+        const { data, error } = await supabaseAuth.auth.getSession();
+        if (error) throw error;
+        session = data.session;
+      } catch (error) {
+        console.error('[CenPaya] Supabase session check failed:', error);
+      }
 
       if (!session || !active) {
         if (active) {
@@ -227,4 +234,3 @@ function NavItem({ to, icon, label, badge = 0 }: { to: string; icon: React.React
       <span className="text-[9px] mt-1 font-semibold">{label}</span>
     </NavLink>
   );
-           }
