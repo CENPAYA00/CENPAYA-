@@ -37,11 +37,9 @@ The rate limiter uses Upstash Redis when configured and the existing D1 `rate_li
 
 ## Browser session security
 
-Browser login, OTP verification, and password-reset completion issue the `cenpaya_session` cookie with `HttpOnly; Secure; SameSite=None`. D1 CORS allows credentials only for the exact configured `ALLOWED_ORIGINS`. The frontend no longer persists D1 bearer tokens in `localStorage`; login, OTP verification, password reset, and Google OAuth set the long-lived HttpOnly refresh cookie. `POST /api/auth/refresh` issues a separate 15-minute bearer token that is retained in memory only. D1 API requests can fall back to the refresh cookie when the in-memory token expires. Logout revokes the refresh session and clears the cookie.
+Supabase Auth stores and refreshes the browser authentication session. The frontend sends its Supabase access token only to `POST /api/session/exchange`; the D1 Worker validates it against Supabase and returns a separate 15-minute D1 bearer token held in memory. Existing D1 routes and the Supabase Worker private service binding continue to use that D1 token. The browser never receives the internal HMAC secret or the Supabase signing key. Logout revokes the current D1 session and signs out of Supabase.
 
-Use HTTPS and configure the frontend and D1 Worker on compatible custom domains. If the Worker is on a third-party `workers.dev` origin, browser third-party-cookie restrictions may block the cookie; validate the deployed domain arrangement before enabling this flow in production.
-
-The Supabase Worker calls the D1 identity service binding with a verified in-memory bearer token. The browser never receives the internal HMAC secret or the Supabase signing key.
+The D1 Worker requires `SUPABASE_URL` and `SUPABASE_ANON_KEY` to validate Supabase access tokens. Email/password, Google, email OTP, and password reset are handled by Supabase Auth. The existing D1 phone-verification OTP routes remain available for the account settings flow. Configure exact frontend origins in `ALLOWED_ORIGINS` and keep authenticated API responses out of caches.
 
 Private `POST /internal/v1/idempotency/consume` also accepts only the shared internal secret and currently provides one-time consumption for marketplace order idempotency keys.
 
