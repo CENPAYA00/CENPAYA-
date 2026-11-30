@@ -1,7 +1,8 @@
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Home, Store, MessageCircle, User, Plus, Bell, Search, Menu, Shield, Briefcase } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { d1Me, d1Request } from '../lib/d1Api';
+import { d1Me, d1Request, exchangeSupabaseSession, setD1Token } from '../lib/d1Api';
+import { supabase } from '../lib/supabase';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import Sidebar from './Sidebar';
 import { useSound } from '../contexts/sound';
@@ -43,8 +44,14 @@ export default function Layout() {
     let active = true;
     let timer: number | undefined;
     const init = async () => {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        if (active) navigate('/login', { replace: true, state: { from: location.pathname } });
+        return;
+      }
+      await exchangeSupabaseSession(sessionData.session.access_token);
       let user;
-      try { ({ user } = await d1Me()); } catch { return; }
+      try { ({ user } = await d1Me()); } catch { if (active) navigate('/login', { replace: true }); return; }
       if (!user || !active) return;
       setUserId(user.id);
       let role = '';
@@ -86,9 +93,12 @@ export default function Layout() {
       await refreshNotifications();
       timer = window.setInterval(() => { void refreshNotifications(); }, 15000);
     };
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) { setD1Token(null); navigate('/login', { replace: true }); }
+    });
     void init();
-    return () => { active = false; if (timer) window.clearInterval(timer); };
-  }, [play]);
+    return () => { active = false; if (timer) window.clearInterval(timer); authListener.subscription.unsubscribe(); };
+  }, [play, navigate, location.pathname]);
 
   const goToPanel = () => {
     if (staffRole === 'owner' || staffRole === 'super_admin') navigate('/admin');
@@ -196,4 +206,3 @@ function NavItem({ to, icon, label, badge = 0 }: { to: string; icon: React.React
       <span className="text-[9px] mt-1 font-semibold">{label}</span>
     </NavLink>
   );
-    }
