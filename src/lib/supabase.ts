@@ -25,8 +25,8 @@ const safeKey = supabaseConfig.ready ? supabaseAnonKey : 'placeholder-anon-key';
 
 export const supabase = createClient(safeUrl, safeKey, {
   auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
   },
 });
