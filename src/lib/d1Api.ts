@@ -41,7 +41,7 @@ export function setD1Token(token: string | null) {
 }
 
 /* Prevent a previous user's in-memory D1 token surviving an account switch or sign-out. */
-supabaseAuth.auth.onAuthStateChange((event, session) => {
+supabaseAuth.auth.onAuthStateChange((event: string, session: unknown) => {
   if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) {
     setD1Token(null);
   }
