@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { d1Login, d1Request } from '../lib/d1Api';
+import React, { useEffect, useState } from 'react';
+import { d1Login, d1Me, d1Request, refreshD1Session } from '../lib/d1Api';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import { useNavigate, Link } from 'react-router-dom';
 
 export default function Login() {
@@ -10,24 +11,44 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState('');
   const navigate = useNavigate();
 
+  const routeAfterLogin = async (user: { role: string; onboarding_completed: boolean }) => {
+    if (user.role === 'owner' || user.role === 'super_admin') navigate('/admin');
+    else if (user.role === 'support_agent' || user.role === 'staff_member') navigate('/staff');
+    else {
+      let staffWorkspace = false;
+      try {
+        const workspace = await d1Request<{ data: { role: string } }>('/api/staff/profile');
+        staffWorkspace = workspace.data?.role === 'staff_member';
+      } catch { /* Ordinary members do not have a staff workspace. */ }
+      if (staffWorkspace) navigate('/staff');
+      else if (!user.onboarding_completed) navigate('/onboarding');
+      else navigate('/home');
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const token = await refreshD1Session(true);
+      if (!token || cancelled) return;
+      try {
+        const { user } = await d1Me();
+        if (!cancelled) await routeAfterLogin(user);
+      } catch (error) {
+        if (!cancelled) setErrorMsg(error instanceof Error ? error.message : 'Unable to sign you in.');
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setLoading(true);
     try {
       const { user } = await d1Login(email.trim(), password);
-      if (user.role === 'owner' || user.role === 'super_admin') navigate('/admin');
-      else if (user.role === 'support_agent' || user.role === 'staff_member') navigate('/staff');
-      else {
-        let staffWorkspace = false;
-        try {
-          const workspace = await d1Request<{ data: { role: string } }>('/api/staff/profile');
-          staffWorkspace = workspace.data?.role === 'staff_member';
-        } catch { /* Ordinary members do not have a staff workspace. */ }
-        if (staffWorkspace) navigate('/staff');
-        else if (!user.onboarding_completed) navigate('/onboarding');
-        else navigate('/home');
-      }
+      await routeAfterLogin(user);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Unable to log in.');
     } finally { setLoading(false); }
@@ -98,6 +119,8 @@ export default function Login() {
           >
             {loading ? 'Logging in...' : 'Log In'}
           </button>
+
+          <GoogleSignInButton />
 
           <div className="text-center mt-5 pt-5 border-t border-gray-100 dark:border-darkline">
             <p className="text-sm text-gray-500">
