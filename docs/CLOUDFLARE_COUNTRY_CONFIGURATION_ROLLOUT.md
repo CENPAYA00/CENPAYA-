@@ -59,7 +59,7 @@ The Supabase Worker already declares the private service binding:
 ```toml
 [[services]]
 binding = "D1_IDENTITY"
-service = "cenpaya-d1-worker"
+service = "cenpaya-api"
 ```
 
 This service name must match the deployed D1 Worker name. In `worker/`, configure the existing required Supabase secrets and the same shared internal-call secret:
