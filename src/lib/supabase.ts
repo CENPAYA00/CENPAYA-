@@ -25,6 +25,4 @@ export function getSupabaseConfigError() {
  * All database and auth operations share the same persistent Supabase session.
  * The generated Database type is refreshed from the live project schema.
  */
-export const supabase = supabaseAuth as typeof supabaseAuth & {
-  from: ReturnType<typeof supabaseAuth.from>;
-};
+export const supabase = supabaseAuth;
