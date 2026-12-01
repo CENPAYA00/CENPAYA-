@@ -1,6 +1,6 @@
 import { supabaseAuth, authConfigError } from './supabaseAuth';
 
-const API_BASE = String(import.meta.env.VITE_D1_API_URL ?? '').trim().replace(/\/$/, '');
+const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\/$/, '');
 let sessionToken: string | null = null;
 let sessionTokenExpiresAt = 0;
 let exchanging: Promise<string | null> | null = null;
@@ -77,7 +77,7 @@ export function refreshD1Session(force = false): Promise<string | null> {
 }
 
 export function getD1ApiUrl(path: string): string {
-  if (!API_BASE) throw new Error('D1 API is not configured. Set VITE_D1_API_URL to the deployed D1 Worker URL.');
+  if (!API_BASE) throw new Error('CenPaya API is not configured. Set VITE_CENPAYA_API_URL to the existing Cloudflare API Worker URL.');
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
@@ -89,7 +89,7 @@ export async function d1Request<T>(path: string, options: RequestInit = {}): Pro
   if (token) headers.set('Authorization', `Bearer ${token}`);
   const send = async () => {
     try { return await fetch(getD1ApiUrl(path), { ...options, headers, credentials: 'include', cache: 'no-store' }); }
-    catch { throw new Error('Unable to reach CenPaya services. Check your connection and D1 API configuration.'); }
+    catch { throw new Error('Unable to reach CenPaya services. Check your connection and CenPaya API configuration.'); }
   };
   let response = await send();
   if (response.status === 401 && token && !callerSetAuth) {
