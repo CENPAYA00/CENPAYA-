@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bell, Check } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseAuth } from '../lib/supabaseAuth';
+import { supabase } from '../lib/supabase';
 import { useI18n } from '../contexts/i18n';
 
 type Notif = {
@@ -39,8 +40,11 @@ export default function Notifications() {
 
   const load = async () => {
     try {
-      const { data } = await d1Request<{ data: Notif[] }>('/api/notifications?limit=50');
-      setItems(data || []);
+      const { data: auth, error: authError } = await supabaseAuth.auth.getUser();
+      if (authError || !auth.user) throw authError || new Error('Sign in required');
+      const { data, error } = await supabase.from('notifications').select('id,notification_type,entity_type,entity_id,title,body,link_url,is_read,created_at').eq('recipient_id', auth.user.id).order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      setItems((data || []) as Notif[]);
     } catch (error) {
       console.error('Could not load notifications:', error);
       setItems([]);
@@ -52,14 +56,25 @@ export default function Notifications() {
   const markOneRead = async (item: Notif) => {
     if (item.is_read) return;
     try {
-      await d1Request<{ success: boolean }>(`/api/notifications/${encodeURIComponent(item.id)}/read`, { method: 'POST' });
+      const { data: auth, error: authError } = await supabaseAuth.auth.getUser();
+      if (authError || !auth.user) throw authError || new Error('Sign in required');
+      const { error } = await supabase.from('notifications').update({ is_read: true, read_at: new Date().toISOString() }).eq('id', item.id).eq('recipient_id', auth.user.id);
+      if (error) throw error;
       setItems(prev => prev.map(n => n.id === item.id ? { ...n, is_read: true } : n));
     } catch (error) { console.error('Could not mark notification read:', error); }
   };
 
   const markAllRead = async () => {
     const unread = items.filter(item => !item.is_read);
-    await Promise.all(unread.map(item => markOneRead(item)));
+    if (!unread.length) return;
+    try {
+      const { data: auth, error: authError } = await supabaseAuth.auth.getUser();
+      if (authError || !auth.user) throw authError || new Error('Sign in required');
+      const ids = unread.map(item => item.id);
+      const { error } = await supabase.from('notifications').update({ is_read: true, read_at: new Date().toISOString() }).eq('recipient_id', auth.user.id).in('id', ids);
+      if (error) throw error;
+      setItems(prev => prev.map(item => ids.includes(item.id) ? { ...item, is_read: true } : item));
+    } catch (error) { console.error('Could not mark notifications read:', error); }
   };
 
   const openOne = async (item: Notif) => {
