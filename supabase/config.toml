@@ -1,10 +1,10 @@
-# New financial event ingress. Authentication is performed with a timestamped HMAC
-# signature in the function; do not disable this check or expose its secret.
+# Financial event ingress uses a timestamped HMAC signature.
+# Keep the secret server-side and never expose it to the browser.
 [functions.cenpaya-financial]
 verify_jwt = false
 
-# Internal AI data bridge. Supabase Auth JWT verification is disabled because
-# the function verifies short-lived, one-use D1 identity assertions itself.
-# Never expose this endpoint or its service-role credentials to the frontend.
+# The function validates the Supabase access token against Supabase Auth itself,
+# derives the user UUID from that verified token, and applies owner-scoped queries.
+# It uses a server-side Supabase key only for its narrowly scoped read operations.
 [functions.cenpaya-ai-read]
 verify_jwt = false
