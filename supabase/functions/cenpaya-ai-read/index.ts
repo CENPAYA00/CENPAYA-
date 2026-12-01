@@ -1,5 +1,5 @@
 type ReadIntent = "wallet" | "transactions" | "marketplace_orders" | "service_orders" | "subscriptions" | "support_tickets" | "profile";
-type Claims = { iss: string; aud: string; sub: string; iat: number; exp: number; jti: string };
+type AuthenticatedUser = { id: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const INTENTS = new Set<ReadIntent>(["wallet", "transactions", "marketplace_orders", "service_orders", "subscriptions", "support_tickets", "profile"]);
@@ -10,54 +10,24 @@ function response(data: unknown, status = 200) {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
-function decodeBase64Url(value: string): Uint8Array {
-  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
-  return Uint8Array.from(atob(base64 + "=".repeat((4 - base64.length % 4) % 4)), c => c.charCodeAt(0));
-}
-function decodeJsonPart<T>(value: string): T {
-  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value))) as T;
-}
-function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
-  let diff = a.length ^ b.length;
-  const size = Math.max(a.length, b.length);
-  for (let i = 0; i < size; i++) diff |= (a[i] || 0) ^ (b[i] || 0);
-  return diff === 0;
-}
-async function verifyIdentityAssertion(token: string): Promise<Claims | null> {
-  const secret = Deno.env.get("D1_TO_SUPABASE_HMAC_SECRET") ?? "";
-  if (secret.length < 32 || token.length > 4096) return null;
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
+
+/** Validate the bearer token with Supabase Auth; never trust decoded JWT claims alone. */
+async function authenticateSupabaseUser(token: string): Promise<AuthenticatedUser | null> {
+  const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\\/$/, "");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  if (!base || !anonKey || !token || token.length > 8192 || new URL(base).protocol !== "https:") return null;
   try {
-    const header = decodeJsonPart<{ alg?: string; typ?: string }>(parts[0]);
-    const claims = decodeJsonPart<Claims>(parts[1]);
-    if (header.alg !== "HS256" || header.typ !== "JWT") return null;
-    const now = Math.floor(Date.now() / 1000);
-    if (claims.iss !== "cenpaya-d1-worker" || claims.aud !== "cenpaya-supabase-worker"
-      || !UUID.test(claims.sub) || !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp)
-      || claims.iat > now + 15 || claims.exp <= now || claims.exp - claims.iat > 120
-      || typeof claims.jti !== "string" || claims.jti.length < 16 || claims.jti.length > 200) return null;
-    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const expected = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(parts[0] + "." + parts[1])));
-    if (!equalBytes(expected, decodeBase64Url(parts[2]))) return null;
-    return claims;
-  } catch { return null; }
-}
-async function consumeAssertion(claims: Claims): Promise<boolean> {
-  const workerUrl = (Deno.env.get("D1_WORKER_URL") ?? "").replace(/\/$/, "");
-  const secret = Deno.env.get("D1_INTERNAL_CALL_SECRET") ?? "";
-  if (!workerUrl || secret.length < 32) return false;
-  try {
-    const workerBase = new URL(workerUrl);
-    if (workerBase.protocol !== "https:") return false;
-    const result = await fetch(new URL("/internal/v1/identity/consume", workerBase).toString(), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CenPaya-Internal-Secret": secret },
-      body: JSON.stringify({ jti: claims.jti, expires_at: claims.exp }),
+    const result = await fetch(base + "/auth/v1/user", {
+      headers: { Authorization: "Bearer " + token, apikey: anonKey },
       signal: AbortSignal.timeout(5000),
     });
-    return result.ok;
-  } catch { return false; }
+    if (!result.ok) return null;
+    const user = await result.json() as { id?: unknown };
+    if (typeof user.id !== "string" || !UUID.test(user.id)) return null;
+    return { id: user.id.toLowerCase() };
+  } catch {
+    return null;
+  }
 }
 function getSupabaseServerKey(): { key: string; isSecretKey: boolean } {
   const keysJson = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -136,10 +106,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (req.method !== "POST") return response({ success: false, error: "Method not allowed" }, 405);
   const authorization = req.headers.get("Authorization") ?? "";
-  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
-  const claims = await verifyIdentityAssertion(token);
-  if (!claims) return response({ success: false, error: "Unauthorized" }, 401);
-  if (!await consumeAssertion(claims)) return response({ success: false, error: "Identity assertion expired, replayed, or unavailable" }, 401);
+  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] ?? "";
+  const user = await authenticateSupabaseUser(token);
+  if (!user) return response({ success: false, error: "Unauthorized" }, 401);
 
   const contentType = req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return response({ success: false, error: "JSON body required" }, 415);
@@ -157,7 +126,7 @@ Deno.serve(async (req: Request) => {
     return response({ success: false, error: "Unsupported read request" }, 400);
   }
   try {
-    const data = await readUserData(claims.sub, requestBody.intent as ReadIntent);
+    const data = await readUserData(user.id, requestBody.intent as ReadIntent);
     return response({ success: true, data: { intent: requestBody.intent, records: data } });
   } catch (error) {
     console.error("CenPaya AI read-only Supabase query failed", error instanceof Error ? error.message : "unknown");
