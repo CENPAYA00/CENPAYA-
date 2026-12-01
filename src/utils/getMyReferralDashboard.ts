@@ -9,8 +9,7 @@ export async function getMyReferralDashboard(): Promise<MyReferralsDashboard | n
   // Fetch the flat dashboard rows from the view
   const { data, error } = await supabase
     .from('my_referral_dashboard')
-    .select('*')
-    .eq('referrer_id', user.id);
+    .select('*');
 
   if (error || !data) return null;
 
