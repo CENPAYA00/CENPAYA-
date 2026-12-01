@@ -40,21 +40,11 @@ export async function pickAggregator(
   countryIso: string,
   method: PaymentMethodKey
 ): Promise<AggregatorKey | null> {
-  const { data, error } = await supabase
-    .from('aggregator_routes')
-    .select('aggregator, priority')
-    .eq('country_iso', countryIso)
-    .eq('payment_method', method)
-    .eq('is_active', true)
-    .order('priority', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (error || !data) {
-    const fallback = aggregatorsFor(countryIso);
-    return fallback[0] ?? null;
-  }
-  return data.aggregator as AggregatorKey;
+  // The live Supabase schema has no aggregator_routes relation. Until that
+  // configuration is provisioned server-side, use the documented country fallback.
+  // Provider credentials and routing decisions must remain in the trusted Worker.
+  const fallback = aggregatorsFor(countryIso);
+  return fallback[0] ?? null;
 }
 
 /**
