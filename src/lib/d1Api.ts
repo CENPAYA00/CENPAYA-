@@ -1,7 +1,7 @@
 import { supabaseAuth, authConfigError } from './supabaseAuth';
 import { supabase } from './supabase';
 
-const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\\/$/, '');
+const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\/$/, '');
 let sessionToken: string | null = null;
 let exchanging: Promise<string | null> | null = null;
 
