@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabaseAuth, supabaseAuthReady } from './supabaseAuth';
+import type { Database } from './database.types';
 
 const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL ?? '').trim();
 const supabaseAnonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
@@ -10,23 +11,20 @@ export const supabaseConfig = {
 };
 
 export function isSupabaseReady() {
-  return supabaseConfig.ready;
+  return supabaseAuthReady;
 }
 
 export function getSupabaseConfigError() {
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (!supabaseAuthReady) {
     return 'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in your environment variables.';
   }
   return null;
 }
 
-const safeUrl = supabaseConfig.ready ? supabaseUrl : 'https://placeholder.supabase.co';
-const safeKey = supabaseConfig.ready ? supabaseAnonKey : 'placeholder-anon-key';
-
-export const supabase = createClient(safeUrl, safeKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
-  },
-});
+/**
+ * All database and auth operations share the same persistent Supabase session.
+ * The generated Database type is refreshed from the live project schema.
+ */
+export const supabase = supabaseAuth as typeof supabaseAuth & {
+  from: ReturnType<typeof supabaseAuth.from>;
+};
