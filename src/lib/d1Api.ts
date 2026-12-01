@@ -220,7 +220,7 @@ export async function d1UpdateProfile(input: Record<string, unknown>) {
   const patch: Record<string, unknown> = {};
   for (const key of allowed) if (Object.prototype.hasOwnProperty.call(input, key)) patch[key] = input[key];
   const { user } = await d1Me();
-  const { error } = await supabase.from('users').update(patch).eq('id', user.id);
+  const { error } = await supabase.from('users').update(patch as never).eq('id', user.id);
   if (error) throw new Error(error.message);
   return d1Me();
 }
