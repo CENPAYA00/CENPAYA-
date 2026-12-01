@@ -1,10 +1,9 @@
 import { supabaseAuth, authConfigError } from './supabaseAuth';
+import { supabase } from './supabase';
 
-const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\/$/, '');
+const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\\/$/, '');
 let sessionToken: string | null = null;
-let sessionTokenExpiresAt = 0;
 let exchanging: Promise<string | null> | null = null;
-let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
 export type D1User = {
   id: string;
@@ -25,54 +24,35 @@ export class D1ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
     super(message);
-    this.name = 'D1ApiError';
+    this.name = 'CenPayaApiError';
     this.status = status;
   }
 }
 
+/** Compatibility accessor: this is now the Supabase access token, never a D1 session. */
 export function getD1Token(): string | null {
-  if (sessionToken && Date.now() >= sessionTokenExpiresAt - 30_000) { sessionToken = null; sessionTokenExpiresAt = 0; }
   return sessionToken;
 }
 
 export function setD1Token(token: string | null) {
-  sessionToken = token; sessionTokenExpiresAt = token ? Date.now() + 900_000 : 0;
-  if (!token && refreshTimer) { clearTimeout(refreshTimer); refreshTimer = undefined; }
+  sessionToken = token;
 }
 
-/* Prevent a previous user's in-memory D1 token surviving an account switch or sign-out. */
-supabaseAuth.auth.onAuthStateChange((event: string, session: unknown) => {
-  if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) {
-    setD1Token(null);
-  }
+supabaseAuth.auth.onAuthStateChange((_event, session) => {
+  sessionToken = session?.access_token ?? null;
 });
 
-/**
- * Supabase Auth proves the browser identity. Its access token is exchanged for a short-lived
- * D1 session token used by existing D1 APIs and the private Supabase Worker binding.
- */
-export function refreshD1Session(force = false): Promise<string | null> {
-  if (!force && getD1Token()) return Promise.resolve(sessionToken);
+/** Get the current Supabase access token. Supabase SDK handles refresh and rotation. */
+export function refreshD1Session(_force = false): Promise<string | null> {
   if (exchanging) return exchanging;
-  exchanging = (async () => {
-    try {
-      const { data } = await supabaseAuth.auth.getSession();
-      const access = data.session?.access_token;
-      if (!access) { setD1Token(null); return null; }
-      const response = await fetch(getD1ApiUrl('/api/session/exchange'), {
-        method: 'POST', headers: { Authorization: `Bearer ${access}` }, cache: 'no-store',
-      });
-      const payload = await response.json().catch(() => ({})) as { token?: string; expires_in?: number };
-      if (!response.ok || typeof payload.token !== 'string') { setD1Token(null); return null; }
-      sessionToken = payload.token;
-      const seconds = Math.max(120, Number(payload.expires_in) || 900);
-      sessionTokenExpiresAt = Date.now() + seconds * 1000;
-      if (refreshTimer) clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(() => { void refreshD1Session(true); }, (seconds - 60) * 1000);
-      return sessionToken;
-    } catch { setD1Token(null); return null; }
-    finally { exchanging = null; }
-  })();
+  exchanging = supabaseAuth.auth.getSession().then(({ data, error }) => {
+    if (error) throw error;
+    sessionToken = data.session?.access_token ?? null;
+    return sessionToken;
+  }).catch(() => {
+    sessionToken = null;
+    return null;
+  }).finally(() => { exchanging = null; });
   return exchanging;
 }
 
@@ -81,20 +61,31 @@ export function getD1ApiUrl(path: string): string {
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+/**
+ * Transitional edge API client. Requests carry the verified Supabase access token.
+ * No D1 session exchange or D1 token is issued or stored by the browser.
+ */
 export async function d1Request<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const callerSetAuth = headers.has('Authorization');
-  const token = callerSetAuth ? null : (getD1Token() || await refreshD1Session());
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (!headers.has('Authorization')) {
+    const token = sessionToken || await refreshD1Session();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+  }
   const send = async () => {
-    try { return await fetch(getD1ApiUrl(path), { ...options, headers, credentials: 'include', cache: 'no-store' }); }
-    catch { throw new Error('Unable to reach CenPaya services. Check your connection and CenPaya API configuration.'); }
+    try {
+      return await fetch(getD1ApiUrl(path), { ...options, headers, credentials: 'omit', cache: 'no-store' });
+    } catch {
+      throw new Error('Unable to reach CenPaya services. Check your connection and CenPaya API configuration.');
+    }
   };
   let response = await send();
-  if (response.status === 401 && token && !callerSetAuth) {
+  if (response.status === 401 && !options.headers || response.status === 401 && !(options.headers instanceof Headers && options.headers.has('Authorization'))) {
     const renewed = await refreshD1Session(true);
-    if (renewed) { headers.set('Authorization', `Bearer ${renewed}`); response = await send(); }
+    if (renewed) {
+      headers.set('Authorization', `Bearer ${renewed}`);
+      response = await send();
+    }
   }
   const payload = await response.json().catch(() => ({})) as ApiResult<T>;
   if (!response.ok || payload.success === false) throw new D1ApiError(payload.error || `Request failed (${response.status})`, response.status);
@@ -155,7 +146,7 @@ export async function d1Login(identifier: string, password: string) {
 export async function d1VerifyOtp(user_id: string, code: string, purpose: 'verify_email' | 'verify_phone' | 'password_reset' = 'verify_email') {
   requireAuth();
   if (purpose === 'verify_phone') {
-    return d1Request<{ user: D1User }>('/api/auth/verify', { method: 'POST', body: JSON.stringify({ user_id, code: code.trim(), purpose }) });
+    throw new Error('Phone verification must be completed through the configured Supabase phone OTP provider.');
   }
   const email = pendingEmail();
   if (!email) throw new Error('The email address is missing. Please sign up or sign in again.');
@@ -167,7 +158,7 @@ export async function d1VerifyOtp(user_id: string, code: string, purpose: 'verif
 export async function d1ResendOtp(identifier: string, purpose: 'verify_email' | 'verify_phone' = 'verify_email') {
   requireAuth();
   if (purpose === 'verify_phone') {
-    return d1Request<{ success: boolean }>('/api/auth/otp/resend', { method: 'POST', body: JSON.stringify({ identifier, purpose }) });
+    throw new Error('Phone verification must be completed through the configured Supabase phone OTP provider.');
   }
   const email = (identifier || pendingEmail()).trim().toLowerCase();
   const { error } = await supabaseAuth.auth.resend({ type: 'signup', email });
@@ -203,21 +194,38 @@ export async function d1GoogleSignIn() {
   if (error) throw new Error(error.message);
 }
 
-export function d1Me() {
-  return d1Request<{ user: D1User }>('/api/me');
+export async function d1Me(): Promise<{ user: D1User }> {
+  const { data: authData, error: authError } = await supabaseAuth.auth.getUser();
+  if (authError || !authData.user) throw new Error('Your session has expired. Please sign in again.');
+  const { data, error } = await supabase.from('users').select('*').eq('id', authData.user.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Your account profile is not ready yet. Please contact support.');
+  const metadata = authData.user.user_metadata || {};
+  return { user: {
+    id: data.id,
+    username: data.username,
+    display_name: String(metadata.display_name || data.username || ''),
+    email: data.email || authData.user.email || null,
+    phone: data.phone,
+    country_iso: data.country_iso,
+    email_verified: Boolean(data.email_verified || data.is_email_verified || authData.user.email_confirmed_at),
+    phone_verified: Boolean(data.is_phone_verified),
+    role: data.role,
+    onboarding_completed: Boolean(data.onboarding_completed),
+  } };
 }
 
-export function d1UpdateProfile(input: Record<string, unknown>) {
-  return d1Request<{ user: D1User }>('/api/me/profile', {
-    method: 'PATCH', body: JSON.stringify(input),
-  });
+export async function d1UpdateProfile(input: Record<string, unknown>) {
+  const allowed = ['username','phone','country_iso','gender','date_of_birth','avatar_url','cover_url','bio','location_city','location_region','location_country','occupation','preferred_lang','onboarding_completed','momo_number','momo_provider'] as const;
+  const patch: Record<string, unknown> = {};
+  for (const key of allowed) if (Object.prototype.hasOwnProperty.call(input, key)) patch[key] = input[key];
+  const { user } = await d1Me();
+  const { error } = await supabase.from('users').update(patch).eq('id', user.id);
+  if (error) throw new Error(error.message);
+  return d1Me();
 }
 
 export async function d1Logout() {
-  const token = getD1Token();
-  try {
-    if (token) await fetch(getD1ApiUrl('/api/session/logout'), { method: 'POST', headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-  } catch { /* Supabase sign-out still proceeds if the Worker is temporarily unavailable. */ }
   try { await supabaseAuth.auth.signOut(); }
   finally { setD1Token(null); }
 }
