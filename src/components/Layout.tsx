@@ -234,3 +234,4 @@ function NavItem({ to, icon, label, badge = 0 }: { to: string; icon: React.React
       <span className="text-[9px] mt-1 font-semibold">{label}</span>
     </NavLink>
   );
+}
