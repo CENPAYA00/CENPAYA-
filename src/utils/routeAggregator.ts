@@ -1,3 +1,5 @@
+import { supabase } from '../lib/supabase';
+
 export type PaymentMethodKey = 'mtn_momo' | 'orange_money' | 'airtel_money' | 'moov_money';
 export type AggregatorKey = 'fapshi' | 'campay' | 'cinetpay' | 'pawapay';
 
