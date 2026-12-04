@@ -1,32 +1,18 @@
 {
-  "name": "cenpaya",
+  "name": "@cenpaya/api-worker",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "dup-check": "npx --yes jscpd@4.0.5 --min-lines 15 --min-tokens 100 --threshold 10 src"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.43.4",
-    "@tanstack/react-query": "^5.0.0",
-    "@tanstack/react-virtual": "^3.1.0",
-    "lucide-react": "^0.395.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.24.0"
+    "typecheck": "tsc --noEmit",
+    "test": "node -e \"require('node:fs').rmSync('.test-build', { recursive: true, force: true })\" && tsc --target ES2022 --module ESNext --moduleResolution Bundler --skipLibCheck --types @cloudflare/workers-types --outDir .test-build src/security.ts src/supabase-db.ts src/internal.ts src/types.ts src/media.ts src/video.ts src/video-lifecycle.ts src/auth.ts src/sessions.ts src/supabase-auth.ts src/search.ts src/admin.ts src/ai-assistant.ts src/ai-indicator.ts src/engineering.ts src/community.ts src/supabase-maintenance.ts && node --check ../video-processor/server.mjs && node --test tests/*.test.mjs",
+    "build": "wrangler deploy --dry-run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.7.0",
-    "autoprefixer": "^10.4.19",
-    "postcss": "^8.4.38",
-    "tailwindcss": "^3.4.4",
-    "typescript": "^5.9.3",
-    "vite": "^6.4.6",
-    "vite-plugin-pwa": "^0.21.2"
+    "@cloudflare/workers-types": "^5.20261119.1",
+    "typescript": "^5.7.2",
+    "wrangler": "^4.0.0"
   }
 }

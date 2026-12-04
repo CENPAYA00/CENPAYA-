@@ -1,35 +1,19 @@
-# CenPaya
+# CenPaya API Gateway (`api-worker`, Cloudflare Worker `cenpaya-api`)
 
-CenPaya is a CEMAC-focused commerce and fintech application maintained in a single repository.
+Backend-for-frontend of the app. **Supabase is the only database and the only auth.** This Worker owns neither.
 
-## Repository layout
+## Responsibilities
+- `POST /api/session/exchange`: swaps a Supabase access token for a 15-minute API session.
+- Profiles, social, community, marketplace, orders, support, admin/engineering, search, AI assistant/indicator routes.
+- Media: R2 signed URLs, uploads, video queue and lifecycle (retention purge).
+- Cron (every minute): video queues, listing retention, cache invalidation outbox -> KV, media deletion queue -> R2.
+- `/api/auth/*` returns 410 (sign-in is Supabase Auth).
 
-- `src/` and `public/`: frontend application and static assets (the repository root is the frontend package).
-- `d1-worker/`: Cloudflare D1 Worker package, including its Wrangler configuration and tests.
-- `database/d1/`: D1 schema reference and migrations.
-- `supabase/`: Supabase CLI project, Edge Functions, and migrations.
-- `video-processor/`: video processing service.
-- `.github/workflows/`: CI workflows.
+## Data layer
+`src/supabase-db.ts` exposes a D1-compatible API (`prepare/bind/first/all/run/batch`) over Supabase RPC
+(`public.api_exec`, `public.api_exec_batch`) using the service-role key, translating the few SQLite-only constructs.
+Route code is unchanged. Keep the service-role key a Worker secret only.
 
-Existing paths are kept stable because Vite, Wrangler, Supabase CLI, migrations, and CI depend on them. See ARCHITECTURE.md before changing project boundaries or moving deployment-sensitive files.
-
-## Backend split
-
-- **Supabase Auth:** email/password registration and login, Google sign-in, email verification, password reset, and the browser authentication session.
-- **Cloudflare Worker + D1:** application profiles, marketplace, social content, chat, notifications, and general application data. The D1 Worker validates Supabase access tokens and issues short-lived D1 session tokens for existing APIs.
-- **Supabase:** financial operations, referrals, boosts, subscriptions, platform API vault, and the complete admin/super-admin control plane, including roles, permissions, staff access, audit, platform settings, and administrative actions.
-
-The D1 Worker does not own email/password or Google authentication. Its short-lived session token remains the identity credential for existing D1 APIs and the private Supabase Worker service binding. Phone verification remains on the existing D1 OTP route for account verification settings. Keep authenticated API responses out of PWA caches.
-
-## Local commands
-
-Frontend: `npm run dev`, `npm run build`, and `npm run preview`.
-
-D1 Worker convenience commands from the repository root:
-
-- `npm run d1:dev`
-- `npm run d1:typecheck`
-- `npm run d1:test`
-- `npm run d1:build` (Wrangler dry-run build; does not deploy)
-
-These delegate to the scripts in `d1-worker/package.json`. Copy `.env.example` to `.env.local` and set the required frontend URLs and public keys. Never add Supabase service-role credentials to frontend environment variables.
+## Deploy
+Cloudflare Workers Builds: root directory `api-worker`, branch `api-gateway`. See `wrangler.toml` for bindings/secrets.
+Commands: `npm test`, `npm run typecheck`, `npm run build` (dry run).
