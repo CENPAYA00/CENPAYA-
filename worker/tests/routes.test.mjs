@@ -97,7 +97,7 @@ void describe("CenPaya financial API routes", () => {
     assert.equal(invoked.args.p_key, "fee_pct_member");
   });
 
-  void it("accepts a Vice Admin appointment without requiring a D1 workspace sync", async () => {
+  void it("accepts a Vice Admin appointment using the Supabase role as the workspace authority", async () => {
     let invoked = null;
     const supabase = {
       rpc: async (name, args) => {
