@@ -903,8 +903,6 @@ export async function handleAuthenticatedApi(
       ? accepted.data as Record<string, unknown> : {};
     const role = typeof payload.role === "string" ? payload.role : "";
     if (!["support_agent","staff_member","vice_admin"].includes(role)) return failure("invalid_staff_role", 409, headers);
-    // Supabase is the appointment authority. D1 workspace projections can be
-    // added later without blocking acceptance or granting stale role access.
     return success({
       ok: true, role,
       title: payload.title ?? null,
