@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useLang, setLang } from '../lib/language';
 import { ArrowLeft } from 'lucide-react';
 
@@ -17,7 +17,7 @@ export default function Legal() {
       if (!slug) return;
       setLoading(true);
       try {
-        const result = await d1Request<{ data: { document: any; version: any } }>(`/api/legal/${encodeURIComponent(slug)}?lang=${lang}`);
+        const result = await supabaseApiRequest<{ data: { document: any; version: any } }>(`/api/legal/${encodeURIComponent(slug)}?lang=${lang}`);
         setDoc(result.data?.document || null);
         setVersion(result.data?.version || null);
       } catch (error: any) { setDoc(null); setVersion(null); }
