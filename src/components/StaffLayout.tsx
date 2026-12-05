@@ -1,7 +1,7 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Home, Inbox, Flag, LogOut, Users, MessageCircle, AlertTriangle, LayoutDashboard } from 'lucide-react';
-import { d1Me, d1Logout, d1Request } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseLogout, supabaseApiRequest } from '../lib/d1Api';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 
 export default function StaffLayout() {
@@ -10,14 +10,13 @@ export default function StaffLayout() {
   const [authorized, setAuthorized] = useState(false);
   const [workspaceRole, setWorkspaceRole] = useState('');
   const [workspacePermissions, setWorkspacePermissions] = useState<string[]>([]);
-  const [engineeringRoles, setEngineeringRoles] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     const check = async () => {
       let user = null;
       try {
-        ({ user } = await d1Me());
+        ({ user } = await supabaseGetCurrentUser());
       } catch {
         if (!cancelled) navigate('/');
         return;
@@ -28,7 +27,7 @@ export default function StaffLayout() {
       let role = '';
       let allowed = false;
       try {
-        const teamProfile = await d1Request<{ data: { ok?: boolean; role?: string; permissions?: string[] } }>('/api/team/workspace/profile');
+        const teamProfile = await supabaseApiRequest<{ data: { ok?: boolean; role?: string; permissions?: string[] } }>('/api/team/workspace/profile');
         if (teamProfile.data?.ok && teamProfile.data.role) {
           role = teamProfile.data.role;
           allowed = true;
@@ -46,22 +45,14 @@ export default function StaffLayout() {
             allowed = true;
             setWorkspacePermissions(appointment.data.permissions || []);
           }
-        } catch { /* Continue to the independent engineering appointment check. */ }
+        } catch { /* No staff profile was returned by the admin service. */ }
       }
-      try {
-        const engineering = await d1Request<{ data: { ok?: boolean; appointments?: { role: string }[] } }>('/api/engineering/profile');
-        if (engineering.data?.ok && engineering.data.appointments?.length) {
-          setEngineeringRoles(engineering.data.appointments.map(a => a.role));
-          if (!allowed) role = 'engineering_member';
-          allowed = true;
-        }
-      } catch { /* No active engineering appointment. Existing app team access remains unchanged. */ }
       if (!allowed && ['owner','super_admin'].includes(user.role)) {
         role = user.role;
         allowed = true;
       }
       if (!allowed) {
-        alert('Access denied. No active team or engineering appointment was found.');
+        alert('Access denied. No active staff appointment was found.');
         navigate('/home');
         return;
       }
@@ -74,14 +65,12 @@ export default function StaffLayout() {
   }, [navigate]);
 
   const handleLogout = async () => {
-    await d1Logout();
+    await supabaseLogout();
     navigate('/');
   };
 
   const tabs = workspaceRole === 'owner' || workspaceRole === 'super_admin'
     ? [{ path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
-    : workspaceRole === 'engineering_member'
-    ? [{ path: '/engineering', icon: <LayoutDashboard size={15} />, label: 'My Engineering Work' }, { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
     : workspaceRole === 'staff_member'
     ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'My Tasks' }, { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
     : workspaceRole === 'vice_admin'
@@ -104,9 +93,7 @@ export default function StaffLayout() {
             { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
           ];
 
-  const visibleTabs = engineeringRoles.length && workspaceRole !== 'engineering_member'
-    ? [...tabs, { path: '/engineering', icon: <LayoutDashboard size={15} />, label: 'Engineering' }]
-    : tabs;
+  const visibleTabs = tabs;
 
   if (checking) {
     return (
@@ -123,7 +110,7 @@ export default function StaffLayout() {
       <header className="bg-gradient-to-r from-brand to-brand-dark text-white px-3.5 py-2.5 flex justify-between items-center sticky top-0 z-50 shadow-md">
         <div>
           <h1 className="text-[14px] font-black tracking-tight">CenPaya</h1>
-          <p className="text-[9px] text-accent-light font-bold tracking-widest">{workspaceRole === 'engineering_member' ? 'ENGINEERING DEPARTMENT' : workspaceRole === 'owner' || workspaceRole === 'super_admin' ? 'ADMIN TEAM CHAT' : workspaceRole === 'support_agent' ? 'SUPPORT AGENT' : workspaceRole === 'vice_admin' ? 'VICE ADMIN' : workspaceRole === 'owner' || workspaceRole === 'super_admin' ? 'ADMIN SUPPORT' : 'STAFF MEMBER'}</p>
+          <p className="text-[9px] text-accent-light font-bold tracking-widest">{workspaceRole === 'owner' || workspaceRole === 'super_admin' ? 'ADMIN TEAM CHAT' : workspaceRole === 'support_agent' ? 'SUPPORT AGENT' : workspaceRole === 'vice_admin' ? 'VICE ADMIN' : 'STAFF MEMBER'}</p>
         </div>
         <div className="flex items-center gap-3">
           <button
