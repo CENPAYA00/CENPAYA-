@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import FollowRow from '../components/FollowRow';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 export default function ProfileFollowers() {
   const { id } = useParams<{ id: string }>();
@@ -10,7 +10,7 @@ export default function ProfileFollowers() {
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    d1Request<{ data: any[] }>('/api/profiles/' + encodeURIComponent(id || '') + '/followers')
+    supabaseApiRequest<{ data: any[] }>('/api/profiles/' + encodeURIComponent(id || '') + '/followers')
       .then(r => setUsers(r.data || []))
       .catch((e: any) => alert(e.message || 'Could not load followers'))
       .finally(() => setLoading(false));
