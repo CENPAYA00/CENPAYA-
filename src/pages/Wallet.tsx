@@ -43,8 +43,7 @@ export default function Wallet() {
       const [walletRes, prefsRes, countryRes] = await Promise.all([
         supabaseWorkerRequest<{ data: any }>('/api/v1/wallet'),
         supabaseWorkerRequest<{ data: { profile: any; countries: any[] } }>('/api/v1/me/payment-preferences'),
-        // Country availability is non-financial configuration and belongs to the D1 Worker.
-        // Fall back to the existing response until migration 0067 is applied to the D1 database.
+        // Country availability and pricing are maintained in the Supabase configuration tables.
         supabaseApiRequest<{ data: any[] }>('/api/countries').catch(() => ({ data: [] })),
       ]);
 
