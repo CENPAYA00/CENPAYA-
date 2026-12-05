@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, Search, Users, Send, Loader2 } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 
 type Target = {
@@ -30,15 +30,15 @@ export default function ShareSheet({ postId, onClose, onShared }: Props) {
       try {
         let list: Target[] = [];
         if (tab === 'chats') {
-          const result = await d1Request<{ data: any[] }>('/api/chat/threads');
+          const result = await supabaseApiRequest<{ data: any[] }>('/api/chat/threads');
           list = (result.data || []).map((row: any) => ({
             id: row.id, kind: 'chat' as const, username: row.other_username || row.title || 'Conversation', avatar: row.other_avatar,
           }));
         } else if (tab === 'groups') {
-          const result = await d1Request<{ data: any[] }>('/api/groups');
+          const result = await supabaseApiRequest<{ data: any[] }>('/api/groups');
           list = (result.data || []).map((g: any) => ({ id: g.id, kind: 'group' as const, username: g.name, avatar: g.avatar_url }));
         } else {
-          const result = await d1Request<{ data: any[] }>('/api/me/following');
+          const result = await supabaseApiRequest<{ data: any[] }>('/api/me/following');
           list = (result.data || []).map((u: any) => ({ id: u.id, kind: 'user' as const, username: u.username, avatar: u.avatar_url }));
         }
         if (active) setTargets(list);
@@ -55,12 +55,12 @@ export default function ShareSheet({ postId, onClose, onShared }: Props) {
     if (!me) { setSending(null); return; }
     try {
       if (target.kind === 'chat') {
-        await d1Request(`/api/chat/threads/${encodeURIComponent(target.id)}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '📎 Shared a post', message_type: 'shared_post', shared_post_id: postId }) });
+        await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(target.id)}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '📎 Shared a post', message_type: 'shared_post', shared_post_id: postId }) });
       } else if (target.kind === 'group') {
-        await d1Request(`/api/groups/${encodeURIComponent(target.id)}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '📎 Shared a post', message_type: 'shared_post', shared_post_id: postId }) });
+        await supabaseApiRequest(`/api/groups/${encodeURIComponent(target.id)}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '📎 Shared a post', message_type: 'shared_post', shared_post_id: postId }) });
       } else {
-        const result = await d1Request<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: target.id }) });
-        await d1Request(`/api/chat/threads/${encodeURIComponent(result.id)}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '📎 Shared a post', message_type: 'shared_post', shared_post_id: postId }) });
+        const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: target.id }) });
+        await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(result.id)}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '📎 Shared a post', message_type: 'shared_post', shared_post_id: postId }) });
       }
       onShared?.();
       onClose();
