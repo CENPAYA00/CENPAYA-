@@ -44,7 +44,7 @@ token.
 
 ## Storage and lifecycle
 
-B2 is primary storage; Tigris receives backup copies. Processor deletion removes
+Tigris is primary storage; Backblaze B2 receives verified backup copies. Processor deletion removes
 the related source, HLS, and thumbnail objects from both configured stores.
 Retention decisions remain in the general API Worker. This service does not settle
 payments or release escrow.
