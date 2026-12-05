@@ -37,3 +37,17 @@ The repository's `archive/d1-legacy/` folder is a historical reference and must 
 
 ## Migrations
 Supabase migrations are the only active database migration stream. Compare repository migrations with the live migration ledger before creating or applying changes. This task updates repository code and documentation only; it does not apply DDL or alter live records.
+
+## Chat partitioning (2026-12-05)
+`chat_messages` is hash-partitioned by `thread_id` (16 partitions). All messages of one chat stay together, so the rules `(thread_id, seq)` and `(thread_id, client_msg_id)` stay unique. The primary key is `(thread_id, id)`. Because a foreign key can no longer point at `id` alone, deleting a message removes its attachments, reports, per-user deletions and AI insights through the trigger `chat_messages_cascade`. Realtime publishes through the parent table (`publish_via_partition_root = true`). Always include `thread_id` when looking up a message by `id` so Postgres reads one partition. `send_chat_message` returns the existing row for a retry, so retries do not create gaps in `seq`.
+
+## Content moderation (2026-12-05)
+- `moderation_rules`: editable regex rules in English and French (scam, off-platform payment, abuse, threats, sexual, illegal, spam). Add or turn off rules with plain SQL.
+- Triggers scan new chat messages, marketplace messages, posts, comments, community posts and comments, and listings. A scan never blocks the user's action.
+- `moderation_flags` is the review queue:
+  - A keyword hit waits for a Gemini check (`pending_ai`), except `high` severity hits, which go straight to a person (`open`).
+  - Chat images are queued for Gemini.
+  - Long texts get an advisory AI-written label that is never auto-actioned and never penalises a user.
+  - If Gemini fails 3 times, the item goes to human review.
+- Admins use `moderation_flags_list` and `moderation_flag_resolve`. The Gemini worker lives in `src/moderation.ts` on the `moderation-gemini` branch of the API Worker, using the RPCs `moderation_claim_pending` and `moderation_complete` (service role only).
+- Videos are not enabled in the app yet. When they are, use Cloudflare Stream and add a video check.
