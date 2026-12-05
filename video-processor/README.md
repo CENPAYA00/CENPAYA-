@@ -21,10 +21,10 @@ the host's secret manager. Never commit real credentials.
 
 - `VIDEO_PROCESSOR_TOKEN`: shared secret; must exactly match the general API Worker's
   `VIDEO_PROCESSOR_TOKEN`.
-- `B2_REGION`, `B2_ENDPOINT`, `B2_KEY_ID`, `B2_APPLICATION_KEY`,
-  `B2_BUCKET_NAME`: B2 primary source and HLS storage.
 - `TIGRIS_REGION`, `TIGRIS_ENDPOINT`, `TIGRIS_ACCESS_KEY_ID`,
-  `TIGRIS_SECRET_ACCESS_KEY`, `TIGRIS_BUCKET_NAME`: Tigris backup storage.
+  `TIGRIS_SECRET_ACCESS_KEY`, `TIGRIS_BUCKET_NAME`: Tigris primary source and HLS storage.
+- `B2_REGION`, `B2_ENDPOINT`, `B2_KEY_ID`, `B2_APPLICATION_KEY`,
+  `B2_BUCKET_NAME`: Backblaze B2 verified backup storage.
 - `PORT`: optional HTTP listen port (defaults to 8080).
 
 Credentials configured as Cloudflare Worker secrets are not inherited by this
