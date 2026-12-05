@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 export interface Toast { cid: string; title: string; text: string }
 interface Incoming { id: string; channel_id: string; sender_id: string; body_text: string | null }
@@ -19,7 +19,7 @@ export function useMessageAlerts(me: string | null, activeChannelId: string | nu
   const refresh = useCallback(async () => {
     if (!me) return;
     try {
-      const result = await d1Request<{ data: { unread_count?: number; messages?: any[] } }>(
+      const result = await supabaseApiRequest<{ data: { unread_count?: number; messages?: any[] } }>(
         `/api/chat/alerts${lastSeen.current ? `?after=${encodeURIComponent(lastSeen.current)}` : ''}`
       );
       const data = result.data || {};
