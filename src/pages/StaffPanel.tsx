@@ -22,7 +22,7 @@ export default function StaffPanel() {
 
       if (teamProfile.role === 'vice_admin') { navigate('/vice-admin', { replace: true }); return; }
       if (teamProfile.role === 'staff_member') {
-        setProfile({ ...teamProfile, source: 'd1' });
+        setProfile({ ...teamProfile, source: 'supabase' });
         const taskRes = await supabaseApiRequest<{ data: any[] }>('/api/staff/tasks');
         setTasks(taskRes.data || []);
         setTickets([]);
@@ -31,7 +31,7 @@ export default function StaffPanel() {
 
       if (['support_agent','owner','super_admin'].includes(teamProfile.role)) {
         const staffProfile = await supabaseApiRequest<{ data: any }>('/api/staff/profile');
-        setProfile({ ...teamProfile, ...staffProfile.data, source: 'd1' });
+        setProfile({ ...teamProfile, ...staffProfile.data, source: 'supabase' });
         const ticketRes = await supabaseApiRequest<{ data: any[] }>(`/api/staff/tickets?scope=${tab}&queue_type=support`);
         setTickets(ticketRes.data || []);
         setTasks([]);
