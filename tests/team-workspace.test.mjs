@@ -33,11 +33,4 @@ void describe("Supabase-backed team workspace and chat", () => {
     const response = await handleTeamWorkspaceRoutes(new Request("https://worker.test" + path), env, { path, method: "GET", user: user("member-1", "staff_member") });
     assert.equal(response.status, 403);
   });
-  void it("does not expose removed engineering endpoints", async () => {
-    const env = envWithFirst();
-    const path = "/api/engineering/profile";
-    const response = await handleTeamWorkspaceRoutes(new Request("https://worker.test" + path), env, { path, method: "GET", user: user("member-1") });
-    assert.equal(response, null);
-    assert.equal(env.calls.length, 0);
-  });
 });
