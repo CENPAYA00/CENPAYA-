@@ -21,7 +21,7 @@ Supabase remains authoritative for country financial prices, fees, provider read
 5. Do not apply migrations 52–83 to a blank database; restore the approved base schema through migration 51 first.
 6. Do not deploy the D1 Worker or Supabase Worker as part of this migration preparation.
 
-The D1 Worker's Wrangler configuration points `migrations_dir` to this canonical directory using `../database/d1/migrations`. Do not create a second migration directory under `d1-worker/`.
+The D1 Worker's Wrangler configuration points `migrations_dir` to this canonical directory using `../database/d1/migrations`. Do not create a second migration directory under `api-worker/`.
 
 Migration **0077_cross_worker_contract_alignment.sql** records the D1 contract alignment reported as already applied on 2026-11-27. It permits `super_admin` in the D1 user-role validation triggers and appends the seller/price fields required by the Supabase checkout quote endpoint to `public_marketplace_search`. This is a source-control record, not authorization to replay it against production. Before any application, verify the remote `cenpaya_migrations` tracker and confirm the intervening migration history; do not assume migrations 75–76 are present or absent based only on this file.
 

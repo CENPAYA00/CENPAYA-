@@ -20,10 +20,10 @@ The D1 migration directory in this branch contains migrations **0052–0067**, n
 
 ## D1 Worker deployment
 
-From the repository root, after configuring the D1 database binding in `d1-worker/wrangler.toml`:
+From the repository root, after configuring the D1 database binding in `api-worker/wrangler.toml`:
 
 ```sh
-cd d1-worker
+cd api-worker
 npx wrangler d1 migrations list cenpaya-db --remote
 npx wrangler d1 migrations apply cenpaya-db --remote
 npm install

@@ -29,7 +29,7 @@ Based on the private `cenpaya-db-export.zip` supplied for this project (exported
 - Configure Google OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `FRONTEND_URL`) and register the exact callback URI with Google.
 - Bind the existing Cloudflare AI Search/Workers AI binding as `AI` and set `AI_SEARCH_NAME` to the existing index/project name.
 - Optionally bind the rebuildable public-data KV namespace as `CACHE` and configure Upstash Redis REST URL/token for rate limiting.
-- Bind `OTP_DELIVERY` to the Cenpaya API email-delivery Worker that owns Resend and Brevo credentials. See `d1-worker-integrations.md` for the contract.
+- Bind `OTP_DELIVERY` to the Cenpaya API email-delivery Worker that owns Resend and Brevo credentials. See `api-worker-integrations.md` for the contract.
 - Bind `OTP_DELIVERY` to the approved email/SMS delivery Worker. The auth registration and verification endpoints fail closed when that binding is unavailable; they do not pretend an OTP was sent.
 - Existing accounts have a NULL `password_hash` after migration and need to use password setup/reset before password sign-in.
 

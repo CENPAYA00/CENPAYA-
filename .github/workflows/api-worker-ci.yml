@@ -1,18 +1,17 @@
-name: D1 Worker CI
+name: API Worker CI
 
 on:
   push:
     branches:
-      - migration/d1-worker-api-v2
+      - api-worker
       - integration/main-d1-supabase-monolith
   pull_request:
     branches:
       - main
       - integration/main-d1-supabase-monolith
     paths:
-      - "d1-worker/**"
-      - "database/d1/migrations/**"
-      - ".github/workflows/d1-worker-ci.yml"
+      - "api-worker/**"
+      - ".github/workflows/api-worker-ci.yml"
   workflow_dispatch:
 
 jobs:
@@ -20,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: d1-worker
+        working-directory: api-worker
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
