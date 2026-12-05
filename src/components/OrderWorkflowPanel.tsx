@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { d1Request, getD1ApiUrl, getD1Token } from '../lib/d1Api';
+import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { FileText, Upload, CheckCircle, RotateCcw, Star, ShieldCheck } from 'lucide-react';
 
 type DeliveryFile = { id: string; name: string; mime_type: string; size: number; url: string };
@@ -11,9 +11,9 @@ async function uploadDeliveryFile(file: File): Promise<string> {
   form.append('folder', 'services/documents');
   form.append('file', file);
   const headers = new Headers();
-  const token = getD1Token();
+  const token = getSupabaseAccessToken();
   if (token) headers.set('Authorization', 'Bearer ' + token);
-  const response = await fetch(getD1ApiUrl('/api/market/media'), { method: 'POST', body: form, headers, credentials: 'include' });
+  const response = await fetch(getCenPayaApiUrl('/api/market/media'), { method: 'POST', body: form, headers, credentials: 'include' });
   const payload = await response.json().catch(() => ({})) as { success?: boolean; url?: string; error?: string };
   if (!response.ok || !payload.url) throw new Error(payload.error || 'File upload failed');
   return payload.url;
@@ -32,13 +32,13 @@ export default function OrderWorkflowPanel({ orderId, userId, buyerId, sellerId 
   const isSeller = userId === sellerId;
   const isBuyer = userId === buyerId;
   const refresh = async () => {
-    const result = await d1Request<{ data: Workflow }>(`/api/market/orders/${encodeURIComponent(orderId)}`);
+    const result = await supabaseApiRequest<{ data: Workflow }>(`/api/market/orders/${encodeURIComponent(orderId)}`);
     setWorkflow(result.data);
   };
   useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : 'Order workflow unavailable')); }, [orderId]);
   const run = async (action: string, body: Record<string, unknown>) => {
     setBusy(true); setError('');
-    try { await d1Request(`/api/market/orders/${encodeURIComponent(orderId)}/${action}`, { method: 'POST', body: JSON.stringify(body) }); await refresh(); }
+    try { await supabaseApiRequest(`/api/market/orders/${encodeURIComponent(orderId)}/${action}`, { method: 'POST', body: JSON.stringify(body) }); await refresh(); }
     catch (e) { setError(e instanceof Error ? e.message : 'Action failed'); }
     finally { setBusy(false); }
   };
@@ -46,7 +46,7 @@ export default function OrderWorkflowPanel({ orderId, userId, buyerId, sellerId 
     setBusy(true); setError('');
     try {
       const attachment_urls = file ? [await uploadDeliveryFile(file)] : [];
-      await d1Request(`/api/market/orders/${encodeURIComponent(orderId)}/delivery`, { method: 'POST', body: JSON.stringify({ delivery_note: note.trim(), attachment_urls, ai_disclosure: disclosure }) });
+      await supabaseApiRequest(`/api/market/orders/${encodeURIComponent(orderId)}/delivery`, { method: 'POST', body: JSON.stringify({ delivery_note: note.trim(), attachment_urls, ai_disclosure: disclosure }) });
       setNote(''); setFile(null); await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : 'Delivery submission failed'); }
     finally { setBusy(false); }
