@@ -1,6 +1,6 @@
 # Supabase database migrations
 
-These migrations are committed to the existing `migration/supabase-worker-api` branch. They are applied separately from Worker deployment.
+These migrations are committed to the existing financial Worker branch. They are applied separately from Worker deployment. Supabase is the only database; no D1 migration or service binding is required.
 
 ## Financial escrow migrations
 
@@ -26,3 +26,8 @@ These migrations are committed to the existing `migration/supabase-worker-api` b
 ## Operational note
 
 The Supabase project has these schema and function changes applied. The Worker is committed to this branch but is not deployed by this migration process. Do not test real-money checkout; use a dedicated test account and controlled test balance first.
+
+
+## Supabase-native checkout idempotency
+
+10. `0010_marketplace_checkout_idempotency.sql` — adds a per-user unique idempotency key for marketplace wallet checkout, with RLS policies for the authenticated user. This migration must be applied before enabling the updated checkout route.
