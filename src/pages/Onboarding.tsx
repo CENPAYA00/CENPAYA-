@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { d1Request, d1UpdateProfile } from '../lib/d1Api';
+import { supabaseApiRequest, supabaseUpdateProfile } from '../lib/supabaseApi';
 import { ArrowRight, Phone } from 'lucide-react';
 import Select from '../components/Select';
 
@@ -24,7 +24,7 @@ export default function Onboarding() {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    d1Request<{ data: Country[] }>('/api/countries').then(({ data }) => {
+    supabaseApiRequest<{ data: Country[] }>('/api/countries').then(({ data }) => {
       setCountries(data || []);
       if (data?.length && !data.some(item => item.country_code === 'CM')) setCountry(data[0].country_code);
     }).catch(error => setErrorMsg(error instanceof Error ? error.message : 'Unable to load supported countries.'));
@@ -40,7 +40,7 @@ export default function Onboarding() {
     if (!occupation) return setErrorMsg('Please select your occupation.');
     setLoading(true);
     try {
-      await d1UpdateProfile({
+      await supabaseUpdateProfile({
         country_code: country,
         location_region: region.trim(),
         location_city: city.trim(),
