@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mail, Phone } from 'lucide-react';
-import { d1Me, d1Request, d1ResendOtp, d1UpdateProfile } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseApiRequest, supabaseResendOtp, supabaseUpdateProfile } from '../lib/supabaseApi';
 import Select from '../components/Select';
 
 type Country = { country_code: string; name: string; phone_prefix: string | null; status: string };
@@ -18,7 +18,7 @@ export default function SettingsVerification() {
   const [sendingSms, setSendingSms] = useState(false);
 
   useEffect(() => {
-    Promise.all([d1Me(), d1Request<{ data: Country[] }>('/api/countries')])
+    Promise.all([supabaseGetCurrentUser(), supabaseApiRequest<{ data: Country[] }>('/api/countries')])
       .then(([me, countryResult]) => {
         setEmail(me.user.email || '');
         setIsEmailVerified(!!me.user.email_verified);
@@ -39,9 +39,9 @@ export default function SettingsVerification() {
     const fullPhone = phone.trim().startsWith('+') ? phone.trim() : `${prefix}${phone.trim().replace(/^0+/, '')}`;
     setSendingSms(true);
     try {
-      await d1UpdateProfile({ phone: fullPhone, country_iso: selectedCountry });
-      const { user } = await d1Me();
-      await d1ResendOtp(fullPhone, 'verify_phone');
+      await supabaseUpdateProfile({ phone: fullPhone, country_iso: selectedCountry });
+      const { user } = await supabaseGetCurrentUser();
+      await supabaseResendOtp(fullPhone, 'verify_phone');
       navigate(`/verify-otp?identifier=${encodeURIComponent(fullPhone)}&user_id=${encodeURIComponent(user.id)}&purpose=verify_phone`);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Could not send verification code.');
