@@ -3,25 +3,25 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Archive, RotateCcw, Trash2 } from 'lucide-react';
 import FeedPostCard from '../components/FeedPostCard';
 import { notify } from '../lib/notify';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 export default function ArchivedPosts() {
   const navigate = useNavigate();
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const load = async () => {
-    try { const result = await d1Request<{ data: any[] }>('/api/posts/archived'); setPosts(result.data || []); }
+    try { const result = await supabaseApiRequest<{ data: any[] }>('/api/posts/archived'); setPosts(result.data || []); }
     catch (error: any) { notify.error(error.message || 'Could not load archived posts'); }
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
   const restore = async (id: string) => {
-    try { await d1Request('/api/posts/' + encodeURIComponent(id) + '/restore', { method: 'POST' }); setPosts(prev => prev.filter(p => p.id !== id)); notify.success('Post restored'); }
+    try { await supabaseApiRequest('/api/posts/' + encodeURIComponent(id) + '/restore', { method: 'POST' }); setPosts(prev => prev.filter(p => p.id !== id)); notify.success('Post restored'); }
     catch (error: any) { notify.error(error.message || 'Could not restore post'); }
   };
   const remove = async (id: string) => {
     if (!confirm('Delete permanently?')) return;
-    try { await d1Request('/api/posts/' + encodeURIComponent(id), { method: 'DELETE' }); setPosts(prev => prev.filter(p => p.id !== id)); notify.success('Post deleted permanently'); }
+    try { await supabaseApiRequest('/api/posts/' + encodeURIComponent(id), { method: 'DELETE' }); setPosts(prev => prev.filter(p => p.id !== id)); notify.success('Post deleted permanently'); }
     catch (error: any) { notify.error(error.message || 'Could not delete post'); }
   };
   if (loading) return <div className="p-4 text-center text-xs text-mute">Loading archive...</div>;
