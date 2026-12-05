@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Package, ShoppingBag } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import { useI18n } from '../contexts/i18n';
 
@@ -40,10 +40,10 @@ export default function MyOrders() {
 
       const [listingRows, profileRows] = await Promise.all([
         Promise.all(listingIds.filter(Boolean).map((listingId: string) =>
-          d1Request<{ data: any }>(`/api/market/listings/${encodeURIComponent(listingId)}`).then(r => r.data).catch(() => null)
+          supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(listingId)}`).then(r => r.data).catch(() => null)
         )),
         Promise.all(counterpartyIds.filter(Boolean).map((userId: string) =>
-          d1Request<{ data: any }>(`/api/profiles/${encodeURIComponent(userId)}`).then(r => r.data).catch(() => null)
+          supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(userId)}`).then(r => r.data).catch(() => null)
         )),
       ]);
 
