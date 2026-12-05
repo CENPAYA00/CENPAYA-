@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { MessageSquare, Check, Shield } from 'lucide-react';
 
 export default function StaffPanel() {
@@ -16,23 +16,23 @@ export default function StaffPanel() {
   const load = async () => {
     setLoading(true);
     try {
-      const result = await d1Request<{ data: any }>('/api/team/workspace/profile');
+      const result = await supabaseApiRequest<{ data: any }>('/api/team/workspace/profile');
       const teamProfile = result.data;
       if (!teamProfile?.ok) throw new Error('No active staff or support appointment was found.');
 
       if (teamProfile.role === 'vice_admin') { navigate('/vice-admin', { replace: true }); return; }
       if (teamProfile.role === 'staff_member') {
         setProfile({ ...teamProfile, source: 'd1' });
-        const taskRes = await d1Request<{ data: any[] }>('/api/staff/tasks');
+        const taskRes = await supabaseApiRequest<{ data: any[] }>('/api/staff/tasks');
         setTasks(taskRes.data || []);
         setTickets([]);
         return;
       }
 
       if (['support_agent','owner','super_admin'].includes(teamProfile.role)) {
-        const staffProfile = await d1Request<{ data: any }>('/api/staff/profile');
+        const staffProfile = await supabaseApiRequest<{ data: any }>('/api/staff/profile');
         setProfile({ ...teamProfile, ...staffProfile.data, source: 'd1' });
-        const ticketRes = await d1Request<{ data: any[] }>(`/api/staff/tickets?scope=${tab}&queue_type=support`);
+        const ticketRes = await supabaseApiRequest<{ data: any[] }>(`/api/staff/tickets?scope=${tab}&queue_type=support`);
         setTickets(ticketRes.data || []);
         setTasks([]);
         return;
@@ -46,7 +46,7 @@ export default function StaffPanel() {
 
   const updateTask = async (taskId: string, status: string) => {
     try {
-      await d1Request(`/api/staff/tasks/${taskId}`, {
+      await supabaseApiRequest(`/api/staff/tasks/${taskId}`, {
         method: 'PATCH',
         body: JSON.stringify({
           status,
@@ -64,7 +64,7 @@ export default function StaffPanel() {
 
   const claim = async (ticketId: string) => {
     try {
-      await d1Request(`/api/staff/tickets/${encodeURIComponent(ticketId)}/claim`, { method: 'POST' });
+      await supabaseApiRequest(`/api/staff/tickets/${encodeURIComponent(ticketId)}/claim`, { method: 'POST' });
       await load();
     } catch (error: any) { alert(error.message || 'Could not claim ticket'); }
   };
