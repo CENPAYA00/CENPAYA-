@@ -328,3 +328,4 @@ function PasswordCheck({ label, ok }: { label: string; ok: boolean }) {
       <span className={`text-xs ${ok ? 'text-green-600 font-medium' : 'text-gray-400'}`}>{label}</span>
     </div>
   );
+}
