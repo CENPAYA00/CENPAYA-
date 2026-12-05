@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { getD1ApiUrl, getD1Token, d1Request } from '../lib/d1Api';
+import { getCenPayaApiUrl, getSupabaseAccessToken, supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { getCachedUser, setCached } from '../lib/cache';
 import { ArrowLeft, Image as ImageIcon, X, Palette, Smile, Video, FileText, Zap } from 'lucide-react';
@@ -40,7 +40,7 @@ export default function CreatePost() {
   useEffect(() => {
     let mounted = true;
     getCachedUser().then(u => { if (mounted) setUser(u); });
-    d1Request<{ value?: string }>('/api/app-settings/video_posts_enabled').then(result => { if (mounted) setVideoEnabled(result.value === 'true'); }).catch(() => { if (mounted) setVideoEnabled(false); });
+    supabaseApiRequest<{ value?: string }>('/api/app-settings/video_posts_enabled').then(result => { if (mounted) setVideoEnabled(result.value === 'true'); }).catch(() => { if (mounted) setVideoEnabled(false); });
     return () => { mounted = false; };
   }, []);
 
@@ -102,8 +102,8 @@ export default function CreatePost() {
         const form = new FormData();
         form.append('file', compressed, compressed.name || 'post-image.jpg');
         form.append('folder', 'posts');
-        const token = getD1Token();
-        const response = await fetch(getD1ApiUrl('/api/posts/media'), {
+        const token = getSupabaseAccessToken();
+        const response = await fetch(getCenPayaApiUrl('/api/posts/media'), {
           method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
         });
         const uploaded = await response.json().catch(() => ({}));
@@ -114,37 +114,37 @@ export default function CreatePost() {
       const documentUrls:string[]=[];
       for(const file of documents){
         const form=new FormData();form.append("file",file,file.name);form.append("folder","posts");
-        const token=getD1Token();
-        const response=await fetch(getD1ApiUrl("/api/posts/media"),{method:"POST",headers:token?{Authorization:`Bearer ${token}`}:{},body:form});
+        const token=getSupabaseAccessToken();
+        const response=await fetch(getCenPayaApiUrl("/api/posts/media"),{method:"POST",headers:token?{Authorization:`Bearer ${token}`}:{},body:form});
         const uploaded=await response.json().catch(()=>({}));
         if(!response.ok||!uploaded.url)throw new Error(uploaded.error||"Document upload failed");
         documentUrls.push(uploaded.url as string);
       }
 
       if (videoFile) {
-        const intent = await d1Request<{ data: { video_id: string; upload_url: string; headers: Record<string, string> } }>('/api/videos/upload-intent', {
+        const intent = await supabaseApiRequest<{ data: { video_id: string; upload_url: string; headers: Record<string, string> } }>('/api/videos/upload-intent', {
           method: 'POST', body: JSON.stringify({ filename: videoFile.name, mime_type: videoFile.type, size_bytes: videoFile.size }),
         });
         const put = await fetch(intent.data.upload_url, { method: 'PUT', headers: intent.data.headers, body: videoFile });
         if (!put.ok) throw new Error('Video upload failed');
         uploadedVideoId = intent.data.video_id;
-        await d1Request('/api/videos/' + encodeURIComponent(uploadedVideoId) + '/complete', { method: 'POST' });
+        await supabaseApiRequest('/api/videos/' + encodeURIComponent(uploadedVideoId) + '/complete', { method: 'POST' });
         let ready = false;
         for (let attempt = 0; attempt < 180; attempt++) {
           await new Promise(resolve => window.setTimeout(resolve, 5000));
-          const status = await d1Request<{ data: { status: string } }>('/api/videos/' + encodeURIComponent(uploadedVideoId) + '/status');
+          const status = await supabaseApiRequest<{ data: { status: string } }>('/api/videos/' + encodeURIComponent(uploadedVideoId) + '/status');
           if (status.data.status === 'ready') { ready = true; break; }
           if (status.data.status === 'failed') throw new Error('Video processing failed. Your original upload is retained.');
         }
         if (!ready) throw new Error('Video is still processing. Return to Reels later; do not upload it again.');
-        const published = await d1Request<{ data: { post_id: string } }>('/api/videos/publish', { method: 'POST', body: JSON.stringify({ video_id: uploadedVideoId, content: content.trim() }) });
+        const published = await supabaseApiRequest<{ data: { post_id: string } }>('/api/videos/publish', { method: 'POST', body: JSON.stringify({ video_id: uploadedVideoId, content: content.trim() }) });
         setCached('home_posts_for_you', null);
         setCached('home_posts_following', null);
         navigate(boostAfterPublish ? `/boosted?type=post&id=${encodeURIComponent(published.data.post_id)}` : '/reels');
         return;
       }
       const postType = urls.length > 0 ? 'image' : 'text';
-      const result = await d1Request<{ id: string }>('/api/posts', {
+      const result = await supabaseApiRequest<{ id: string }>('/api/posts', {
         method: 'POST',
         body: JSON.stringify({
           content: content.trim(),
