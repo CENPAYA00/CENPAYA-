@@ -53,7 +53,7 @@ export default function Search() {
         const { data } = await supabaseApiRequest<{ data: any[] }>('/api/profiles/suggestions');
         setPeople((data || []).filter((u: any) => u.id !== me?.id).slice(0, 8));
       } catch (error) {
-        console.warn('Could not load D1 profile suggestions:', error);
+        console.warn('Could not load Supabase profile suggestions:', error);
         setPeople([]);
       }
     };
