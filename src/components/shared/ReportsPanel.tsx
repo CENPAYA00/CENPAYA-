@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { d1Request } from '../../lib/d1Api';
+import { supabaseApiRequest } from '../../lib/supabaseApi';
 import { Flag, Check, X, Clock, User as UserIcon, FileText as FileTextIcon, MessageSquare } from 'lucide-react';
 
 export type ReportsVariant = 'staff' | 'admin';
@@ -12,7 +12,7 @@ export default function ReportsPanel({ variant }: { variant: ReportsVariant }) {
   const load = async () => {
     setLoading(true);
     try {
-      const result = await d1Request<{ data: any[] }>('/api/admin/reports?status=' + filter + '&limit=200');
+      const result = await supabaseApiRequest<{ data: any[] }>('/api/admin/reports?status=' + filter + '&limit=200');
       setReports(result.data || []);
     } catch (error) { console.warn('Could not load reports', error); setReports([]); }
     finally { setLoading(false); }
@@ -21,7 +21,7 @@ export default function ReportsPanel({ variant }: { variant: ReportsVariant }) {
   const resolve = async (id: string, decision: 'resolved' | 'dismissed' | 'under_review') => {
     const note = window.prompt('Add a note (optional):') || null;
     try {
-      await d1Request('/api/admin/reports/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ decision, note }) });
+      await supabaseApiRequest('/api/admin/reports/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ decision, note }) });
       await load();
     } catch (error: any) { alert(error.message || 'Could not update report'); }
   };
