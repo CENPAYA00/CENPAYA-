@@ -73,7 +73,7 @@ export default function TeamCommunications(){
   }catch(e:any){setError(e?.message||'Could not send message.');}
   finally{setBusy(false);}
  };
- const memberLabel=(m:any)=>`@${m.username||'member'} · ${String(m.role||'team').replace(/_/g,' ')}${(m.engineering_roles||[]).length?' · Engineering':''}`;
+ const memberLabel=(m:any)=>`@${m.username||'member'} · ${String(m.role||'team').replace(/_/g,' ')}`;
  if(loading)return <div className="p-6 text-center text-xs text-gray-500">Loading team communication...</div>;
  return <div className="max-w-5xl mx-auto pb-24">
   <header className="bg-white dark:bg-darkcard rounded-xl p-4 shadow-sm mb-3 flex items-center justify-between">
