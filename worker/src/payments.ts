@@ -147,38 +147,20 @@ async function retryRpcTrue(
 }
 
 async function enforcePaymentRateLimit(
+  userDb: SupabaseClient,
   userId: string,
   action: "topup" | "withdrawal" | "payment_status" | "boost",
-  env: Env,
   headers: Headers,
 ): Promise<Response | null> {
-  if (!env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) {
+  const maxAttempts = action === "topup" ? 5 : action === "withdrawal" ? 3 : action === "payment_status" ? 30 : 5;
+  const { data, error } = await userDb.rpc("check_rate_limit", {
+    p_user_id: userId, p_action: action, p_max_attempts: maxAttempts, p_window_minutes: 1,
+  });
+  if (error || typeof data !== "boolean") {
     return jsonResponse({ success: false, error: "payment_rate_limit_unavailable" }, 503, headers);
   }
-  try {
-    const response = await env.D1_IDENTITY.fetch(
-      "https://d1-identity.internal/internal/v1/rate-limit/consume",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET,
-        },
-        body: JSON.stringify({ user_id: userId, action }),
-        signal: AbortSignal.timeout(3_000),
-      },
-    );
-    if (response.status === 429) {
-      return jsonResponse({ success: false, error: "payment_rate_limit_exceeded" }, 429, headers);
-    }
-    if (!response.ok) {
-      return jsonResponse({ success: false, error: "payment_rate_limit_unavailable" }, 503, headers);
-    }
-    return null;
-  } catch {
-    // Fail closed for money-moving requests if the limiter cannot be reached.
-    return jsonResponse({ success: false, error: "payment_rate_limit_unavailable" }, 503, headers);
-  }
+  if (!data) return jsonResponse({ success: false, error: "payment_rate_limit_exceeded" }, 429, headers);
+  return null;
 }
 async function startTopup(
   provider: Gateway, creds: Credentials, env: Env, id: string, amountXaf: number,
@@ -324,7 +306,7 @@ export async function handleAuthenticatedPaymentApi(
   }
 
   if (method === "POST" && url.pathname === "/api/v1/subscriptions") {
-    const limited = await enforcePaymentRateLimit(userId, "topup", env, headers);
+    const limited = await enforcePaymentRateLimit(userDb, userId, "topup", headers);
     if (limited) return limited;
     const body = await readJsonObject(request, BODY_LIMIT);
     if (!body) return jsonResponse({ success: false, error: "invalid_json_body" }, 400, headers);
@@ -372,16 +354,6 @@ export async function handleAuthenticatedPaymentApi(
     try { db = await serviceClient(env, userId); creds = await credentials(db, provider, env); }
     catch { return jsonResponse({ success: false, error: "payment_provider_not_configured" }, 503, headers); }
 
-    if (env.D1_IDENTITY && env.D1_INTERNAL_CALL_SECRET) {
-      try {
-        const idemResponse = await env.D1_IDENTITY.fetch("https://d1-identity.internal/internal/v1/idempotency/consume", {
-          method: "POST", headers: { "Content-Type": "application/json", "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET },
-          body: JSON.stringify({ user_id: userId, scope: "membership_payment", idempotency_key: idem }), signal: AbortSignal.timeout(3_000),
-        });
-        if (idemResponse.status === 409) return jsonResponse({ success: false, error: "idempotency_conflict" }, 409, headers);
-        if (!idemResponse.ok) return jsonResponse({ success: false, error: "idempotency_service_unavailable" }, 503, headers);
-      } catch { return jsonResponse({ success: false, error: "idempotency_service_unavailable" }, 503, headers); }
-    } else return jsonResponse({ success: false, error: "idempotency_service_unavailable" }, 503, headers);
 
     const email = typeof userInfo?.email === "string" ? userInfo.email.trim() : "";
     if (provider === "FAPSHI" && !email) return jsonResponse({ success: false, error: "verified_email_required_for_fapshi" }, 400, headers);
@@ -401,7 +373,7 @@ export async function handleAuthenticatedPaymentApi(
 
   const subscriptionStatus = url.pathname.match(/^\/api\/v1\/subscriptions\/([0-9a-f-]{36})$/i);
   if (method === "GET" && subscriptionStatus) {
-    const limited = await enforcePaymentRateLimit(userId, "payment_status", env, headers);
+    const limited = await enforcePaymentRateLimit(userDb, userId, "payment_status", headers);
     if (limited) return limited;
     let result = object(await callRpc(userDb, "cenpaya_momo_membership_get", { p_payment_id: subscriptionStatus[1] }));
     if (!result.id || result.user_id !== userId) return jsonResponse({ success: false, error: "subscription_payment_not_found" }, 404, headers);
@@ -426,7 +398,7 @@ export async function handleAuthenticatedPaymentApi(
     return jsonResponse({ success: true, data: result }, 200, headers);
   }
   if (method === "POST" && url.pathname === "/api/v1/wallet/topups") {
-    const limited = await enforcePaymentRateLimit(userId, "topup", env, headers);
+    const limited = await enforcePaymentRateLimit(userDb, userId, "topup", headers);
     if (limited) return limited;
     const body = await readJsonObject(request, BODY_LIMIT);
     if (!body) return jsonResponse({ success: false, error: "invalid_json_body" }, 400, headers);
@@ -504,7 +476,7 @@ export async function handleAuthenticatedPaymentApi(
 
   const topupStatus = url.pathname.match(/^\/api\/v1\/wallet\/topups\/([0-9a-f-]{36})$/i);
   if (method === "GET" && topupStatus) {
-    const limited = await enforcePaymentRateLimit(userId, "payment_status", env, headers);
+    const limited = await enforcePaymentRateLimit(userDb, userId, "payment_status", headers);
     if (limited) return limited;
     const { data, error } = await userDb.rpc("get_wallet_topup_status", { p_topup_id: topupStatus[1] });
     if (error) return jsonResponse({ success: false, error: "topup_status_unavailable" }, 502, headers);
@@ -542,7 +514,7 @@ export async function handleAuthenticatedPaymentApi(
   }
 
   if (method === "POST" && url.pathname === "/api/v1/wallet/withdrawals") {
-    const limited = await enforcePaymentRateLimit(userId, "withdrawal", env, headers);
+    const limited = await enforcePaymentRateLimit(userDb, userId, "withdrawal", headers);
     if (limited) return limited;
     const body = await readJsonObject(request, BODY_LIMIT);
     if (!body) return jsonResponse({ success: false, error: "invalid_json_body" }, 400, headers);
@@ -643,7 +615,7 @@ export async function handleAuthenticatedPaymentApi(
 
   const withdrawalStatus = url.pathname.match(/^\/api\/v1\/wallet\/withdrawals\/([0-9a-f-]{36})$/i);
   if (method === "GET" && withdrawalStatus) {
-    const limited = await enforcePaymentRateLimit(userId, "payment_status", env, headers);
+    const limited = await enforcePaymentRateLimit(userDb, userId, "payment_status", headers);
     if (limited) return limited;
     const selectWithdrawal = () => userDb.from("user_withdrawals")
       .select("id,requested_amount,fee_charged,net_disbursement,status,source_bucket,destination_phone,destination_provider,gateway_provider,gateway_reference,failure_reason,currency_code,created_at,processed_at,completed_at")
@@ -712,7 +684,7 @@ export async function handleAuthenticatedPaymentApi(
   }
 
   if (method === "POST" && url.pathname === "/api/v1/boosts") {
-    const limited = await enforcePaymentRateLimit(userId, "boost", env, headers);
+    const limited = await enforcePaymentRateLimit(userDb, userId, "boost", headers);
     if (limited) return limited;
     const body = await readJsonObject(request, 4_096);
     const listingId = text(body?.listing_id, 64);
