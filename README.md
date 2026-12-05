@@ -32,6 +32,8 @@ Never commit secret values or expose them to the browser.
 
 ## Verification and deployment
 
+This branch is checked by `.github/workflows/api-worker-branch.yml` on pushes and pull requests.
+
 From the API Worker root:
 
 ```sh
