@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, Send, Check } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 
@@ -19,10 +19,10 @@ export default function ContactThread() {
   const load = async () => {
     if (!id) return;
     try {
-      const result = await d1Request<{ data: { ticket: any; messages: any[] } }>(`/api/support/tickets/${encodeURIComponent(id)}`);
+      const result = await supabaseApiRequest<{ data: { ticket: any; messages: any[] } }>(`/api/support/tickets/${encodeURIComponent(id)}`);
       setTicket(result.data?.ticket || null);
       setMessages(result.data?.messages || []);
-      await d1Request(`/api/support/tickets/${encodeURIComponent(id)}/read`, { method: 'POST' }).catch(() => {});
+      await supabaseApiRequest(`/api/support/tickets/${encodeURIComponent(id)}/read`, { method: 'POST' }).catch(() => {});
     } catch (error: any) { alert(error.message || 'Could not load support conversation'); }
     finally { setLoading(false); }
   };
@@ -48,7 +48,7 @@ export default function ContactThread() {
     if (!input.trim() || !id) return;
     setSending(true);
     try {
-      await d1Request(`/api/support/tickets/${encodeURIComponent(id)}/messages`, { method: 'POST', body: JSON.stringify({ body: input.trim() }) });
+      await supabaseApiRequest(`/api/support/tickets/${encodeURIComponent(id)}/messages`, { method: 'POST', body: JSON.stringify({ body: input.trim() }) });
       setInput('');
       await load();
     } catch (error: any) { alert(error.message || 'Send failed'); }
