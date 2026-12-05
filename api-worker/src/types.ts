@@ -1,3 +1,4 @@
+import type { SupabaseDatabase } from "./supabase-db.js";
 export type User = {
   id: string; username: string | null; display_name: string;
   email: string | null; phone: string | null; email_verified: number;
@@ -5,8 +6,8 @@ export type User = {
   banned: number; onboarding_completed?: number;
 };
 export interface Env {
-  /** Supabase-backed adapter (D1-compatible API). Set by index.ts per invocation. */
-  DB: D1Database;
+  /** Supabase-backed PostgreSQL adapter, set by index.ts per invocation. */
+  DB: SupabaseDatabase;
   SUPABASE_SERVICE_ROLE_KEY: string;
   ALLOWED_ORIGINS: string;
   SUPABASE_URL: string;
@@ -27,8 +28,8 @@ export interface Env {
   CACHE?: KVNamespace;
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
-  D1_INTERNAL_CALL_SECRET?: string;
-  D1_TO_SUPABASE_HMAC_SECRET?: string;
+  INTERNAL_CALL_SECRET?: string;
+  SUPABASE_AI_HMAC_SECRET?: string;
   MEDIA_BUCKET?: R2Bucket;
   MEDIA_URL_SIGNING_SECRET?: string;
   VIDEO_PROCESSOR?: Fetcher;
