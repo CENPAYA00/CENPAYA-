@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "dup-check": "npx --yes jscpd@4.0.5 --min-lines 15 --min-tokens 100 --threshold 10 src"
+    "dup-check": "npx --yes jscpd@4.0.5 --min-lines 15 --min-tokens 100 --threshold 10 src",
+    "api-worker:typecheck": "npm --prefix api-worker run typecheck",
+    "api-worker:test": "npm --prefix api-worker test",
+    "api-worker:build": "npm --prefix api-worker run build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.43.4",

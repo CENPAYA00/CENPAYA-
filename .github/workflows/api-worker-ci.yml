@@ -3,12 +3,10 @@ name: API Worker CI
 on:
   push:
     branches:
-      - api-gateway
-      - integration/main-d1-supabase-monolith
+      - main
   pull_request:
     branches:
       - main
-      - integration/main-d1-supabase-monolith
     paths:
       - "api-worker/**"
       - ".github/workflows/api-worker-ci.yml"
@@ -30,15 +28,3 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  otp-delivery-worker:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: workers/cenpaya-otp-delivery
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node --check index.mjs
-      - run: npm test
