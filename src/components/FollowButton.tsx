@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, UserPlus } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type Props = {
   targetId: string;
@@ -26,7 +26,7 @@ export default function FollowButton({
     setError('');
     const next = !following;
     try {
-      await d1Request('/api/profiles/' + encodeURIComponent(targetId) + '/follow', { method: next ? 'POST' : 'DELETE' });
+      await supabaseApiRequest('/api/profiles/' + encodeURIComponent(targetId) + '/follow', { method: next ? 'POST' : 'DELETE' });
       setFollowing(next);
       onChanged?.(next);
       onFollowToggle?.(next);
