@@ -9,7 +9,7 @@ This Cloudflare Worker handles CenPaya financial APIs and finance/admin operatio
 - It derives the user UUID only from the verified Auth response and confirms the same UUID exists in `public.users`.
 - The verified access token is used for Supabase requests, so existing RLS policies and financial authorization functions remain authoritative.
 - The Worker never trusts a user ID or role from a request body, never maps accounts by email or phone, and never creates a profile during authentication.
-- No D1 binding, D1 session, identity assertion, or cross-database identity service is used.
+- No secondary identity provider, identity assertion, or cross-database session lookup is used.
 - Payment-only privileged operations use a separate 60-second Worker-signed JWT with the existing `authenticated` Postgres role and private `app_metadata.cenpaya_payment_worker` claim. Protected RPCs validate that claim. No service-role key or custom Postgres role is used.
 
 ## Cloudflare configuration
