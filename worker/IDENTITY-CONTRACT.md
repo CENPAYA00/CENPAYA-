@@ -24,7 +24,7 @@
 - Never trust request-body user IDs, roles, or permission arrays.
 - Financial admin actions must remain protected by existing Supabase permission functions and RLS.
 - Payment-worker JWTs are separate, short-lived, server-generated credentials for narrowly scoped payment RPCs only. They are never returned to the browser.
-- The Worker has no D1 binding, D1 bearer, identity assertion, cross-database session lookup, or D1 secret.
+- The Worker has no secondary identity provider, identity assertion, cross-database session lookup, or legacy identity secret.
 
 ## Cloudflare configuration
 
