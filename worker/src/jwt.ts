@@ -1,15 +1,6 @@
 const encoder = new TextEncoder();
 const UUID_RE = /^(?:00000000-0000-0000-0000-000000000000|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 
-export interface D1IdentityClaims {
-  iss: string;
-  aud: string;
-  sub: string;
-  iat: number;
-  exp: number;
-  jti: string;
-}
-
 export type SupabaseJwtAlgorithm = "HS256" | "RS256" | "ES256";
 
 function base64UrlEncode(bytes: Uint8Array): string {
@@ -76,70 +67,6 @@ export async function verifyHs256Jwt(token: string, secret: string): Promise<Rec
   return claims;
 }
 
-export async function verifyD1IdentityAssertionClaims(
-  token: string,
-  secret: string,
-  nowSeconds = Math.floor(Date.now() / 1000),
-): Promise<{ userId: string; jti: string; expiresAt: number }> {
-  if (token.length > 4096) throw new Error("invalid_assertion");
-  const parts = token.split(".");
-  if (parts.length !== 3 || parts.some((part) => !part)) throw new Error("invalid_assertion");
-
-  const header = decodeJsonSegment<{ alg?: string; typ?: string }>(parts[0]);
-  if (header.alg !== "HS256" || header.typ !== "JWT") throw new Error("invalid_assertion_algorithm");
-
-  const signingInput = parts[0] + "." + parts[1];
-  const key = await hmacKey(secret, ["verify"]);
-  const valid = await crypto.subtle.verify(
-    "HMAC",
-    key,
-    asArrayBuffer(base64UrlDecode(parts[2])),
-    encoder.encode(signingInput),
-  );
-  if (!valid) throw new Error("invalid_assertion_signature");
-
-  const claims = decodeJsonSegment<Partial<D1IdentityClaims>>(parts[1]);
-  if (
-    claims.iss !== "cenpaya-d1-worker" ||
-    claims.aud !== "cenpaya-supabase-worker" ||
-    typeof claims.sub !== "string" ||
-    !UUID_RE.test(claims.sub) ||
-    !Number.isSafeInteger(claims.iat) ||
-    !Number.isSafeInteger(claims.exp) ||
-    typeof claims.jti !== "string" ||
-    claims.jti.length < 16 ||
-    claims.jti.length > 200
-  ) {
-    throw new Error("invalid_assertion_claims");
-  }
-
-  const issuedAt = claims.iat as number;
-  const expiresAt = claims.exp as number;
-  // Workers can have small clock differences and service-binding requests can be delayed.
-  // Keep the assertion short-lived, but tolerate at most 15 seconds of skew on either side.
-  const CLOCK_SKEW_SECONDS = 15;
-  const MAX_ASSERTION_LIFETIME_SECONDS = 120;
-  if (
-    issuedAt > nowSeconds + CLOCK_SKEW_SECONDS ||
-    expiresAt <= nowSeconds - CLOCK_SKEW_SECONDS ||
-    expiresAt <= issuedAt ||
-    expiresAt - issuedAt > MAX_ASSERTION_LIFETIME_SECONDS ||
-    nowSeconds - issuedAt > MAX_ASSERTION_LIFETIME_SECONDS + CLOCK_SKEW_SECONDS
-  ) {
-    throw new Error("invalid_assertion_time");
-  }
-
-  return { userId: claims.sub, jti: claims.jti, expiresAt };
-}
-
-export async function verifyD1IdentityAssertion(
-  token: string,
-  secret: string,
-  nowSeconds = Math.floor(Date.now() / 1000),
-): Promise<string> {
-  return (await verifyD1IdentityAssertionClaims(token, secret, nowSeconds)).userId;
-}
-
 function parsePrivateJwk(raw: string): JsonWebKey & { kid?: string; d?: string } {
   const jwk = JSON.parse(raw) as JsonWebKey & { kid?: string; d?: string };
   if (!jwk || typeof jwk !== "object" || !jwk.d) throw new Error("invalid_supabase_private_jwk");
@@ -148,7 +75,7 @@ function parsePrivateJwk(raw: string): JsonWebKey & { kid?: string; d?: string }
 
 async function signSupabaseJwt(
   subject: string,
-  role: "authenticated" | "cenpaya_payment_worker",
+  role: "cenpaya_payment_worker",
   env: {
     SUPABASE_JWT_ALGORITHM?: string;
     SUPABASE_JWT_SECRET?: string;
@@ -169,9 +96,7 @@ async function signSupabaseJwt(
   const claims = {
     aud: "authenticated",
     role: "authenticated",
-    ...(role === "cenpaya_payment_worker"
-      ? { app_metadata: { cenpaya_payment_worker: true } }
-      : {}),
+    app_metadata: { cenpaya_payment_worker: true },
     sub: subject,
     iat: nowSeconds,
     exp: nowSeconds + 60,
@@ -214,19 +139,6 @@ async function signSupabaseJwt(
   }
 
   return signingInput + "." + base64UrlEncode(new Uint8Array(signature));
-}
-
-export async function signSupabaseUserJwt(
-  subject: string,
-  env: {
-    SUPABASE_JWT_ALGORITHM?: string;
-    SUPABASE_JWT_SECRET?: string;
-    SUPABASE_JWT_PRIVATE_JWK?: string;
-    SUPABASE_JWT_KID?: string;
-  },
-  nowSeconds = Math.floor(Date.now() / 1000),
-): Promise<string> {
-  return signSupabaseJwt(subject, "authenticated", env, nowSeconds);
 }
 
 export async function signSupabasePaymentWorkerJwt(
