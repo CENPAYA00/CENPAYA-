@@ -56,7 +56,7 @@ export default function Home() {
       setLikedPosts(new Set(feed.filter((post: any) => post.is_liked).map((post: any) => post.id)));
       setSavedPosts(new Set(feed.filter((post: any) => post.is_saved).map((post: any) => post.id)));
     } catch (error) {
-      console.error('Could not load D1 home feed:', error);
+      console.error('Could not load Supabase home feed:', error);
       setPosts([]);
     }
     setLoading(false);
