@@ -68,4 +68,4 @@ npm test
 npm run build
 ```
 
-The build command is a Wrangler dry run and does not deploy. Deployment and Cloudflare dashboard changes require separate approval. The Worker name currently configured in `wrangler.toml` is `cenpaya-supabase`; confirm the dashboard slug before deployment.
+The build command is a Wrangler dry run and does not deploy. Deployment and Cloudflare dashboard changes require separate approval. The Worker name configured in `wrangler.toml` is `cenpaya-supabase-worker`. This branch has not been renamed; rename the existing GitHub branch to `supabase-worker` using repository branch settings before deployment.
