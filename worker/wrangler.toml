@@ -1,4 +1,4 @@
-name = "cenpaya-supabase"
+name = "cenpaya-supabase-worker"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"
 compatibility_flags = ["nodejs_compat"]
