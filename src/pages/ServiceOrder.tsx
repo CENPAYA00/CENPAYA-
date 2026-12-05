@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, Shield, Upload, Check, AlertTriangle, Wallet, Clock } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { PaymentMethodLogo, METHOD_LABELS } from '../components/PaymentMethodLogo';
@@ -48,8 +48,8 @@ export default function ServiceOrder() {
         const packageId = search.get('package')!;
 
         const [svcRes, packagesRes, walletRes] = await Promise.all([
-          d1Request<{ data: any }>(`/api/market/listings/${encodeURIComponent(serviceId)}`),
-          d1Request<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(serviceId)}/packages`),
+          supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(serviceId)}`),
+          supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(serviceId)}/packages`),
           supabaseWorkerRequest<{ data: { available_funds?: number } }>('/api/v1/wallet'),
         ]);
         const selectedPackage = (packagesRes.data || []).find((row: any) => row.id === packageId) || null;
@@ -58,7 +58,7 @@ export default function ServiceOrder() {
         setWalletBalance(walletRes.data?.available_funds || 0);
 
         if (svcRes.data?.seller_id) {
-          const { data: s } = await d1Request<{ data: any }>(`/api/profiles/${encodeURIComponent(svcRes.data.seller_id)}`);
+          const { data: s } = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(svcRes.data.seller_id)}`);
           setSeller(s);
         }
       } else if (id) {
@@ -75,15 +75,15 @@ export default function ServiceOrder() {
 
         if (existingOrder) {
           const [svcRes, packagesRes, sellerRes] = await Promise.all([
-            d1Request<{ data: any }>(`/api/market/listings/${encodeURIComponent(existingOrder.service_id)}`),
-            d1Request<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(existingOrder.service_id)}/packages`),
-            d1Request<{ data: any }>(`/api/profiles/${encodeURIComponent(existingOrder.seller_id)}`),
+            supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(existingOrder.service_id)}`),
+            supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(existingOrder.service_id)}/packages`),
+            supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(existingOrder.seller_id)}`),
           ]);
           setService(svcRes.data);
           setPkg((packagesRes.data || []).find((row: any) => row.id === existingOrder.package_id) || null);
           setSeller(sellerRes.data);
           try {
-            const workflow = await d1Request<{ data: { deliveries?: any[] } }>(`/api/market/orders/${encodeURIComponent(id)}`);
+            const workflow = await supabaseApiRequest<{ data: { deliveries?: any[] } }>(`/api/market/orders/${encodeURIComponent(id)}`);
             setDeliveryVideos((workflow.data.deliveries || []).flatMap((delivery: any) => (delivery.videos || []).map((video: any) => video)));
           } catch { /* Financial order remains readable if its media projection is unavailable. */ }
         }
@@ -119,16 +119,16 @@ export default function ServiceOrder() {
     if (deliveryVideoFile) {
       try {
         if (!deliveryVideoFile.type.startsWith('video/') || deliveryVideoFile.size > 500 * 1024 * 1024) throw new Error('Choose a supported video up to 500 MB.');
-        const intent = await d1Request<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string> } }>('/api/video-assets/upload-intent', {
+        const intent = await supabaseApiRequest<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string> } }>('/api/video-assets/upload-intent', {
           method: 'POST', body: JSON.stringify({ purpose: 'delivery', related_id: order.id, mime_type: deliveryVideoFile.type, size_bytes: deliveryVideoFile.size, filename: deliveryVideoFile.name }),
         });
         const uploaded = await fetch(intent.data.upload_url, { method: intent.data.method, headers: intent.data.headers, body: deliveryVideoFile });
         if (!uploaded.ok) throw new Error('Delivery video upload failed.');
-        await d1Request(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/complete`, { method: 'POST', body: JSON.stringify({}) });
+        await supabaseApiRequest(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/complete`, { method: 'POST', body: JSON.stringify({}) });
         let ready = false;
         for (let attempt = 0; attempt < 120; attempt++) {
           await new Promise(resolve => window.setTimeout(resolve, 3000));
-          const status = await d1Request<{ data: { status: string } }>(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/status`);
+          const status = await supabaseApiRequest<{ data: { status: string } }>(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/status`);
           if (status.data.status === 'ready') { ready = true; break; }
           if (status.data.status === 'failed') throw new Error('Delivery video processing failed.');
         }
@@ -150,7 +150,7 @@ export default function ServiceOrder() {
         const form = new FormData();
         form.append('file', compressed);
         form.append('folder', compressed.type.startsWith('image/') ? 'services/images' : 'services/documents');
-        const uploaded = await d1Request<{ url: string }>('/api/market/media', { method: 'POST', body: form });
+        const uploaded = await supabaseApiRequest<{ url: string }>('/api/market/media', { method: 'POST', body: form });
         fileUrl = uploaded.url || null;
         if (!fileUrl) throw new Error('Upload did not return a media URL.');
       } catch (error) {
@@ -161,7 +161,7 @@ export default function ServiceOrder() {
     }
 
     try {
-      await d1Request(`/api/market/orders/${encodeURIComponent(order.id)}/delivery`, { method: 'POST', body: JSON.stringify({ delivery_note: deliveryNote.trim(), video_ids: videoIds }) });
+      await supabaseApiRequest(`/api/market/orders/${encodeURIComponent(order.id)}/delivery`, { method: 'POST', body: JSON.stringify({ delivery_note: deliveryNote.trim(), video_ids: videoIds }) });
       await supabaseWorkerRequest(`/api/v1/service-orders/${encodeURIComponent(order.id)}/delivery`, { method: 'POST', body: JSON.stringify({ delivery_note: deliveryNote.trim(), delivery_file_url: fileUrl }) });
     } catch (error: unknown) {
       setErrorMsg(error instanceof Error ? error.message : 'Service delivery is unavailable.');
@@ -178,7 +178,7 @@ export default function ServiceOrder() {
     setBusy(true);
     try {
       await supabaseWorkerRequest(`/api/v1/service-orders/${encodeURIComponent(order.id)}/approve`, { method: 'POST', body: JSON.stringify({}) });
-      await d1Request(`/api/market/orders/${encodeURIComponent(order.id)}/accept`, { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
+      await supabaseApiRequest(`/api/market/orders/${encodeURIComponent(order.id)}/accept`, { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
     } catch (error: unknown) {
       setErrorMsg(error instanceof Error ? error.message : 'Service order approval is unavailable.');
       setBusy(false);
@@ -355,7 +355,7 @@ export default function ServiceOrder() {
           {deliveryVideos.map((video: any) => (
             <button key={video.id} type="button" onClick={async () => {
               try {
-                const result = await d1Request<{ data: { url: string } }>(`/api/video-assets/${encodeURIComponent(video.id)}/download`);
+                const result = await supabaseApiRequest<{ data: { url: string } }>(`/api/video-assets/${encodeURIComponent(video.id)}/download`);
                 window.open(result.data.url, '_blank', 'noopener,noreferrer');
               } catch (error: any) { setErrorMsg(error.message || 'Delivery video is unavailable.'); }
             }} className="block text-accent text-[11px] font-bold underline mt-2">
