@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MoreVertical, Palette, ChevronDown } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { d1Request, getD1ApiUrl, getD1Token } from '../lib/d1Api';
+import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useSound } from '../contexts/sound';
 import ReadReceipt from '../components/ReadReceipt';
 import ChatMenus from '../components/ChatMenus';
@@ -22,8 +22,8 @@ async function upload(blob: Blob, folder: string, ext: string): Promise<string> 
   const form = new FormData();
   form.append('file', blob, `${crypto.randomUUID()}.${ext}`);
   form.append('folder', folder);
-  const token = getD1Token();
-  const response = await fetch(getD1ApiUrl('/api/chat/media'), {
+  const token = getSupabaseAccessToken();
+  const response = await fetch(getCenPayaApiUrl('/api/chat/media'), {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
@@ -73,12 +73,12 @@ export default function ChatThread() {
     const load = async () => {
       try {
         if (!id) { setLoading(false); return; }
-        const me = await d1Request<{ user: { id: string } }>('/api/me');
+        const me = await supabaseApiRequest<{ user: { id: string } }>('/api/me');
         if (!active) return;
         setUserId(me.user.id);
         const [profileResult, messagesResult] = await Promise.all([
-          d1Request<{ data: any }>(`/api/chat/threads/${encodeURIComponent(id)}/peer`),
-          d1Request<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=100`),
+          supabaseApiRequest<{ data: any }>(`/api/chat/threads/${encodeURIComponent(id)}/peer`),
+          supabaseApiRequest<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=100`),
         ]);
         if (!active) return;
         setOtherUser(profileResult.data || null);
@@ -88,7 +88,7 @@ export default function ChatThread() {
         }));
         setMessages(initialMessages);
         setLoading(false);
-        await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/read`, { method: 'POST' }).catch(() => {});
+        await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/read`, { method: 'POST' }).catch(() => {});
       } catch (error: any) {
         if (active) { alert(error.message || 'Could not load conversation'); setLoading(false); }
       }
@@ -97,7 +97,7 @@ export default function ChatThread() {
     const poll = window.setInterval(async () => {
       if (!id || !active) return;
       try {
-        const result = await d1Request<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=100`);
+        const result = await supabaseApiRequest<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=100`);
         if (!active) return;
         const incoming = (result.data || []).map((m: any) => ({ ...m, body: m.message_text ?? m.body ?? '', message_type: m.message_type || 'text', status: m.status || 'sent' }));
         setMessages(prev => {
@@ -117,7 +117,7 @@ export default function ChatThread() {
     setMessages(prev => [...prev, { id: tempId, channel_id: id, sender_id: userId, body: text, message_type: 'text', created_at: new Date().toISOString(), status: 'sending' }]);
     setIsAway(false);
     try {
-      const result = await d1Request<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id || '')}/messages`, { method: 'POST', body: JSON.stringify({ message_text: text }) });
+      const result = await supabaseApiRequest<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id || '')}/messages`, { method: 'POST', body: JSON.stringify({ message_text: text }) });
       setMessages(prev => prev.map(m => m.id === tempId ? { id: result.id, thread_id: id, sender_id: userId, body: text, message_type: 'text', created_at: new Date().toISOString(), status: 'sent' } : m));
     } catch {
       setMessages(prev => prev.map(m => m.id === tempId ? { ...m, status: 'failed' } : m));
@@ -134,7 +134,7 @@ export default function ChatThread() {
       try {
         const compressed = await compressImage(f);
         const url = await upload(compressed, `chat/${id}/images`, 'jpg');
-        const result = await d1Request<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id || '')}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '', media_url: url, message_type: 'image' }) });
+        const result = await supabaseApiRequest<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id || '')}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '', media_url: url, message_type: 'image' }) });
         setMessages(prev => prev.map(m => m.id === tempId ? { id: result.id, thread_id: id, sender_id: userId, body: '', message_type: 'image', media_url: url, created_at: new Date().toISOString(), status: 'sent' } : m));
       } catch {
         setMessages(prev => prev.map(m => m.id === tempId ? { ...m, status: 'failed' } : m));
@@ -151,7 +151,7 @@ export default function ChatThread() {
       setIsAway(false);
       try{
         const url=await upload(file,`chat/${id}/files`,file.name.split(".").pop()||"bin");
-        const result=await d1Request<{id:string}>(`/api/chat/threads/${encodeURIComponent(id)}/messages`,{method:"POST",body:JSON.stringify({message_text:"",message_type:"file",attachment_url:url,attachment_name:file.name})});
+        const result=await supabaseApiRequest<{id:string}>(`/api/chat/threads/${encodeURIComponent(id)}/messages`,{method:"POST",body:JSON.stringify({message_text:"",message_type:"file",attachment_url:url,attachment_name:file.name})});
         setMessages(prev=>prev.map(m=>m.id===tempId?{id:result.id,thread_id:id,sender_id:userId,body:file.name,message_type:"file",attachments:[{name:file.name,mime_type:file.type,size:file.size,url}],created_at:new Date().toISOString(),status:"sent"}:m));
       }catch(error:any){setMessages(prev=>prev.map(m=>m.id===tempId?{...m,status:"failed",error:error?.message||"Upload failed"}:m));}
     }
@@ -168,21 +168,21 @@ export default function ChatThread() {
     setMessages(prev => [...prev, { id: tempId, thread_id: id, sender_id: userId, body: 'Video', message_type: 'video', created_at: new Date().toISOString(), status: 'sending' }]);
     setIsAway(false);
     try {
-      const intent = await d1Request<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string>; max_duration_seconds: number } }>('/api/video-assets/upload-intent', {
+      const intent = await supabaseApiRequest<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string>; max_duration_seconds: number } }>('/api/video-assets/upload-intent', {
         method: 'POST', body: JSON.stringify({ purpose: 'chat', related_id: id, mime_type: file.type, size_bytes: file.size, filename: file.name }),
       });
       const uploaded = await fetch(intent.data.upload_url, { method: intent.data.method, headers: intent.data.headers, body: file });
       if (!uploaded.ok) throw new Error('Video upload failed. Please try again.');
-      await d1Request(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/complete`, { method: 'POST', body: JSON.stringify({}) });
+      await supabaseApiRequest(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/complete`, { method: 'POST', body: JSON.stringify({}) });
       let ready = false;
       for (let attempt = 0; attempt < 120; attempt++) {
         await new Promise(resolve => window.setTimeout(resolve, 3000));
-        const status = await d1Request<{ data: { status: string } }>(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/status`);
+        const status = await supabaseApiRequest<{ data: { status: string } }>(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/status`);
         if (status.data.status === 'ready') { ready = true; break; }
         if (status.data.status === 'failed') throw new Error('Video processing failed. Please upload another video.');
       }
       if (!ready) throw new Error('Video is still processing. Please try again shortly.');
-      const result = await d1Request<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id)}/messages`, {
+      const result = await supabaseApiRequest<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id)}/messages`, {
         method: 'POST', body: JSON.stringify({ message_text: '', message_type: 'video', video_asset_id: intent.data.video_id }),
       });
       setMessages(prev => prev.map(m => m.id === tempId ? { id: result.id, thread_id: id, sender_id: userId, body: 'Video', message_type: 'video', video_asset_id: intent.data.video_id, media_duration_seconds: 0, created_at: new Date().toISOString(), status: 'sent' } : m));
@@ -196,7 +196,7 @@ export default function ChatThread() {
 
   const deleteVideoForMe = async (message: any) => {
     try {
-      await d1Request(`/api/chat/threads/${encodeURIComponent(id || '')}/messages/${encodeURIComponent(message.id)}?for=me`, { method: 'DELETE' });
+      await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id || '')}/messages/${encodeURIComponent(message.id)}?for=me`, { method: 'DELETE' });
       setMessages(prev => prev.filter(m => m.id !== message.id));
     } catch (error: any) { alert(error.message || 'Could not delete this video for you'); }
   };
@@ -204,7 +204,7 @@ export default function ChatThread() {
   const deleteVideoForEveryone = async (message: any) => {
     if (!window.confirm('Delete this video for everyone in the conversation?')) return;
     try {
-      await d1Request(`/api/chat/threads/${encodeURIComponent(id || '')}/messages/${encodeURIComponent(message.id)}?for=everyone`, { method: 'DELETE' });
+      await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id || '')}/messages/${encodeURIComponent(message.id)}?for=everyone`, { method: 'DELETE' });
       setMessages(prev => prev.map(m => m.id === message.id ? { ...m, body: 'Message deleted', message_type: 'text', video_asset_id: null, status: 'deleted' } : m));
     } catch (error: any) { alert(error.message || 'Could not delete this video for everyone'); }
   };
@@ -218,7 +218,7 @@ export default function ChatThread() {
     try {
       const ext = blob.type.includes('mp4') ? 'm4a' : 'webm';
       const url = await upload(blob, `chat/${id}/voice`, ext);
-      const result = await d1Request<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id || '')}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '', media_url: url, media_duration_seconds: durationMs / 1000, message_type: 'voice_note' }) });
+      const result = await supabaseApiRequest<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id || '')}/messages`, { method: 'POST', body: JSON.stringify({ message_text: '', media_url: url, media_duration_seconds: durationMs / 1000, message_type: 'voice_note' }) });
       setMessages(prev => prev.map(m => m.id === tempId ? { id: result.id, thread_id: id, sender_id: userId, body: '', message_type: 'voice_note', media_url: url, media_duration_seconds: durationMs / 1000, created_at: new Date().toISOString(), status: 'sent' } : m));
     } catch {
       setMessages(prev => prev.map(m => m.id === tempId ? { ...m, status: 'failed' } : m));
@@ -255,12 +255,12 @@ export default function ChatThread() {
   const applyTheme = async (k: ChatThemeKey) => {
     setThemeKey(k);
     if (!id || !userId) return;
-    await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/settings`, { method: 'PATCH', body: JSON.stringify({ chat_theme: k }) });
+    await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/settings`, { method: 'PATCH', body: JSON.stringify({ chat_theme: k }) });
   };
 
   const setDisappearingSeconds = async (seconds: number | null) => {
     if (!id) return;
-    try { await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/settings`, { method: 'PATCH', body: JSON.stringify({ disappearing_seconds: seconds }) }); } catch (error: any) { alert(error.message); return; }
+    try { await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/settings`, { method: 'PATCH', body: JSON.stringify({ disappearing_seconds: seconds }) }); } catch (error: any) { alert(error.message); return; }
     setDisappearing(seconds);
     setShowChatMenu(false);
   };
@@ -269,7 +269,7 @@ export default function ChatThread() {
     if (!actionMessage) return;
     if (!window.confirm('Delete this message?')) return;
     const deleteMode = actionMessage.sender_id === userId ? 'everyone' : 'me';
-    await d1Request(`/api/chat/threads/${encodeURIComponent(id || '')}/messages/${encodeURIComponent(actionMessage.id)}?for=${deleteMode}`, { method: 'DELETE' });
+    await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id || '')}/messages/${encodeURIComponent(actionMessage.id)}?for=${deleteMode}`, { method: 'DELETE' });
     setMessages(prev => prev.filter(x => x.id !== actionMessage.id));
     setActionMessage(null);
   };
@@ -277,7 +277,7 @@ export default function ChatThread() {
   const openForward = async () => {
     if (!actionMessage) return;
     try {
-      const result = await d1Request<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id || '')}/forward-targets`);
+      const result = await supabaseApiRequest<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id || '')}/forward-targets`);
       setForwardTargets(result.data || []);
       setShowForward(actionMessage);
       setActionMessage(null);
@@ -286,7 +286,7 @@ export default function ChatThread() {
 
   const doForward = async (channelId: string) => {
     if (!showForward) return;
-    try { await d1Request('/api/chat/messages/' + encodeURIComponent(showForward.id) + '/forward', { method: 'POST', body: JSON.stringify({ thread_id: channelId }) }); } catch (error: any) { alert(error.message || 'Forward failed'); return; }
+    try { await supabaseApiRequest('/api/chat/messages/' + encodeURIComponent(showForward.id) + '/forward', { method: 'POST', body: JSON.stringify({ thread_id: channelId }) }); } catch (error: any) { alert(error.message || 'Forward failed'); return; }
     setShowForward(null);
     alert('Forwarded');
   };
@@ -294,14 +294,14 @@ export default function ChatThread() {
   const deleteConversation = async () => {
     if (!id) return;
     if (!window.confirm('Delete this conversation for you? The other person keeps their copy.')) return;
-    try { await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/leave`, { method: 'POST' }); } catch (error: any) { alert(error.message); return; }
+    try { await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/leave`, { method: 'POST' }); } catch (error: any) { alert(error.message); return; }
     navigate('/chat');
   };
 
   const blockUser = async () => {
     if (!otherUser?.id) return;
     if (!window.confirm(`Block @${otherUser.username}?`)) return;
-    try { await d1Request('/api/me/blocked-users', { method: 'POST', body: JSON.stringify({ user_id: otherUser.id }) }); } catch (error: any) { alert(error.message); return; }
+    try { await supabaseApiRequest('/api/me/blocked-users', { method: 'POST', body: JSON.stringify({ user_id: otherUser.id }) }); } catch (error: any) { alert(error.message); return; }
     alert(`@${otherUser.username} blocked`);
     setShowChatMenu(false);
   };
