@@ -68,7 +68,7 @@ export default function Layout() {
       setAuthLoading(false);
       setUserId(session.user.id);
 
-      // 2. Optional: try to get extra profile/role info from D1 (won't block login if it fails)
+      // 2. Optional: load the current Supabase profile and role (won't block login if it fails)
       try {
         const result = await supabaseApiRequest<{ user: any }>('/api/me');
         const user = result.user;
@@ -94,7 +94,7 @@ export default function Layout() {
           }
         }
       } catch {
-        // D1 is optional now – user is still logged in via Supabase
+        // Supabase remains the sole account and profile authority
       }
 
       // Notifications (optional)
