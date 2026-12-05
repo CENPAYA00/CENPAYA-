@@ -1,6 +1,6 @@
 /* src/pages/Home.tsx */
 import { useEffect, useState, useCallback } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Search, Play, Film } from 'lucide-react';
 import { getCachedUser, getCached, setCached } from '../lib/cache';
@@ -41,7 +41,7 @@ export default function Home() {
 
   const fetchPosts = useCallback(async (scope: 'for_you' | 'following' = 'for_you') => {
     try {
-      const { data } = await d1Request<{ data: any[] }>(`/api/feed?limit=40&scope=${scope}`);
+      const { data } = await supabaseApiRequest<{ data: any[] }>(`/api/feed?limit=40&scope=${scope}`);
       const feed = (data || []).map((post: any) => ({
         ...post,
         user_id: post.author_id,
@@ -65,7 +65,7 @@ export default function Home() {
   const handleRefresh = async () => {
     if (activeTab === 'videos') {
       setVideosLoading(true);
-      try { const result = await d1Request<{data:any[]}>('/api/reels?limit=12'); setVideos(result.data || []); setVideosLoaded(true); }
+      try { const result = await supabaseApiRequest<{data:any[]}>('/api/reels?limit=12'); setVideos(result.data || []); setVideosLoaded(true); }
       catch (error) { console.error('Could not refresh videos:', error); }
       finally { setVideosLoading(false); }
       return;
@@ -77,7 +77,7 @@ export default function Home() {
     if (activeTab !== 'videos' || videosLoaded) return;
     let cancelled = false;
     setVideosLoading(true);
-    d1Request<{data:any[]}>('/api/reels?limit=12')
+    supabaseApiRequest<{data:any[]}>('/api/reels?limit=12')
       .then(result => { if (!cancelled) { setVideos(result.data || []); setVideosLoaded(true); } })
       .catch(error => { if (!cancelled) { console.error('Could not load videos:', error); setVideosLoaded(true); } })
       .finally(() => { if (!cancelled) setVideosLoading(false); });
@@ -89,7 +89,7 @@ export default function Home() {
     const currentlyLiked = likedPosts.has(postId);
     setLikedPosts(prev => { const n = new Set(prev); currentlyLiked ? n.delete(postId) : n.add(postId); return n; });
     setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? -1 : 1) } : p));
-    try { await d1Request(`/api/posts/${encodeURIComponent(postId)}/like`, { method: currentlyLiked ? 'DELETE' : 'POST' }); }
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/like`, { method: currentlyLiked ? 'DELETE' : 'POST' }); }
     catch (error: any) { alert(error.message || 'Could not update like'); }
   };
 
@@ -97,7 +97,7 @@ export default function Home() {
     if (!userId) return alert('Please log in to save posts.');
     const isSaved = savedPosts.has(postId);
     setSavedPosts(prev => { const n = new Set(prev); isSaved ? n.delete(postId) : n.add(postId); return n; });
-    try { await d1Request(`/api/posts/${encodeURIComponent(postId)}/save`, { method: isSaved ? 'DELETE' : 'POST' }); }
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/save`, { method: isSaved ? 'DELETE' : 'POST' }); }
     catch (error: any) { alert(error.message || 'Could not update saved post'); }
   };
 
@@ -105,7 +105,7 @@ export default function Home() {
     const url = `https://cenpaya.pages.dev/post/${postId}`;
     if (navigator.share) { try { await navigator.share({ url, title: 'CenPaya post' }); } catch {} }
     else { await navigator.clipboard.writeText(url); alert('Link copied'); }
-    try { await d1Request(`/api/posts/${encodeURIComponent(postId)}/share`, { method: 'POST', body: JSON.stringify({ channel: 'external' }) }); } catch {}
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/share`, { method: 'POST', body: JSON.stringify({ channel: 'external' }) }); } catch {}
   };
 
   const handleFollowToggle = async (authorId: string, isNowFollowing: boolean) => {
