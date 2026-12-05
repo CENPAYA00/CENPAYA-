@@ -11,7 +11,7 @@ Cloudflare Worker `cenpaya-api` is the general application API and backend-for-f
 - Scheduled maintenance through the existing Cloudflare Cron trigger.
 - KV for rebuildable cache; Upstash Redis where configured; Workers AI and Gemini for AI features.
 
-The engineering department feature and its dedicated API endpoints have been removed. General staff, support, team chat, and admin operations remain.
+General staff, support, team chat, and admin operations are handled through the Supabase-backed workspace.
 
 ## Supabase data layer
 
