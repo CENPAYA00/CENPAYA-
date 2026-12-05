@@ -1,5 +1,5 @@
 import { Env } from "./env.js";
-import { authenticateD1Session, IdentityError } from "./identity.js";
+import { authenticateSupabaseUser, IdentityError } from "./identity.js";
 import { corsHeaders, jsonResponse, originAllowed } from "./http-utils.js";
 import { checkDatabaseHealth, runDatabaseMaintenance } from "./database.js";
 import { createPublicSupabaseClient } from "./supabase.js";
@@ -50,7 +50,7 @@ export default {
     }
 
     try {
-      const identity = await authenticateD1Session(request, env);
+      const identity = await authenticateSupabaseUser(request, env);
       const paymentResponse = await handleAuthenticatedPaymentApi(
         request, identity.userId, identity.supabase, env, headers,
       );
