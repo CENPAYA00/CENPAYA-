@@ -11,7 +11,7 @@ export interface SupabaseDbEnv {
   SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
-type Param = string | number | boolean | null | undefined;
+type Param = unknown;
 export interface RunMeta { changes: number; last_row_id: number; duration: number }
 export interface QueryResult<T = Record<string, unknown>> { results: T[]; success: true; meta: RunMeta }
 
@@ -157,7 +157,16 @@ function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
 function encodeParam(p: Param): string | null {
   if (p === null || p === undefined) return null;
   if (typeof p === "boolean") return p ? "1" : "0";
-  return String(p);
+  if (typeof p === "string") return p;
+  if (typeof p === "number") {
+    if (!Number.isFinite(p)) throw new Error("invalid_database_parameter");
+    return String(p);
+  }
+  if (typeof p === "bigint") return p.toString();
+  if (p instanceof Date) return p.toISOString();
+  const encoded = JSON.stringify(p);
+  if (encoded === undefined) throw new Error("unsupported_database_parameter");
+  return encoded;
 }
 
 interface RpcResult { rows: Record<string, unknown>[]; changes: number }
