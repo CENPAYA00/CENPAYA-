@@ -2,7 +2,7 @@ import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-route
 import { Home, Store, MessageCircle, User, Plus, Bell, Search, Menu, Shield, Briefcase } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabaseAuth } from '../lib/supabaseAuth';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import Sidebar from './Sidebar';
 import { useSound } from '../contexts/sound';
@@ -70,13 +70,13 @@ export default function Layout() {
 
       // 2. Optional: try to get extra profile/role info from D1 (won't block login if it fails)
       try {
-        const result = await d1Request<{ user: any }>('/api/me');
+        const result = await supabaseApiRequest<{ user: any }>('/api/me');
         const user = result.user;
         if (user && active) {
           let role = user.role || '';
           if (role === 'user') {
             try {
-              const workspace = await d1Request<{ data: { role: string } }>('/api/staff/profile');
+              const workspace = await supabaseApiRequest<{ data: { role: string } }>('/api/staff/profile');
               if (workspace.data?.role === 'staff_member') role = 'staff_member';
             } catch { /* ignore */ }
           }
@@ -100,7 +100,7 @@ export default function Layout() {
       // Notifications (optional)
       const refreshNotifications = async () => {
         try {
-          const result = await d1Request<{ data: any[] }>('/api/notifications?limit=100');
+          const result = await supabaseApiRequest<{ data: any[] }>('/api/notifications?limit=100');
           if (!active) return;
           const next = (result.data || []).filter((notification: any) => !notification.is_read).length;
           setUnreadNotifs(previous => {
