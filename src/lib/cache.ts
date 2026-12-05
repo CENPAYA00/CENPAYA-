@@ -1,4 +1,4 @@
-import { d1Me } from './d1Api';
+import { supabaseGetCurrentUser } from './supabaseApi';
 
 let cachedUser: any = null;
 let userLastFetch = 0;
@@ -8,7 +8,7 @@ export async function getCachedUser() {
   const now = Date.now();
   if (cachedUser && now - userLastFetch < USER_CACHE_MS) return cachedUser;
   try {
-    const { user } = await d1Me();
+    const { user } = await supabaseGetCurrentUser();
     cachedUser = user;
     userLastFetch = now;
     return user;
