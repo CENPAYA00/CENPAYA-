@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Me } from '../lib/d1Api';
+import { supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Upload, Check, AlertCircle, Shield } from 'lucide-react';
 
@@ -19,7 +19,7 @@ export default function OrderDetail() {
 
   useEffect(() => {
     const load = async () => {
-      const { user } = await d1Me();
+      const { user } = await supabaseGetCurrentUser();
       if (!user) return;
       setUserId(user.id);
       const { data } = await supabaseWorkerRequest<{ data: any }>(`/api/v1/orders/${encodeURIComponent(id || '')}`);
@@ -44,7 +44,7 @@ export default function OrderDetail() {
       const form = new FormData();
       form.append('file', photoFile);
       form.append('folder', 'listings/images');
-      const uploaded = await d1Request<{ url: string }>('/api/market/media', { method: 'POST', body: form });
+      const uploaded = await supabaseApiRequest<{ url: string }>('/api/market/media', { method: 'POST', body: form });
       photoUrl = uploaded.url || '';
       if (!photoUrl) throw new Error('Upload did not return a media URL.');
       const digest = await crypto.subtle.digest('SHA-256', await photoFile.arrayBuffer());
