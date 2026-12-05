@@ -1,6 +1,6 @@
 /* src/hooks/useReadReceipts.ts */
 import { useEffect } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 export function useReadReceipts(
   channelId: string | undefined,
@@ -12,7 +12,7 @@ export function useReadReceipts(
     const mark = async (): Promise<void> => {
       if (document.hidden) return;
       try {
-        await d1Request(`/api/chat/threads/${encodeURIComponent(channelId)}/read`, {
+        await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(channelId)}/read`, {
           method: 'POST',
         });
       } catch (e: unknown) {
