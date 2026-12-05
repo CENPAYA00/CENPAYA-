@@ -1,5 +1,6 @@
 import type { Env, User } from "./types.js";
-import { uuid, constantTimeEqual } from "./security.js";
+import { uuid } from "./security.js";
+import type { SupabasePreparedStatement } from "./supabase-db.js";
 import { extractMediaKey, hydratePosts, resolveMediaUrl } from "./media.js";
 import { analyzeListingImages, analyzeListingText } from "./ai-indicator.js";
 type RouteContext = { url: URL; path: string; method: string; user: User | null };
@@ -17,19 +18,6 @@ async function body(request:Request):Promise<Record<string,unknown>|null>{
 
 export async function handleMarketplaceRoutes(request:Request,env:Env,context:RouteContext):Promise<Response|null>{
   const {url,path,method,user}=context;
-  const internalListingQuote=path.match(/^\/internal\/v1\/market\/listings\/([^/]+)\/quote$/);
-  if(internalListingQuote&&method==="GET"){
-    const configuredSecret=env.D1_INTERNAL_CALL_SECRET||"";
-    const suppliedSecret=request.headers.get("X-CenPaya-Internal-Secret")||"";
-    if(!configuredSecret||!constantTimeEqual(suppliedSecret,configuredSecret))return fail("Unauthorized",401);
-    const listingId=decodeURIComponent(internalListingQuote[1]);
-    const listingState=await env.DB.prepare("SELECT sale_state,deleted_at FROM marketplace_listings WHERE id=?").bind(listingId).first<{sale_state:string;deleted_at:string|null}>();
-    if(!listingState||listingState.deleted_at||listingState.sale_state==="sold")return fail("This listing has already been sold",409);
-    const row=await env.DB.prepare("SELECT * FROM public_marketplace_search WHERE listing_id=?").bind(listingId).first<Record<string,unknown>>();
-    if(!row)return fail("Listing not found",404);
-    const data={...row,listing_id:row.listing_id||row.id,id:row.listing_id||row.id,title:row.product_title||row.title,price:row.product_price??row.price_amount??row.price,seller_id:row.seller_id||row.merchant_id,images:row.images||(row.image_url?[row.image_url]:[]),currency_code:row.currency_code||row.currency||"XAF"};
-    return json({success:true,data});
-  }
   const publicListing=path.match(/^\/api\/market\/listings\/([^/]+)$/);
   if(publicListing&&method==="GET"){
     const viewerId=user?.id||null;
@@ -58,7 +46,7 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
   if(listingPackages&&method==="GET"){
     const row=await env.DB.prepare("SELECT id FROM marketplace_listings WHERE id=? AND deleted_at IS NULL AND (status='active' OR seller_id=?)").bind(decodeURIComponent(listingPackages[1]),user?.id||"").first();
     if(!row)return fail("Listing not found",404);
-    // The exported D1 schema has no service-package table. Never fabricate package rows.
+    // The current Supabase schema has no service-package table. Never fabricate package rows.
     return json({success:true,data:[]});
   }
   if((path==="/api/market/my-listings"||path==="/api/market/my-services")&&method==="GET"){
@@ -122,7 +110,7 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
     const feeling=str(b.feeling,100)||null,feelingEmoji=str(b.feeling_emoji,24)||null;
     const feelingKind=str(b.feeling_kind,20)||null;
     if(feelingKind&&!["feeling","activity"].includes(feelingKind))return fail("Invalid feeling type");
-    const mediaStatements: D1PreparedStatement[] = [];
+    const mediaStatements: SupabasePreparedStatement[] = [];
     for(let index=0;index<mediaUrls.length;index++){
       const key=await extractMediaKey(mediaUrls[index],env,url);
       if(!key||!key.startsWith(["posts",user.id,""].join("/")))return fail("A post image upload is invalid or expired");
@@ -134,7 +122,7 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
       mediaStatements.push(env.DB.prepare("INSERT INTO post_media(id,post_id,media_type,r2_object_key,mime_type,file_size_bytes,position) VALUES(?,?,'image',?,?,?,?)")
         .bind(uuid(),id,key,mime,object.size,index));
     }
-    const documentStatements:D1PreparedStatement[]=[];
+    const documentStatements:SupabasePreparedStatement[]=[];
     for(const documentUrl of documentUrls){
       const key=await extractMediaKey(documentUrl,env,url);
       if(!key||!key.startsWith(["posts",user.id,""].join("/")))return fail("A social document upload is invalid or expired");
@@ -148,7 +136,7 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
     const rawTagged=Array.isArray(b.tagged_user_ids)?b.tagged_user_ids:[];
     if(rawTagged.length>20)return fail("You can tag up to 20 people in one post");
     const taggedIds=[...new Set(rawTagged.filter((value):value is string=>typeof value==="string").map(value=>value.trim()))].filter(value=>value&&value!==user.id);
-    const tagStatements: D1PreparedStatement[] = [];
+    const tagStatements: SupabasePreparedStatement[] = [];
     for(const targetId of taggedIds){
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId))return fail("Invalid tagged user");
       const target=await env.DB.prepare("SELECT id FROM users WHERE id=? AND account_status='active' AND banned=0 AND deleted_at IS NULL").bind(targetId).first();
@@ -268,7 +256,7 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
       if(!key||!key.startsWith(expectedPrefix))return fail("A document upload is invalid or expired");
       documentKeys.push(key);
     }
-    const mediaStatements: D1PreparedStatement[] = [];
+    const mediaStatements: SupabasePreparedStatement[] = [];
     for(let index=0;index<imageKeys.length;index++){
       const key=imageKeys[index];
       const object=await env.MEDIA_BUCKET!.head(key);
