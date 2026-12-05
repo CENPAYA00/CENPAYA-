@@ -1,7 +1,7 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Home, Inbox, Flag, LogOut, Users, MessageCircle, AlertTriangle, LayoutDashboard } from 'lucide-react';
-import { supabaseGetCurrentUser, supabaseLogout, supabaseApiRequest } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseLogout, supabaseApiRequest } from '../lib/supabaseApi';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 
 export default function StaffLayout() {
