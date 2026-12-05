@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { d1Me, d1UpdateProfile } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseUpdateProfile } from '../lib/supabaseApi';
 import { notify } from '../lib/notify';
 
 export default function CompleteProfile() {
@@ -10,7 +10,7 @@ export default function CompleteProfile() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    d1Me().then(({ user }) => {
+    supabaseGetCurrentUser().then(({ user }) => {
       setUsername(user.username || '');
       setPhone(user.phone || '');
     }).catch(() => navigate('/login', { replace: true }));
@@ -19,7 +19,7 @@ export default function CompleteProfile() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true);
     try {
-      await d1UpdateProfile({ username: username.trim().toLowerCase(), phone: phone.trim(), onboarding_completed: true });
+      await supabaseUpdateProfile({ username: username.trim().toLowerCase(), phone: phone.trim(), onboarding_completed: true });
       notify.success('Profile completed! Welcome to CenPaya.');
       navigate('/home', { replace: true });
     } catch (error) {
