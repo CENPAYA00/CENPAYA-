@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bot, FileText, Loader2, Send, ShoppingBag, Sparkles, Wrench } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { d1Request } from "../lib/d1Api";
+import { supabaseApiRequest } from "../lib/supabaseApi";
 
 type RelatedResult = { id: string; kind: string; title: string; subtitle: string; meta: string; snippet: string; cover: string | null };
 type Message = { role: "user" | "assistant"; content: string; related_results?: RelatedResult[] };
@@ -24,7 +24,7 @@ export default function AIAssistant() {
 
   useEffect(() => {
     let active = true;
-    d1Request<{ data: { enabled: boolean; available: boolean } }>("/api/ai/assistant/status")
+    supabaseApiRequest<{ data: { enabled: boolean; available: boolean } }>("/api/ai/assistant/status")
       .then(result => { if (active) setAvailable(!!result.data?.available); })
       .catch(err => { if (active) { setAvailable(false); setError(err.message || "Assistant status is unavailable."); } });
     return () => { active = false; };
@@ -41,7 +41,7 @@ export default function AIAssistant() {
     setError("");
     setSending(true);
     try {
-      const result = await d1Request<{ data: { message: string; related_results?: RelatedResult[] } }>("/api/ai/assistant/chat", {
+      const result = await supabaseApiRequest<{ data: { message: string; related_results?: RelatedResult[] } }>("/api/ai/assistant/chat", {
         method: "POST",
         body: JSON.stringify({ messages: next.slice(-12).map(({ role, content: message }) => ({ role, content: message })) }),
       });
