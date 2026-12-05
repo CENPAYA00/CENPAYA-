@@ -74,10 +74,10 @@ export default function TeamCommunications(){
   finally{setBusy(false);}
  };
  const memberLabel=(m:any)=>`@${m.username||'member'} · ${String(m.role||'team').replace(/_/g,' ')}${(m.engineering_roles||[]).length?' · Engineering':''}`;
- if(loading)return <div className="p-6 text-center text-xs text-gray-500">Loading D1 team communication...</div>;
+ if(loading)return <div className="p-6 text-center text-xs text-gray-500">Loading team communication...</div>;
  return <div className="max-w-5xl mx-auto pb-24">
   <header className="bg-white dark:bg-darkcard rounded-xl p-4 shadow-sm mb-3 flex items-center justify-between">
-   <div><h2 className="text-lg font-black text-navy dark:text-white flex items-center gap-2"><MessageCircle size={18}/> Team communication</h2><p className="text-[10px] text-gray-500">Shared internal chat powered by the CenPaya D1 Worker.</p></div>
+   <div><h2 className="text-lg font-black text-navy dark:text-white flex items-center gap-2"><MessageCircle size={18}/> Team communication</h2><p className="text-[10px] text-gray-500">Shared internal chat powered by the CenPaya Supabase API Worker.</p></div>
    <button onClick={()=>setShowNew(v=>!v)} className="bg-accent text-white rounded-lg px-3 py-2 text-[10px] font-bold flex items-center gap-1"><Plus size={13}/> New</button>
   </header>
   {error&&<p role="alert" className="text-xs text-red-600 bg-red-50 rounded-lg p-3 mb-3">{error}</p>}
