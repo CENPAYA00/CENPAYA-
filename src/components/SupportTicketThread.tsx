@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Send, Check, XCircle, RotateCcw, AlertTriangle } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type Mode = 'staff' | 'admin';
 type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
@@ -23,15 +23,15 @@ export default function SupportTicketThread({ mode }: { mode: Mode }) {
     try {
       if (mode === 'staff') {
         const [thread, profile] = await Promise.all([
-          d1Request<{ data: any }>(`/api/staff/tickets/${encodeURIComponent(id)}`),
-          d1Request<{ data: any }>('/api/staff/profile'),
+          supabaseApiRequest<{ data: any }>(`/api/staff/tickets/${encodeURIComponent(id)}`),
+          supabaseApiRequest<{ data: any }>('/api/staff/profile'),
         ]);
         setTicket(thread.data?.ticket || null);
         setMessages(thread.data?.messages || []);
         setWorkspaceRole(profile.data?.role || '');
         setWorkspaceUserId(profile.data?.id || '');
       } else {
-        const thread = await d1Request<{ data: any }>(`/api/staff/tickets/${encodeURIComponent(id)}`);
+        const thread = await supabaseApiRequest<{ data: any }>(`/api/staff/tickets/${encodeURIComponent(id)}`);
         setTicket(thread.data?.ticket || null);
         setMessages(thread.data?.messages || []);
       }
@@ -58,7 +58,7 @@ export default function SupportTicketThread({ mode }: { mode: Mode }) {
     if (!input.trim() || !id || sending) return;
     setSending(true);
     try {
-      await d1Request(`/api/staff/tickets/${encodeURIComponent(id)}/messages`, {
+      await supabaseApiRequest(`/api/staff/tickets/${encodeURIComponent(id)}/messages`, {
         method: 'POST', body: JSON.stringify({ body: input.trim() }),
       });
       setInput('');
@@ -73,7 +73,7 @@ export default function SupportTicketThread({ mode }: { mode: Mode }) {
   const setStatus = async (status: TicketStatus) => {
     if (!id) return;
     try {
-      await d1Request(`/api/staff/tickets/${encodeURIComponent(id)}`, {
+      await supabaseApiRequest(`/api/staff/tickets/${encodeURIComponent(id)}`, {
         method: 'PATCH', body: JSON.stringify({ status }),
       });
       await load();
@@ -85,7 +85,7 @@ export default function SupportTicketThread({ mode }: { mode: Mode }) {
   const claimTicket = async () => {
     if (!id) return;
     try {
-      await d1Request(`/api/staff/tickets/${encodeURIComponent(id)}/claim`, { method: 'POST' });
+      await supabaseApiRequest(`/api/staff/tickets/${encodeURIComponent(id)}/claim`, { method: 'POST' });
       await load();
     } catch (error: any) {
       alert(error.message || 'Could not claim ticket.');
@@ -102,7 +102,7 @@ export default function SupportTicketThread({ mode }: { mode: Mode }) {
     const reason = window.prompt('Explain why this ticket needs supervisor attention:');
     if (!reason?.trim()) return;
     try {
-      await d1Request('/api/team/escalations', {
+      await supabaseApiRequest('/api/team/escalations', {
         method: 'POST',
         body: JSON.stringify({ target_role: target, reason: reason.trim(), ticket_id: id }),
       });
