@@ -48,22 +48,27 @@ supabaseAuth.auth.onAuthStateChange((_event, session) => {
 });
 
 /** Get the current Supabase Auth JWT. The SDK handles refresh and rotation. */
-export function refreshSupabaseSession(_force = false): Promise<string | null> {
-  return supabaseAuth.auth.getSession().then(({ data, error }) => {
-    if (error) throw error;
-    authAccessToken = data.session?.access_token ?? null;
+export async function refreshSupabaseSession(force = false): Promise<string | null> {
+  try {
+    const result = force
+      ? await supabaseAuth.auth.refreshSession()
+      : await supabaseAuth.auth.getSession();
+    if (result.error) throw result.error;
+    authAccessToken = result.data.session?.access_token ?? null;
     return authAccessToken;
-  }).catch(() => {
+  } catch {
     authAccessToken = null;
     return null;
-  });
+  }
 }
 
 /** Exchange the Supabase JWT for the short-lived API Worker session. */
-function refreshCenPayaApiSession(): Promise<string | null> {
+function refreshCenPayaApiSession(forceAuthRefresh = false): Promise<string | null> {
   if (exchanging) return exchanging;
   exchanging = (async () => {
-    const jwt = authAccessToken || await refreshSupabaseSession();
+    const jwt = forceAuthRefresh
+      ? await refreshSupabaseSession(true)
+      : authAccessToken || await refreshSupabaseSession();
     if (!jwt) { sessionToken = null; return null; }
     if (!API_BASE) throw new Error('CenPaya API is not configured. Set VITE_CENPAYA_API_URL.');
     const response = await fetch(getCenPayaApiUrl('/api/session/exchange'), {
@@ -109,7 +114,7 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const callerProvidedAuthorization = new Headers(options.headers).has('Authorization');
   if (response.status === 401 && !callerProvidedAuthorization) {
     sessionToken = null;
-    const renewed = await refreshCenPayaApiSession();
+    const renewed = await refreshCenPayaApiSession(true);
     if (renewed) {
       headers.set('Authorization', `Bearer ${renewed}`);
       response = await send();
