@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Smartphone, AlertCircle, Check } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import { PaymentMethodLogo, METHOD_LABELS } from '../components/PaymentMethodLogo';
 
@@ -26,7 +26,7 @@ export default function ReferralWithdraw() {
       if (!me) return;
       const [walletRes, profileRes] = await Promise.all([
         supabaseWorkerRequest<{ data: { referral_earnings_available?: number } }>('/api/v1/wallet'),
-        d1Request<{ data: any }>('/api/me/personal-details'),
+        supabaseApiRequest<{ data: any }>('/api/me/personal-details'),
       ]);
       const profile = profileRes.data;
       if (walletRes.data) setAvailable(walletRes.data.referral_earnings_available || 0);
