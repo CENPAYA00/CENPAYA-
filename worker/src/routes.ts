@@ -212,23 +212,6 @@ async function rpc(supabase: SupabaseClient, name: string, args: Record<string, 
   }
   return { data, error: null as string | null, status: 200 };
 }
-async function syncCountryToD1(env: Env, country: Record<string, unknown>): Promise<boolean> {
-  if (!env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) return false;
-  try {
-    const response = await env.D1_IDENTITY.fetch("https://d1-identity.internal/internal/v1/countries/sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET },
-      body: JSON.stringify({
-        country_code: country.country_iso, name: country.name, phone_prefix: country.phone_prefix,
-        currency_code: country.currency_code, currency_value_in_xaf: country.currency_value_in_xaf,
-        flag_emoji: country.flag_emoji ?? null, regions: country.regions || [],
-        enabled_methods: country.enabled_methods || [], is_active: country.is_active === true,
-      }),
-      signal: AbortSignal.timeout(4_000),
-    });
-    return response.ok;
-  } catch { return false; }
-}
 function success(data: unknown, headers: Headers) {
   return jsonResponse({ success: true, data }, 200, headers);
 }
@@ -239,32 +222,25 @@ function onlyKeys(body: Record<string, unknown>, allowed: string[]): boolean {
   const keys = new Set(allowed);
   return Object.keys(body).every((key) => keys.has(key));
 }
-async function enforceMarketplaceCheckoutRateLimit(env: Env, userId: string, headers: Headers): Promise<Response | null> {
-  if (!env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) {
-    return jsonResponse({ success: false, error: "marketplace_rate_limit_unavailable" }, 503, headers);
-  }
-  try {
-    const response = await env.D1_IDENTITY.fetch("https://d1-identity.internal/internal/v1/rate-limit/consume", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET,
-      },
-      body: JSON.stringify({ user_id: userId, action: "marketplace_checkout" }),
-      signal: AbortSignal.timeout(3_000),
-    });
-    if (response.status === 429) {
-      return jsonResponse({ success: false, error: "marketplace_checkout_rate_limit_exceeded" }, 429, headers);
-    }
-    if (!response.ok) {
-      return jsonResponse({ success: false, error: "marketplace_rate_limit_unavailable" }, 503, headers);
-    }
-    return null;
-  } catch {
-    return jsonResponse({ success: false, error: "marketplace_rate_limit_unavailable" }, 503, headers);
-  }
+async function enforceMarketplaceCheckoutRateLimit(supabase: SupabaseClient, userId: string, headers: Headers): Promise<Response | null> {
+  const { data, error } = await supabase.rpc("check_rate_limit", {
+    p_user_id: userId, p_action: "marketplace_checkout", p_max_attempts: 5, p_window_minutes: 1,
+  });
+  if (error || typeof data !== "boolean") return jsonResponse({ success: false, error: "marketplace_rate_limit_unavailable" }, 503, headers);
+  if (!data) return jsonResponse({ success: false, error: "marketplace_checkout_rate_limit_exceeded" }, 429, headers);
+  return null;
 }
-
+async function readListingQuote(supabase: SupabaseClient, listingId: string): Promise<Record<string, unknown> | null> {
+  const { data, error } = await supabase.from("listings")
+    .select("id,seller_id,price,price_is_range,currency_code,listing_type,status,sale_state,removed_at,is_active")
+    .eq("id", listingId).maybeSingle();
+  if (error) throw new Error("listing_lookup_failed");
+  return data as Record<string, unknown> | null;
+}
+function listingUnavailable(listing: Record<string, unknown> | null): boolean {
+  return !listing || !!listing.removed_at || listing.sale_state === "sold" ||
+    listing.is_active === false || ["deleted", "inactive"].includes(String(listing.status || ""));
+}
 function normalizedAdminPath(pathname: string): string {
   return pathname.startsWith("/api/admin/") ? "/api/v1/admin/" + pathname.slice("/api/admin/".length) : pathname;
 }
@@ -278,23 +254,14 @@ export async function handleAuthenticatedApi(
 
   if (method === "GET" && path === "/api/v1/checkout/quote") {
     const listingId = url.searchParams.get("listing_id")?.trim() || "";
-    if (!listingId || listingId.length > 128 || !env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) {
-      return failure("invalid_checkout_quote_request", 400, headers);
-    }
+    if (!isUuid(listingId)) return failure("invalid_checkout_quote_request", 400, headers);
     try {
-      const response = await env.D1_IDENTITY.fetch(
-        "https://d1.internal/internal/v1/market/listings/" + encodeURIComponent(listingId) + "/quote",
-        { method: "GET", headers: { "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET } },
-      );
-      const result = await response.json() as { success?: boolean; data?: Record<string, unknown> };
-      if (!response.ok || !result.success || !result.data) return failure("listing_quote_unavailable", response.status === 404 ? 404 : 503, headers);
-      const listing = result.data;
-      const isRange = listing.price_is_range === true || listing.price_is_range === 1 || listing.price_is_range === "true";
-      if (isRange) return failure("negotiable_price_requires_seller_agreement", 409, headers);
-      const amountValue = listing.price;
-      const amount = Math.round(Number(amountValue));
-      const currency = String(listing.currency_code || "XAF").toUpperCase();
-      const sellerId = typeof listing.seller_id === "string" ? listing.seller_id : "";
+      const listing = await readListingQuote(supabase, listingId);
+      if (listingUnavailable(listing)) return failure("listing_quote_unavailable", 404, headers);
+      if (listing!.price_is_range === true) return failure("negotiable_price_requires_seller_agreement", 409, headers);
+      const amount = Math.round(Number(listing!.price));
+      const currency = String(listing!.currency_code || "XAF").toUpperCase();
+      const sellerId = typeof listing!.seller_id === "string" ? listing!.seller_id : "";
       if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000_000_000) return failure("listing_price_invalid", 409, headers);
       if (currency !== "XAF") return failure("unsupported_checkout_currency", 409, headers);
       if (!sellerId || sellerId === userId) return failure("listing_not_available", 409, headers);
@@ -306,9 +273,7 @@ export async function handleAuthenticatedApi(
         return failure("checkout_fee_configuration_invalid", 503, headers);
       }
       return success({ amount, fee_pct: feePct, fee_fixed: feeFixed, platform_fee: platformFee, total: amount + platformFee, currency_code: currency }, headers);
-    } catch {
-      return failure("checkout_quote_unavailable", 503, headers);
-    }
+    } catch { return failure("checkout_quote_unavailable", 503, headers); }
   }
   if (method === "POST" && path === "/api/v1/checkout/orders") {
     const body = await readJsonObject(request, 16_384);
@@ -316,26 +281,16 @@ export async function handleAuthenticatedApi(
     const paymentMethod = body?.payment_method === "wallet" ? "wallet" : "";
     const idempotencyKey = typeof body?.idempotency_key === "string" ? body.idempotency_key.trim() : "";
     if (body?.payment_method === "momo") return failure("marketplace_mobile_money_checkout_unavailable", 501, headers);
-    if (!body || !listingId || listingId.length > 128 || !paymentMethod || idempotencyKey.length < 16 ||
-        !env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) {
+    if (!body || !isUuid(listingId) || !paymentMethod || idempotencyKey.length < 16 || idempotencyKey.length > 128) {
       return failure("invalid_checkout_request", 400, headers);
     }
-    const rateLimited = await enforceMarketplaceCheckoutRateLimit(env, userId, headers);
+    const rateLimited = await enforceMarketplaceCheckoutRateLimit(supabase, userId, headers);
     if (rateLimited) return rateLimited;
-    let listing: Record<string, unknown>;
+    let listing: Record<string, unknown> | null;
     try {
-      const quoteResponse = await env.D1_IDENTITY.fetch(
-        "https://d1.internal/internal/v1/market/listings/" + encodeURIComponent(listingId) + "/quote",
-        { method: "GET", headers: { "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET } },
-      );
-      const quote = await quoteResponse.json() as { success?: boolean; data?: Record<string, unknown> };
-      if (!quoteResponse.ok || !quote.success || !quote.data) {
-        return failure("listing_quote_unavailable", quoteResponse.status === 404 ? 404 : 503, headers);
-      }
-      listing = quote.data;
-    } catch {
-      return failure("listing_quote_unavailable", 503, headers);
-    }
+      listing = await readListingQuote(supabase, listingId);
+      if (listingUnavailable(listing)) return failure("listing_quote_unavailable", 404, headers);
+    } catch { return failure("listing_quote_unavailable", 503, headers); }
     const sellerId = typeof listing.seller_id === "string" ? listing.seller_id : "";
     const isRange = listing.price_is_range === true || listing.price_is_range === 1 || listing.price_is_range === "true";
     if (isRange) return failure("negotiable_price_requires_seller_agreement", 409, headers);
@@ -360,15 +315,12 @@ export async function handleAuthenticatedApi(
     const { data: wallet, error: walletError } = await supabase.from("wallets").select("available_funds").eq("user_id", userId).maybeSingle();
     if (walletError) return failure("wallet_balance_unavailable", 502, headers);
     if (!wallet || Number(wallet.available_funds) < total) return failure("insufficient_wallet_balance", 409, headers);
-    try {
-      const idemResponse = await env.D1_IDENTITY.fetch("https://d1.internal/internal/v1/idempotency/consume", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET },
-        body: JSON.stringify({ user_id: userId, scope: "marketplace_order", idempotency_key: idempotencyKey }),
-      });
-      if (idemResponse.status === 409) return failure("idempotency_conflict", 409, headers);
-      if (!idemResponse.ok) return failure("idempotency_service_unavailable", 503, headers);
-    } catch { return failure("idempotency_service_unavailable", 503, headers); }
+    const { error: idempotencyError } = await supabase.from("marketplace_checkout_idempotency")
+      .insert({ user_id: userId, idempotency_key: idempotencyKey, status: "pending" });
+    if (idempotencyError) {
+      if (idempotencyError.code === "23505") return failure("idempotency_conflict", 409, headers);
+      return failure("idempotency_service_unavailable", 503, headers);
+    }
     const payload = {
       buyer_id: userId,
       seller_id: sellerId,
@@ -392,28 +344,21 @@ export async function handleAuthenticatedApi(
     if (paymentMethod !== "wallet") return failure("marketplace_mobile_money_checkout_unavailable", 501, headers);
     const { data: order, error } = await supabase.from("orders").insert(payload).select("id").single();
     if (error || !order?.id) return failure("order_creation_failed", 409, headers);
+    await supabase.from("marketplace_checkout_idempotency").update({ order_id: order.id, status: "completed" })
+      .eq("user_id", userId).eq("idempotency_key", idempotencyKey);
     return success({ id: order.id, amount, fee_pct: feePct, fee_fixed: feeFixed }, headers);
   }
   if (method === "GET" && path === "/api/v1/checkout/service-quote") {
     const serviceId = url.searchParams.get("service_id") || "";
     if (!isUuid(serviceId)) return failure("invalid_service_id", 400, headers);
-    if (!env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) return failure("service_quote_unavailable", 503, headers);
     try {
-      const response = await env.D1_IDENTITY.fetch(
-        `https://d1.internal/internal/v1/market/listings/${encodeURIComponent(serviceId)}/quote`,
-        { headers: { "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET }, signal: AbortSignal.timeout(5_000) },
-      );
-      const quote = await response.json() as { success?: boolean; data?: Record<string, unknown> };
-      const sellerId = quote.data?.seller_id;
-      const isRange = quote.data?.price_is_range === true || quote.data?.price_is_range === 1 || quote.data?.price_is_range === "true";
-      if (isRange) return failure("negotiable_price_requires_seller_agreement", 409, headers);
-      const amount = Number(quote.data?.price);
-      const listingType = String(quote.data?.listing_type || "");
-      const currency = String(quote.data?.currency_code || "XAF").toUpperCase();
-      if (!response.ok || !quote.success || !isUuid(sellerId) || !Number.isSafeInteger(amount) ||
-          amount <= 0 || currency !== "XAF" || (listingType && listingType !== "service")) {
-        return failure("service_quote_unavailable", 409, headers);
-      }
+      const quote = await readListingQuote(supabase, serviceId);
+      if (listingUnavailable(quote) || quote!.listing_type !== "service") return failure("service_quote_unavailable", 404, headers);
+      const sellerId = quote!.seller_id;
+      if (quote!.price_is_range === true) return failure("negotiable_price_requires_seller_agreement", 409, headers);
+      const amount = Number(quote!.price);
+      const currency = String(quote!.currency_code || "XAF").toUpperCase();
+      if (!isUuid(sellerId) || !Number.isSafeInteger(amount) || amount <= 0 || currency !== "XAF") return failure("service_quote_unavailable", 409, headers);
       const fee = await rpc(supabase, "cenpaya_calculate_platform_fee", {
         p_seller_id: sellerId, p_amount: amount,
       });
@@ -440,24 +385,15 @@ export async function handleAuthenticatedApi(
         (body.milestones !== undefined && (!Array.isArray(body.milestones) || body.milestones.length > 20))) {
       return failure("invalid_service_order_checkout", 400, headers);
     }
-    if (!env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) return failure("service_quote_unavailable", 503, headers);
     try {
-      const quoteResponse = await env.D1_IDENTITY.fetch(
-        `https://d1.internal/internal/v1/market/listings/${encodeURIComponent(String(body.service_id))}/quote`,
-        { headers: { "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET }, signal: AbortSignal.timeout(5_000) },
-      );
-      const quote = await quoteResponse.json() as { success?: boolean; data?: Record<string, unknown> };
-      const canonicalSeller = quote.data?.seller_id;
-      const isRange = quote.data?.price_is_range === true || quote.data?.price_is_range === 1 || quote.data?.price_is_range === "true";
-      if (isRange) return failure("negotiable_price_requires_seller_agreement", 409, headers);
-      const canonicalAmount = Number(quote.data?.price);
-      const listingType = String(quote.data?.listing_type || "");
-      const quoteCurrency = String(quote.data?.currency_code || "XAF").toUpperCase();
-      if (!quoteResponse.ok || !quote.success || canonicalSeller !== body.seller_id ||
-          canonicalAmount !== body.amount || quoteCurrency !== "XAF" ||
-          (listingType && listingType !== "service")) {
-        return failure("service_quote_mismatch", 409, headers);
-      }
+      const quote = await readListingQuote(supabase, String(body.service_id));
+      const canonicalSeller = quote?.seller_id;
+      if (quote?.price_is_range === true) return failure("negotiable_price_requires_seller_agreement", 409, headers);
+      const canonicalAmount = Number(quote?.price);
+      const listingType = String(quote?.listing_type || "");
+      const quoteCurrency = String(quote?.currency_code || "XAF").toUpperCase();
+      if (listingUnavailable(quote) || canonicalSeller !== body.seller_id ||
+          canonicalAmount !== body.amount || quoteCurrency !== "XAF" || listingType !== "service") return failure("service_quote_mismatch", 409, headers);
     } catch { return failure("service_quote_unavailable", 503, headers); }
 
     const milestones = (body.milestones || []).map((item: any) => ({
@@ -665,18 +601,17 @@ export async function handleAuthenticatedApi(
     return result.error ? failure(result.error, result.status, headers) : success(result.data, headers);
   }
   if (method === "GET" && path === "/api/v1/admin/overview") {
-    if (!env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) return failure("overview_service_unavailable", 503, headers);
     try {
-      const [d1Response, orders, gains, circulation] = await Promise.all([
-        env.D1_IDENTITY.fetch("https://d1.internal/internal/v1/admin/overview", { headers: { "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET } }),
+      const [users, listings, orders, gains, circulation] = await Promise.all([
+        supabase.from("users").select("id", { count: "exact", head: true }).eq("banned", false).is("deleted_at", null).abortSignal(AbortSignal.timeout(5_000)),
+        supabase.from("listings").select("id", { count: "exact", head: true }).abortSignal(AbortSignal.timeout(5_000)),
         supabase.from("orders").select("id", { count: "exact", head: true }).abortSignal(AbortSignal.timeout(5_000)),
         supabase.from("system_gains").select("amount_earned").abortSignal(AbortSignal.timeout(5_000)),
         rpc(supabase, "admin_money_circulation_full", {}),
       ]);
-      const d1 = await d1Response.json() as { success?: boolean; data?: { total_users?: number; total_listings?: number } };
-      if (!d1Response.ok || !d1.success || orders.error || gains.error || circulation.error) return failure("overview_lookup_failed", 502, headers);
+      if (users.error || listings.error || orders.error || gains.error || circulation.error) return failure("overview_lookup_failed", 502, headers);
       const platformGains = (gains.data || []).reduce((sum, row) => sum + Number(row.amount_earned || 0), 0);
-      return success({ total_users: Number(d1.data?.total_users || 0), total_listings: Number(d1.data?.total_listings || 0), total_orders: orders.count || 0, platform_gains: platformGains, money_circulation: circulation.data }, headers);
+      return success({ total_users: users.count || 0, total_listings: listings.count || 0, total_orders: orders.count || 0, platform_gains: platformGains, money_circulation: circulation.data }, headers);
     } catch { return failure("overview_lookup_failed", 503, headers); }
   }
   if (method === "GET" && path === "/api/v1/admin/finance") {
@@ -750,11 +685,6 @@ export async function handleAuthenticatedApi(
       }
       const result = await rpc(supabase, "admin_set_supported_country_active", { p_country_iso: countryIso, p_is_active: body.is_active });
       if (result.error) return failure(result.error, result.status, headers);
-      const next = { ...current, is_active: body.is_active };
-      if (!await syncCountryToD1(env, next)) {
-        await rpc(supabase, "admin_set_supported_country_active", { p_country_iso: countryIso, p_is_active: !body.is_active });
-        return failure("country_d1_sync_failed", 503, headers);
-      }
       return success(result.data, headers);
     }
     if (method === "PUT" || method === "POST") {
@@ -778,7 +708,6 @@ export async function handleAuthenticatedApi(
         return failure("invalid_country_configuration", 400, headers);
       }
       if (body.is_active && body.enabled_methods.length === 0) return failure("country_payment_setup_incomplete", 409, headers);
-      const { data: previousCountry } = await supabase.from("supported_countries").select("is_active").eq("country_iso", countryIso).maybeSingle();
       const result = await rpc(supabase, "admin_upsert_supported_country", {
         p_country_iso: countryIso, p_name: String(body.name).trim(), p_phone_prefix: body.phone_prefix,
         p_currency_code: body.currency_code, p_currency_value_in_xaf: body.currency_value_in_xaf,
@@ -795,17 +724,7 @@ export async function handleAuthenticatedApi(
         });
         if (savedPrice.error) return failure("country_price_update_failed", savedPrice.status, headers);
       }
-      const countryForSync = {
-        country_iso: countryIso, name: body.name, phone_prefix: body.phone_prefix,
-        currency_code: body.currency_code, currency_value_in_xaf: body.currency_value_in_xaf,
-        flag_emoji: body.flag_emoji ?? null, regions: body.regions, enabled_methods: body.enabled_methods,
-        is_active: body.is_active,
-      };
-      if (!await syncCountryToD1(env, countryForSync)) {
-        await rpc(supabase, "admin_set_supported_country_active", { p_country_iso: countryIso, p_is_active: previousCountry?.is_active === true });
-        return failure("country_d1_sync_failed", 503, headers);
-      }
-      return success({ ...(result.data as Record<string, unknown>), d1_synced: true }, headers);
+      return success(result.data, headers);
     }
     return failure("method_not_allowed", 405, headers);
   }
@@ -1002,18 +921,6 @@ export async function handleAuthenticatedApi(
     if (!body || !onlyKeys(body, ["role"]) || !["user", "support_agent", "staff_member", "super_admin"].includes(role)) return failure("invalid_role_assignment", 400, headers);
     const result = await rpc(supabase, "admin_assign_role", { p_target_user_id: adminRole[1], p_new_role: role });
     if (result.error) return failure(result.error, result.status, headers);
-    if (["user","support_agent","staff_member","super_admin"].includes(role)) {
-      if (!env.D1_IDENTITY || !env.D1_INTERNAL_CALL_SECRET) return failure("staff_workspace_sync_unavailable", 503, headers);
-      try {
-        const sync = await env.D1_IDENTITY.fetch("https://d1-identity.internal/internal/v1/staff/workspace/sync", {
-          method: "POST",
-          headers: { "X-CenPaya-Internal-Secret": env.D1_INTERNAL_CALL_SECRET, "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: adminRole[1], role }),
-          signal: AbortSignal.timeout(4_000),
-        });
-        if (!sync.ok) return failure("staff_workspace_sync_unavailable", 503, headers);
-      } catch { return failure("staff_workspace_sync_unavailable", 503, headers); }
-    }
     return success(result.data, headers);
   }
   const adminPermission = path.match(/^\/api\/v1\/admin\/users\/([0-9a-f-]{36})\/permissions$/i);
