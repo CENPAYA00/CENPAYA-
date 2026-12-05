@@ -2,6 +2,7 @@ import type { Env } from "./types.js";
 import { createDb } from "./supabase-db.js";
 import type { SupabaseDatabase } from "./supabase-db.js";
 import { runSupabaseMaintenance } from "./supabase-maintenance.js";
+import { processModerationQueue, handleModerationAdminRoutes } from "./moderation.js";
 import { handleSessionExchange } from "./supabase-auth.js";
 import { auth } from "./auth.js";
 import { handleProfileRoutes } from "./profiles.js";
@@ -67,6 +68,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
   if(teamResponse)return teamResponse;
   const adminResponse=await handleAdminRoutes(request,env,{path,method,user});
   if(adminResponse)return adminResponse;
+  const moderationAdminResponse=await handleModerationAdminRoutes(request,env,{path,method,user});
+  if(moderationAdminResponse)return moderationAdminResponse;
   const searchResponse=await handleSearchRoute(request,env,user?.id||null);
   if(searchResponse)return searchResponse;
   const videoResponse=await handleVideoRoutes(request,env,{url,path,method,user});
@@ -87,7 +90,7 @@ async function handle(request:Request,env:Env):Promise<Response>{
   if(marketplaceResponse)return marketplaceResponse;
   return fail("Route not found",404);
 }
-export default { async scheduled(_event:ScheduledController,rawEnv:Env,ctx:ExecutionContext):Promise<void>{ const env=withDb(rawEnv); ctx.waitUntil(Promise.all([processVideoQueue(env),processVideoLifecycleCleanupQueue(env),processListingRetentionQueue(env),runSupabaseMaintenance(env)]).then(()=>undefined)); }, async fetch(request:Request,rawEnv:Env):Promise<Response>{
+export default { async scheduled(_event:ScheduledController,rawEnv:Env,ctx:ExecutionContext):Promise<void>{ const env=withDb(rawEnv); ctx.waitUntil(Promise.all([processVideoQueue(env),processVideoLifecycleCleanupQueue(env),processListingRetentionQueue(env),runSupabaseMaintenance(env),processModerationQueue(env)]).then(()=>undefined)); }, async fetch(request:Request,rawEnv:Env):Promise<Response>{
   const env=withDb(rawEnv);
   try{return withCors(await handle(request,env),request,env);}
   catch(error){console.error("API Worker request failed",error instanceof Error?error.message:"unknown");return withCors(fail("Internal server error",500),request,env);}
