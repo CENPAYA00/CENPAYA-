@@ -21,7 +21,7 @@ Every public base table currently has RLS enabled. This does not by itself prove
 - **Money:** wallets, top-ups, withdrawals, transactional ledger, escrow, orders, service orders, disputes, referrals, memberships, boosts, payment methods and reconciliation.
 - **Social/community:** posts, comments, reactions, follows, communities, reports, collections and feed preferences.
 - **Chat and notifications:** chat threads, members, messages, attachments, notifications and push devices.
-- **Administration:** permissions, staff, engineering workspaces, audit logs, support, platform settings and feature controls.
+- **Administration:** permissions, general staff management, audit logs, support, platform settings and feature controls. The retired engineering department is not part of the active application; its historical database migrations remain for audit and data preservation.
 
 ## Historical import schemas
 The live project retains `d1_import` (125 tables, 16 with rows) and `archive_demo` as historical import/backup areas. They are inside Supabase, but they are **not** the active application database. Application code, gateways and Edge Functions must use the canonical `public` schema and approved RPCs, never `d1_import` or `archive_demo`. Do not drop these schemas as part of a code-only update; retained rows may be needed for audit/recovery.
