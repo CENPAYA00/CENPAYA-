@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 
 const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\/$/, '');
 let sessionToken: string | null = null;
+let authAccessToken: string | null = null;
 let exchanging: Promise<string | null> | null = null;
 
 export type SupabaseUser = {
@@ -41,17 +42,34 @@ export function setSupabaseAccessToken(token: string | null) {
 }
 
 supabaseAuth.auth.onAuthStateChange((_event, session) => {
-  sessionToken = session?.access_token ?? null;
+  authAccessToken = session?.access_token ?? null;
+  // A new/rotated Supabase JWT must be exchanged for a fresh API session.
+  sessionToken = null;
 });
 
-/** Get the current Supabase access token. Supabase SDK handles refresh and rotation. */
+/** Exchange the current Supabase Auth JWT for the short-lived CenPaya API session. */
 export function refreshSupabaseSession(_force = false): Promise<string | null> {
   if (exchanging) return exchanging;
-  exchanging = supabaseAuth.auth.getSession().then(({ data, error }) => {
+  exchanging = (async () => {
+    const { data, error } = await supabaseAuth.auth.getSession();
     if (error) throw error;
-    sessionToken = data.session?.access_token ?? null;
+    const jwt = data.session?.access_token ?? null;
+    authAccessToken = jwt;
+    if (!jwt) { sessionToken = null; return null; }
+    if (!API_BASE) throw new Error('CenPaya API is not configured. Set VITE_CENPAYA_API_URL.');
+    const response = await fetch(getCenPayaApiUrl('/api/session/exchange'), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jwt}` },
+      credentials: 'omit',
+      cache: 'no-store',
+    });
+    const payload = await response.json().catch(() => ({})) as { success?: boolean; token?: string; error?: string };
+    if (!response.ok || !payload.success || !payload.token) {
+      throw new SupabaseApiError(payload.error || `Session exchange failed (${response.status})`, response.status);
+    }
+    sessionToken = payload.token;
     return sessionToken;
-  }).catch(() => {
+  })().catch(() => {
     sessionToken = null;
     return null;
   }).finally(() => { exchanging = null; });
@@ -81,6 +99,7 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   let response = await send();
   const callerProvidedAuthorization = new Headers(options.headers).has('Authorization');
   if (response.status === 401 && !callerProvidedAuthorization) {
+    sessionToken = null;
     const renewed = await refreshSupabaseSession(true);
     if (renewed) {
       headers.set('Authorization', `Bearer ${renewed}`);
@@ -226,8 +245,20 @@ export async function supabaseUpdateProfile(input: Record<string, unknown>) {
 }
 
 export async function supabaseLogout() {
-  try { await supabaseAuth.auth.signOut(); }
-  finally { setSupabaseAccessToken(null); }
+  const apiToken = sessionToken;
+  try {
+    if (apiToken && API_BASE) {
+      await fetch(getCenPayaApiUrl('/api/session/logout'), {
+        method: 'POST', headers: { Authorization: `Bearer ${apiToken}` },
+        credentials: 'omit', cache: 'no-store',
+      }).catch(() => undefined);
+    }
+  } finally {
+    sessionToken = null;
+    authAccessToken = null;
+    await supabaseAuth.auth.signOut();
+    setSupabaseAccessToken(null);
+  }
 }
 
 
