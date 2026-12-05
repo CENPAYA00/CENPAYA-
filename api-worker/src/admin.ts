@@ -45,7 +45,7 @@ function definitions(env: Env): FeatureDefinition[] {
       display_name: "AI assistance",
       description: "AI-powered assistance for members.",
       ready: typeof env.AI?.run === "function",
-      blocked_reason: typeof env.AI?.run === "function" ? null : "Bind Workers AI to this D1 Worker before enabling CenPaya Assistant.",
+      blocked_reason: typeof env.AI?.run === "function" ? null : "Bind Workers AI to this API Worker before enabling CenPaya Assistant.",
     },
   ];
 }
@@ -110,7 +110,7 @@ export async function handleAdminRoutes(
       await env.DB.prepare("INSERT INTO team_audit_logs(id,actor_user_id,target_user_id,action,details_json) VALUES(?,?,?,?,?)")
         .bind(uuid(),user.id,null,"team_escalation_raised",JSON.stringify({escalation_id:id,target_role:targetRole,ticket_id:ticketId,task_id:taskId})).run().catch(() => {});
       return json({success:true,data:{id}},201);
-    } catch { return fail("Escalations are unavailable. Apply D1 migration 0076.",503); }
+    } catch { return fail("Escalations are unavailable. Check that the Supabase escalation schema is installed.",503); }
   }
 
   if (path === "/api/team/escalations" && method === "GET") {
@@ -123,7 +123,7 @@ export async function handleAdminRoutes(
         ? await env.DB.prepare("SELECT e.*,u.username AS raised_by_username,t.subject AS ticket_subject FROM team_escalations e JOIN users u ON u.id=e.raised_by_user_id LEFT JOIN support_tickets t ON t.id=e.ticket_id ORDER BY CASE e.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,e.created_at DESC LIMIT 200").all()
         : await env.DB.prepare("SELECT e.*,u.username AS raised_by_username,t.subject AS ticket_subject FROM team_escalations e JOIN users u ON u.id=e.raised_by_user_id LEFT JOIN support_tickets t ON t.id=e.ticket_id "+where+" ORDER BY CASE e.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,e.created_at DESC LIMIT 200").bind(user.id).all();
       return json({success:true,data:{ok:true,escalations:rows.results||[]}});
-    } catch { return fail("Escalation queue is unavailable. Apply D1 migration 0076.",503); }
+    } catch { return fail("Escalation queue is unavailable. Check the Supabase escalation schema.",503); }
   }
 
   const escalationMatch = path.match(/^\/api\/team\/escalations\/([0-9a-f-]{36})$/i);
@@ -184,7 +184,7 @@ export async function handleAdminRoutes(
         tasks_completed_month:Number(taskCounts?.completed_month||0),tickets_open:Number(ticketCount?.total||0),
         member_performance:performance.results||[],recent_tasks:recentTasks.results||[],recent_tickets:recentTickets.results||[],recent_audit:audit.results||[],
       }}});
-    } catch { return fail("Team overview is unavailable. Apply D1 migrations 0062, 0064, 0074 and the support ticket migrations.",503); }
+    } catch { return fail("Team overview is unavailable. Check that the Supabase team and support schema is installed.",503); }
   }
 
   if (path === "/api/team/tasks" && method === "GET") {
@@ -202,7 +202,7 @@ export async function handleAdminRoutes(
         "SELECT u.id,u.username,'staff_member' AS role,'active' AS appointment_status,tw.supervisor_user_id AS supervisor_id FROM users u JOIN team_workspace_members tw ON tw.user_id=u.id WHERE tw.workspace_role='staff_member' AND tw.status='active' AND u.banned=0 AND u.deleted_at IS NULL AND (?=1 OR tw.supervisor_user_id=?) ORDER BY u.username LIMIT 300"
       ).bind(access.isAdmin?1:0,user.id).all();
       return json({success:true,data:{ok:true,role:access.role,permissions:access.permissions,can_assign:true,tasks:tasks.results||[],members:members.results||[]}});
-    } catch { return fail("Team task workspace is unavailable. Apply D1 migrations 0064 and 0074.",503); }
+    } catch { return fail("Team task workspace is unavailable. Check the Supabase team-task schema.",503); }
   }
 
   if (path === "/api/team/tasks" && method === "POST") {
@@ -230,7 +230,7 @@ export async function handleAdminRoutes(
       await env.DB.prepare("INSERT INTO team_audit_logs(id,actor_user_id,target_user_id,action,details_json) VALUES(?,?,?,?,?)")
         .bind(uuid(),user.id,assignee,"staff_task_assigned",JSON.stringify({task_id:id,title})).run().catch(() => {});
       return json({success:true,data:{id}},201);
-    } catch { return fail("Could not assign team task. Check D1 migrations 0064 and 0074.",503); }
+    } catch { return fail("Could not assign team task. Check the Supabase team-task schema.",503); }
   }
 
   const teamTaskMatch = path.match(/^\/api\/team\/tasks\/([0-9a-f-]{36})$/i);
@@ -304,7 +304,7 @@ export async function handleAdminRoutes(
           .bind(uuid(),staffTask[1],user.id,status==="completed"?"completion":evidence?"evidence":"progress",note||null,evidence||null).run();
       }
       return json({ success: true });
-    } catch { return fail("Could not update task. Apply D1 migration 0083 first.", 503); }
+    } catch { return fail("Could not update task. Check the Supabase task-update schema.", 503); }
   }
 
   if (path === "/api/admin/staff/tasks" && method === "GET") {
@@ -314,7 +314,7 @@ export async function handleAdminRoutes(
         "SELECT t.id,t.title,t.description,t.status,t.due_at,t.created_at,t.updated_at,t.completed_at,t.assigned_to_user_id,u.username AS assignee_username FROM staff_tasks t JOIN users u ON u.id=t.assigned_to_user_id ORDER BY t.updated_at DESC LIMIT 300"
       ).all();
       return json({ success: true, data: rows.results });
-    } catch { return fail("Staff tasks are unavailable. Apply D1 migration 0064 first.", 503); }
+    } catch { return fail("Staff tasks are unavailable. Check the Supabase staff-task schema.", 503); }
   }
 
   if (path === "/api/admin/staff/tasks" && method === "POST") {
@@ -375,7 +375,7 @@ export async function handleAdminRoutes(
       const data = batches.flat().sort((a:any,b:any) => String(b.created_at).localeCompare(String(a.created_at))).slice(0,limit);
       return json({ success: true, data });
     } catch {
-      return fail("Reports are unavailable. Check the D1 report schema and apply migrations 0055 and 0066.",503);
+      return fail("Reports are unavailable. Check the Supabase report schema.",503);
     }
   }
 
@@ -414,7 +414,7 @@ export async function handleAdminRoutes(
       ]);
       return json({ success: true });
     } catch {
-      return fail("Could not save report decision. Apply D1 migration 0066 first.",503);
+      return fail("Could not save report decision. Check the Supabase report-review schema.",503);
     }
   }
 
@@ -437,7 +437,7 @@ export async function handleAdminRoutes(
       }));
       return json({ success: true, data });
     } catch {
-      return fail("Feature settings are unavailable. Apply D1 migration 0057 first.", 503);
+      return fail("Feature settings are unavailable. Check the Supabase feature-settings schema.", 503);
     }
   }
 
