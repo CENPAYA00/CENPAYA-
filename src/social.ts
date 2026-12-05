@@ -1,3 +1,4 @@
+import type { SupabaseDatabase } from "./supabase-db.js";
 import type { Env, User } from "./types.js";
 import { uuid } from "./security.js";
 import { hydratePosts } from "./media.js";
@@ -36,7 +37,7 @@ function extractInterestTopics(value: unknown): string[] {
     .filter(token => token.length >= 3 && token.length <= 28 && !INTEREST_STOP_WORDS.has(token) && !/^\d+$/.test(token)))].slice(0, 8);
 }
 
-async function applyInterestSignal(db: D1Database, userId: string, content: unknown, weight: number): Promise<void> {
+async function applyInterestSignal(db: SupabaseDatabase, userId: string, content: unknown, weight: number): Promise<void> {
   const topics = extractInterestTopics(content);
   for (const topic of topics) {
     await db.prepare("INSERT INTO user_interest_signals(user_id,topic_key,score) VALUES(?,?,?) ON CONFLICT(user_id,topic_key) DO UPDATE SET score=MAX(-100,MIN(100,user_interest_signals.score+excluded.score)),updated_at=" + NOW)
@@ -46,7 +47,7 @@ async function applyInterestSignal(db: D1Database, userId: string, content: unkn
 
 const PROFILE_SELECT = "u.id,u.username,u.display_name,u.avatar_url,u.bio,u.location_city,u.occupation,u.created_at";
 
-async function canViewProfile(db: D1Database, viewerId: string | null, profileId: string, visibility: string): Promise<boolean> {
+async function canViewProfile(db: SupabaseDatabase, viewerId: string | null, profileId: string, visibility: string): Promise<boolean> {
   if (viewerId === profileId) return true;
   if (!viewerId) return visibility === "public";
   const blocked = await db.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewerId,profileId,profileId,viewerId).first();
@@ -60,7 +61,7 @@ async function canViewProfile(db: D1Database, viewerId: string | null, profileId
   return false;
 }
 
-async function canViewPost(db: D1Database, viewerId: string | null, authorId: string, visibility: string): Promise<boolean> {
+async function canViewPost(db: SupabaseDatabase, viewerId: string | null, authorId: string, visibility: string): Promise<boolean> {
   if (viewerId === authorId) return true;
   if (viewerId) {
     const blocked = await db.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewerId,authorId,authorId,viewerId).first();
