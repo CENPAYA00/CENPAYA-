@@ -34,11 +34,11 @@ export class SupabaseApiError extends Error {
 
 /** Current Supabase Auth access token. */
 export function getSupabaseAccessToken(): string | null {
-  return sessionToken;
+  return authAccessToken;
 }
 
 export function setSupabaseAccessToken(token: string | null) {
-  sessionToken = token;
+  authAccessToken = token;
 }
 
 supabaseAuth.auth.onAuthStateChange((_event, session) => {
@@ -47,14 +47,23 @@ supabaseAuth.auth.onAuthStateChange((_event, session) => {
   sessionToken = null;
 });
 
-/** Exchange the current Supabase Auth JWT for the short-lived CenPaya API session. */
+/** Get the current Supabase Auth JWT. The SDK handles refresh and rotation. */
 export function refreshSupabaseSession(_force = false): Promise<string | null> {
+  return supabaseAuth.auth.getSession().then(({ data, error }) => {
+    if (error) throw error;
+    authAccessToken = data.session?.access_token ?? null;
+    return authAccessToken;
+  }).catch(() => {
+    authAccessToken = null;
+    return null;
+  });
+}
+
+/** Exchange the Supabase JWT for the short-lived API Worker session. */
+function refreshCenPayaApiSession(): Promise<string | null> {
   if (exchanging) return exchanging;
   exchanging = (async () => {
-    const { data, error } = await supabaseAuth.auth.getSession();
-    if (error) throw error;
-    const jwt = data.session?.access_token ?? null;
-    authAccessToken = jwt;
+    const jwt = authAccessToken || await refreshSupabaseSession();
     if (!jwt) { sessionToken = null; return null; }
     if (!API_BASE) throw new Error('CenPaya API is not configured. Set VITE_CENPAYA_API_URL.');
     const response = await fetch(getCenPayaApiUrl('/api/session/exchange'), {
@@ -86,7 +95,7 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (!headers.has('Authorization')) {
-    const token = sessionToken || await refreshSupabaseSession();
+    const token = sessionToken || await refreshCenPayaApiSession();
     if (token) headers.set('Authorization', `Bearer ${token}`);
   }
   const send = async () => {
@@ -100,7 +109,7 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const callerProvidedAuthorization = new Headers(options.headers).has('Authorization');
   if (response.status === 401 && !callerProvidedAuthorization) {
     sessionToken = null;
-    const renewed = await refreshSupabaseSession(true);
+    const renewed = await refreshCenPayaApiSession();
     if (renewed) {
       headers.set('Authorization', `Bearer ${renewed}`);
       response = await send();
@@ -126,7 +135,7 @@ const pendingEmail = (): string => {
 };
 
 async function startSupabaseSession(): Promise<{ user: SupabaseUser }> {
-  const token = await refreshSupabaseSession(true);
+  const token = await refreshCenPayaApiSession();
   if (!token) throw new Error('We could not start your session. Please try again.');
   return supabaseGetCurrentUser();
 }
