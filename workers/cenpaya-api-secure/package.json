@@ -1,8 +1,0 @@
-{
-  "name": "@cenpaya/server-only-api",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --test smoke.test.mjs"
-  }
-}
