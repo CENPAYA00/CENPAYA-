@@ -289,6 +289,7 @@ export async function handleAuthenticatedApi(
     let listing: Record<string, unknown> | null;
     try {
       listing = await readListingQuote(supabase, listingId);
+      if (!listing) return failure("listing_quote_unavailable", 404, headers);
       if (listingUnavailable(listing)) return failure("listing_quote_unavailable", 404, headers);
     } catch { return failure("listing_quote_unavailable", 503, headers); }
     const sellerId = typeof listing.seller_id === "string" ? listing.seller_id : "";
