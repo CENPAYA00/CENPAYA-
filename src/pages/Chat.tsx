@@ -26,13 +26,13 @@ export default function Chat() {
   const deferredSearch = useDeferredValue(search);
 
   const { data: user } = useQuery({
-    queryKey: ['d1-me-chat'],
+    queryKey: ['supabase-me-chat'],
     queryFn: async () => (await supabaseApiRequest<{ user: { id: string } }>('/api/me')).user,
   });
   const userId = user?.id || null;
 
   const { data: channels = [], isLoading } = useQuery<ChatRow[]>({
-    queryKey: ['d1-chat-list', userId],
+    queryKey: ['supabase-chat-list', userId],
     enabled: !!userId,
     queryFn: async () => {
       const result = await supabaseApiRequest<{ data: ChatRow[] }>('/api/chat/threads');
@@ -42,7 +42,7 @@ export default function Chat() {
   });
 
   const { data: contacts = [] } = useQuery<any[]>({
-    queryKey: ['d1-chat-contacts', userId],
+    queryKey: ['supabase-chat-contacts', userId],
     enabled: !!userId,
     queryFn: async () => {
       const result = await supabaseApiRequest<{ data: any[] }>('/api/profiles/suggestions');
