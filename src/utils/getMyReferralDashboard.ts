@@ -1,9 +1,9 @@
 import { supabase } from '../lib/supabase';
-import { d1Me } from '../lib/d1Api';
+import { supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { MyReferralsDashboard, ReferralDashboardItem } from '../types/ReferralDashboard';
 
 export async function getMyReferralDashboard(): Promise<MyReferralsDashboard | null> {
-  const { user } = await d1Me();
+  const { user } = await supabaseGetCurrentUser();
   if (!user) return null;
 
   // Fetch the flat dashboard rows from the view
