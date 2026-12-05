@@ -1,9 +1,9 @@
 import type { Env } from "./types.js";
 import { createDb } from "./supabase-db.js";
+import type { SupabaseDatabase } from "./supabase-db.js";
 import { runSupabaseMaintenance } from "./supabase-maintenance.js";
 import { handleSessionExchange } from "./supabase-auth.js";
 import { auth } from "./auth.js";
-import { handleInternalRoutes } from "./internal.js";
 import { handleProfileRoutes } from "./profiles.js";
 import { handleMarketplaceRoutes } from "./marketplace.js";
 import { handleOrderWorkflowRoutes } from "./order-workflows.js";
@@ -19,7 +19,7 @@ import { handleAiAssistantRoutes } from "./ai-assistant.js";
 import { handleAiIndicatorRoutes } from "./ai-indicator.js";
 /** Bind the Supabase-backed database for this invocation (service-role key stays server-side). */
 function withDb(env: Env): Env {
-  return { ...env, DB: createDb(env) as unknown as D1Database };
+  return { ...env, DB: createDb(env) as SupabaseDatabase };
 }
 const json = (data: unknown, status = 200, extraHeaders: HeadersInit = {}) => {
   const headers = new Headers(extraHeaders);
@@ -65,8 +65,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
   if(aiAssistantResponse)return aiAssistantResponse;
   const aiIndicatorResponse=await handleAiIndicatorRoutes(request,env,path,method,user);
   if(aiIndicatorResponse)return aiIndicatorResponse;
-  const engineeringResponse=await handleTeamWorkspaceRoutes(request,env,{path,method,user});
-  if(engineeringResponse)return engineeringResponse;
+  const teamResponse=await handleTeamWorkspaceRoutes(request,env,{path,method,user});
+  if(teamResponse)return teamResponse;
   const adminResponse=await handleAdminRoutes(request,env,{path,method,user});
   if(adminResponse)return adminResponse;
   const searchResponse=await handleSearchRoute(request,env,user?.id||null);
