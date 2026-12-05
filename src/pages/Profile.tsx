@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { d1Request, getD1ApiUrl, getD1Token } from '../lib/d1Api';
+import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
   Share2, Settings, Camera, Calendar, MapPin, Briefcase,
@@ -36,11 +36,11 @@ export default function Profile() {
       if (!cached) { setLoading(false); return; }
       try {
         const [meResult, postsResult, listingsResult, servicesResult, socialResult] = await Promise.all([
-          d1Request<{ user: any }>('/api/me'),
-          d1Request<{ data: any[] }>('/api/posts/mine'),
-          d1Request<{ data: any[] }>('/api/market/my-listings'),
-          d1Request<{ data: any[] }>('/api/market/my-services'),
-          d1Request<{ data: { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } }>('/api/me/social-summary'),
+          supabaseApiRequest<{ user: any }>('/api/me'),
+          supabaseApiRequest<{ data: any[] }>('/api/posts/mine'),
+          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings'),
+          supabaseApiRequest<{ data: any[] }>('/api/market/my-services'),
+          supabaseApiRequest<{ data: { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } }>('/api/me/social-summary'),
         ]);
         const current = meResult.user || cached;
         setUser({ ...current, country_iso: current.country_code || current.country_iso, city: current.location_city || current.city, region: current.location_region || current.region });
@@ -66,8 +66,8 @@ export default function Profile() {
       const form = new FormData();
       form.append('file', compressed, compressed.name || `${kind}.jpg`);
       form.append('kind', kind);
-      const token = getD1Token();
-      const response = await fetch(getD1ApiUrl('/api/me/media'), {
+      const token = getSupabaseAccessToken();
+      const response = await fetch(getCenPayaApiUrl('/api/me/media'), {
         method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
       });
       const result = await response.json().catch(() => ({}));
@@ -94,7 +94,7 @@ export default function Profile() {
     const currentlyLiked = likedPosts.has(postId);
     setLikedPosts(prev => { const next = new Set(prev); currentlyLiked ? next.delete(postId) : next.add(postId); return next; });
     setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? -1 : 1) } : p));
-    try { await d1Request(`/api/posts/${encodeURIComponent(postId)}/like`, { method: currentlyLiked ? 'DELETE' : 'POST' }); }
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/like`, { method: currentlyLiked ? 'DELETE' : 'POST' }); }
     catch (error: any) {
       setLikedPosts(prev => { const next = new Set(prev); currentlyLiked ? next.add(postId) : next.delete(postId); return next; });
       setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? 1 : -1) } : p));
@@ -105,7 +105,7 @@ export default function Profile() {
   const handleSave = async (postId: string) => {
     const isSaved = savedPosts.has(postId);
     setSavedPosts(prev => { const next = new Set(prev); isSaved ? next.delete(postId) : next.add(postId); return next; });
-    try { await d1Request(`/api/posts/${encodeURIComponent(postId)}/save`, { method: isSaved ? 'DELETE' : 'POST' }); }
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/save`, { method: isSaved ? 'DELETE' : 'POST' }); }
     catch (error: any) {
       setSavedPosts(prev => { const next = new Set(prev); isSaved ? next.add(postId) : next.delete(postId); return next; });
       alert(error.message || 'Could not update saved post');
