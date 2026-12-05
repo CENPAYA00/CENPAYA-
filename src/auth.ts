@@ -1,9 +1,10 @@
+import type { SupabaseDatabase } from "./supabase-db.js";
 import type { Env, User } from "./types.js";
 import { digest, hmac, uuid } from "./security.js";
 
 const NOW = "now()";
 
-export async function readUser(db:D1Database,id:string):Promise<User|null>{
+export async function readUser(db:SupabaseDatabase,id:string):Promise<User|null>{
   return db.prepare("SELECT id,username,display_name,email,phone,email_verified,phone_verified,is_premium,role,account_status,banned,onboarding_completed FROM users WHERE id=? AND deleted_at IS NULL").bind(id).first<User>();
 }
 async function userForSessionToken(token:string,env:Env):Promise<User|null>{
