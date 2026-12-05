@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { Play, Pause } from 'lucide-react';
 
 export const VoiceBubble = ({ src, duration }: { src: string; duration: number }) => {
@@ -42,7 +42,7 @@ export const ChatVideoBubble = ({ videoId, duration, mine, onDeleteForMe, onDele
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    d1Request<{ data: { url: string } }>(`/api/chat/videos/${encodeURIComponent(videoId)}/download`)
+    supabaseApiRequest<{ data: { url: string } }>(`/api/chat/videos/${encodeURIComponent(videoId)}/download`)
       .then(result => { if (active) setSrc(result.data.url); })
       .catch((err: unknown) => { if (active) setError(err instanceof Error ? err.message : 'Video unavailable'); });
     return () => { active = false; };
@@ -67,7 +67,7 @@ export const MarketplaceVideoPlayer = ({ videoId }: { videoId: string }) => {
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    d1Request<{ data: { url: string } }>(`/api/video-assets/${encodeURIComponent(videoId)}/download`)
+    supabaseApiRequest<{ data: { url: string } }>(`/api/video-assets/${encodeURIComponent(videoId)}/download`)
       .then(result => { if (active) setSrc(result.data.url); })
       .catch(err => { if (active) setError(err instanceof Error ? err.message : 'Video unavailable'); });
     return () => { active = false; };
