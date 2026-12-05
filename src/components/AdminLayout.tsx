@@ -5,7 +5,7 @@ import {
   LogOut, FileText, Key, Globe, MessageSquare, CreditCard, Shield, Flag, UserPlus, Home
 } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { supabaseGetCurrentUser, supabaseLogout } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseLogout } from '../lib/supabaseApi';
 
 export default function AdminLayout() {
   const navigate = useNavigate();
