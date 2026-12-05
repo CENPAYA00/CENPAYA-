@@ -1,3 +1,4 @@
+import type { SupabaseDatabase } from "./supabase-db.js";
 import type { Env, User } from "./types.js";
 import { uuid } from "./security.js";
 
@@ -7,7 +8,7 @@ const fail=(message:string,status=400)=>json({success:false,error:message},statu
 const ok=(data:unknown,status=200)=>json({success:true,data:{ok:true,...(data as object)}},status);
 const ACTIVE_TEAM_ROLES=["owner","super_admin","vice_admin","support_agent","staff_member"];
 const isAdmin=(u:User|null)=>!!u&&["owner","super_admin"].includes(u.role);
-async function isTeam(db:D1Database,id:string){
+async function isTeam(db:SupabaseDatabase,id:string){
  const row=await db.prepare("SELECT role FROM users WHERE id=? AND banned=0 AND deleted_at IS NULL").bind(id).first<{role:string}>();
  if(row&&ACTIVE_TEAM_ROLES.includes(row.role))return true;
  const team=await db.prepare("SELECT 1 AS yes FROM team_workspace_members WHERE user_id=? AND status='active'").bind(id).first().catch(()=>null);
@@ -15,8 +16,8 @@ async function isTeam(db:D1Database,id:string){
  const staff=await db.prepare("SELECT 1 AS yes FROM staff_workspace_members WHERE user_id=? AND is_active=1").bind(id).first().catch(()=>null);
  return !!staff;
 }
-async function canUseChat(db:D1Database,id:string){const row=await db.prepare("SELECT role FROM users WHERE id=? AND banned=0 AND deleted_at IS NULL").bind(id).first<{role:string}>();return !!row&&(ACTIVE_TEAM_ROLES.includes(row.role)||await isTeam(db,id));}
-async function ensureGeneralRoom(db:D1Database,actor:string){
+async function canUseChat(db:SupabaseDatabase,id:string){const row=await db.prepare("SELECT role FROM users WHERE id=? AND banned=0 AND deleted_at IS NULL").bind(id).first<{role:string}>();return !!row&&(ACTIVE_TEAM_ROLES.includes(row.role)||await isTeam(db,id));}
+async function ensureGeneralRoom(db:SupabaseDatabase,actor:string){
  let room=await db.prepare("SELECT id FROM team_chat_conversations WHERE conversation_type='general' AND is_archived=0 LIMIT 1").first<{id:string}>();
  if(!room){
   const id=uuid();
@@ -33,7 +34,7 @@ async function ensureGeneralRoom(db:D1Database,actor:string){
  )`).bind(room.id,actor).run();
  return room.id;
 }
-async function memberOf(db:D1Database,conversationId:string,userId:string){
+async function memberOf(db:SupabaseDatabase,conversationId:string,userId:string){
  return !!(await db.prepare("SELECT 1 AS yes FROM team_chat_members WHERE conversation_id=? AND user_id=?").bind(conversationId,userId).first());
 }
 export async function handleTeamWorkspaceRoutes(request:Request,env:Env,{path,method,user}:Context):Promise<Response|null>{
