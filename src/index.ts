@@ -14,7 +14,7 @@ import { handleSearchRoute } from "./search.js";
 import { handleVideoRoutes, processVideoQueue } from "./video.js";
 import { handleVideoLifecycleRoutes, processVideoLifecycleCleanupQueue, processListingRetentionQueue } from "./video-lifecycle.js";
 import { handleAdminRoutes } from "./admin.js";
-import { handleEngineeringRoutes } from "./engineering.js";
+import { handleTeamWorkspaceRoutes } from "./team-workspace.js";
 import { handleAiAssistantRoutes } from "./ai-assistant.js";
 import { handleAiIndicatorRoutes } from "./ai-indicator.js";
 /** Bind the Supabase-backed database for this invocation (service-role key stays server-side). */
@@ -65,7 +65,7 @@ async function handle(request:Request,env:Env):Promise<Response>{
   if(aiAssistantResponse)return aiAssistantResponse;
   const aiIndicatorResponse=await handleAiIndicatorRoutes(request,env,path,method,user);
   if(aiIndicatorResponse)return aiIndicatorResponse;
-  const engineeringResponse=await handleEngineeringRoutes(request,env,{path,method,user});
+  const engineeringResponse=await handleTeamWorkspaceRoutes(request,env,{path,method,user});
   if(engineeringResponse)return engineeringResponse;
   const adminResponse=await handleAdminRoutes(request,env,{path,method,user});
   if(adminResponse)return adminResponse;
