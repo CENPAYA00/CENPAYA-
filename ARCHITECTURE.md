@@ -1,74 +1,50 @@
 # CenPaya — Application Architecture
 
 ## Overview
-CenPaya is a Pan-African commerce and fintech application for the CEMAC region. The frontend is a React single-page application, built with Vite and delivered as a Progressive Web App (PWA).
+CenPaya is a CEMAC-focused commerce and fintech application. The frontend is a React single-page application built with Vite and delivered as a Progressive Web App.
 
-## Monorepo organization
+## Repository layout
+- `src/`, `public/`, and the root Vite configuration: frontend application.
+- `supabase/`: Supabase CLI configuration, migrations, and Edge Functions.
+- `workers/`: Cloudflare edge utilities. The legacy `workers/cenpaya-api-secure` D1 utility has been retired and now returns HTTP 410.
+- `archive/d1-legacy/`: read-only historical D1 schema/migration reference; not a deployable backend.
+- `video-processor/`: video processing service.
+- `.github/workflows/`: CI workflows.
 
-This repository is the single source tree for the frontend and its backend projects. Existing deployment-sensitive paths are intentionally preserved:
+The browser-facing API gateway URL is configured through `VITE_CENPAYA_API_URL`. The gateway is transport/edge infrastructure only; it must authenticate Supabase access tokens and use Supabase Postgres/RPCs for persistent application data. Its deployed source is not present in this main-branch tree, so do not assume a Worker deployment is covered by this repository.
 
-- `src/`, `public/`, and the root Vite configuration form the frontend application (the repository root is the frontend package).
-- `api-worker/` is the Cloudflare API Worker package. Its own `package.json`, `tsconfig.json`, and `wrangler.toml` remain together.
-- `database/d1/` contains the D1 schema reference and incremental migrations used by the API Worker.
-- `supabase/` retains the standard Supabase CLI layout, including `functions/`, `migrations/`, and `config.toml`.
-- `video-processor/` contains the separate video processing service.
-- `.github/workflows/` contains repository CI workflows.
+## Single source of truth: Supabase
+**Supabase Postgres is the only application database. Supabase Auth is the only identity provider. There is no active D1 database or D1 session flow.**
 
-The root package exposes convenience commands for the API Worker: `npm run d1:dev`, `npm run d1:typecheck`, `npm run d1:test`, and `npm run d1:build`. These delegate to the worker's existing package scripts. Run the frontend with the existing root commands (`npm run dev`, `npm run build`, and `npm run preview`).
+All persistent domains live in Supabase:
+- Identity and profiles: Supabase Auth plus `public.users` and related profile/security tables.
+- Social and community: posts, comments, reactions, follows, communities, reports, and feed preferences.
+- Chat and notifications: threads, members, messages, attachments, notification records and device registrations.
+- Marketplace: listings, orders, service orders, delivery evidence, disputes and reviews.
+- Money: wallets, top-ups, withdrawals, transactional ledger, escrow, referrals, subscriptions, boosts, payment methods and gateway reconciliation.
+- Administration: roles, permissions, staff workspaces, audit logs, platform settings, feature flags, regions and support operations.
 
-Do not relocate the frontend, Worker entry points, Supabase CLI directories, migration directories, or workflow files as part of routine organization. Their current paths are referenced by build, deployment, and migration configuration. Any future physical move must update and verify every dependent config and workflow in the same change.
+The `d1_import` and `archive_demo` schemas in the live Supabase project are retained historical import/archive areas. They are not runtime application databases. Do not read or write them from the app, API gateway, or Edge Functions. The `archive/d1-legacy/` folder is reference material only.
 
-## Backend ownership
+## Authentication and authorization
+1. The browser authenticates with Supabase Auth using the publishable/anon key.
+2. Supabase issues and refreshes the access token; the browser sends it as a Bearer token to Supabase APIs, Edge Functions, or an approved Cloudflare gateway.
+3. Every server-side gateway must validate the token with Supabase Auth and derive the actor ID from the verified token. Never trust a user ID supplied in request JSON or query parameters.
+4. Supabase RLS is the authorization boundary for browser Data API access. Use owner-scoped policies based on `auth.uid()` and role checks backed by trusted database state or app metadata.
+5. Service-role/secret keys stay in server-side secrets only. Never place them in `VITE_*` variables.
 
-CenPaya uses two backend data systems with deliberately separate responsibilities:
+## Data access
+- Prefer the typed Supabase client for table queries and RPCs.
+- Use Edge Functions or the Cloudflare gateway only for server-only credentials, webhooks, provider callbacks, media processing, and operations that must not run in the browser.
+- Any edge service that handles persistent data must write to Supabase only.
+- Never add D1 bindings, D1 SQL, D1 migrations, D1 session signing, or D1-to-Supabase synchronization.
+- Existing `d1*` frontend exports are temporary compatibility names. Their implementation uses Supabase Auth/Postgres and must not reintroduce D1 behavior.
 
-- **Cloudflare D1 through the Cloudflare Worker:** user identity and authentication, email/phone verification, user profiles, marketplace listings and services, social/feed content, chat, notifications, and other general application data.
-- **Supabase:** all financial records and operations (wallets, deposits, withdrawals, checkout, escrow, ledger, financial orders/transactions), referrals and referral earnings, boosts, subscriptions/memberships, payment methods, platform API vault, and the complete admin/super-admin control plane (admin identity mapping, roles, permissions, staff access, audit logs, platform settings, feature/region controls, and administrative actions).
-
-The frontend must not use Supabase Auth as the source of user identity. It obtains the signed-in user's identity from the API Worker. Financial requests must use the approved financial API/data access path and must not assume that a D1 user ID automatically satisfies Supabase RLS policies.
-
-Do not duplicate ownership of a data domain across D1 and Supabase. If a workflow spans both systems, keep the financial record authoritative in Supabase and use D1 only for its non-financial presentation, identity, or notification data.
-
-## Technology stack
-
-- React 18 + TypeScript
-- Vite 5
-- React Router DOM
-- TanStack Query
-- Cloudflare Worker API backed by D1 for non-financial features
-- Supabase for financial data and operations
-- Tailwind CSS + PostCSS
-- vite-plugin-pwa for installability and static asset caching
-
-## Application entry and routing
-
-`src/main.tsx` mounts the application and its providers. `src/App.tsx` defines the route tree and lazy-loaded pages.
-
-The route tree and actual feature inventory in `src/` are authoritative. This document intentionally describes backend ownership rather than listing every page.
-
-## API and security rules
-
-1. API Worker is the authority for user identity and non-financial data.
-2. Supabase is reserved for financial data; do not move auth, OTP, profile, chat, or general application records into Supabase.
-3. Never expose service-role credentials or database secrets in frontend code.
-4. Do not trust a user ID supplied by the browser. The receiving backend must derive identity from a verified session/token.
-5. Do not assume Supabase auth.uid() represents a D1-authenticated user. Cross-system financial access requires an explicitly designed, verified server-to-server identity bridge.
-6. Do not cache authenticated API responses in the service worker. Public static assets and public images may be cached.
-7. Keep financial writes authoritative and auditable; do not create a second financial ledger in D1.
+## Migrations
+Supabase migrations are the only active database migration stream. Before proposing a schema change, compare the live project schema and migration history. Do not apply production migrations unless explicitly requested. Never commit database exports, user rows, secrets, or personal records.
 
 ## PWA caching
+Cache versioned static assets and public images only. Never cache authenticated API responses, profile data, chat, wallet balances, payment records, or other private data.
 
-The service worker may cache versioned static assets and public images. It must not cache D1 or Supabase API responses, authenticated profile data, chat messages, wallet balances, payment records, or other private user data.
-
-## D1 migrations
-
-D1 migrations are incremental and must be applied in order to the intended database. Check the D1 migration tracker before applying a migration. Never import exported user rows, credentials, or backup tables as part of a schema migration.
-
-## Frontend environment
-
-Copy `.env.example` to `.env.local` and provide the public D1 API URL, Supabase project URL and anon key, Supabase Worker URL, and VAPID public key. Never place a Supabase service-role key or any private server credential in a Vite `VITE_*` variable.
-
-## Update: single database (Supabase)
-Supabase Postgres is the only database and auth provider. `api-worker` (Cloudflare Worker `cenpaya-api`) is the API gateway:
-it reaches Supabase through `src/supabase-db.ts` and keeps R2, KV, Workers AI and cron on Cloudflare. D1 and the OTP worker are retired
-(see `archive/`). Earlier sections that mention D1 describe the legacy design.
+## Environment
+Copy `.env.example` to `.env.local`. Set the Supabase project URL and publishable/anon key. Set edge gateway URLs only when those services are deployed and required. Never expose a service-role key or private provider credential in a Vite environment variable.

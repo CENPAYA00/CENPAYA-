@@ -1,50 +1,41 @@
-# CenPaya Frontend Editing Rules
-
-These rules apply to every change in this repository.
+# CenPaya Editing Rules
 
 ## 1. Protect existing work
-- Never delete files, folders, routes, pages, components, hooks, libraries, types, migrations, or assets without explicit confirmation.
-- Do not overwrite database exports or migration history.
-- Keep generated build output out of source changes.
+- Keep existing routes, pages, components, hooks, types, migrations and assets unless a change is necessary and reviewed.
+- Never overwrite migration history or commit database exports, user rows, secrets or personal records.
+- Keep generated build output out of source control.
 
-## 2. Respect backend ownership
-- Cloudflare Worker + D1 owns authentication, email/phone verification, identity, profiles, marketplace, social/feed content, chat, notifications, and general application data.
-- Supabase owns all financial records and operations (wallets, deposits, withdrawals, checkout, escrow, ledger, financial orders/transactions), referrals, boosts, subscriptions/memberships, payment methods, platform API vault, and the complete admin/super-admin control plane (roles, permissions, staff access, audit logs, platform settings, feature/region controls, and administrative actions).
-- Admin/super-admin browser screens must not call D1 admin endpoints directly. Supabase may securely broker admin actions on D1-owned application content through a verified server-to-server Worker connection.
-- Do not add Supabase Auth as the app's identity provider.
-- Do not move non-financial domains back into Supabase or duplicate a domain across both databases.
-- A D1 user ID is not automatically a valid Supabase auth.uid(). Any cross-system financial authorization requires a verified server-to-server identity bridge.
-- Never put service-role keys, database credentials, or private tokens in frontend code.
+## 2. Single backend source of truth
+- Supabase Postgres is the only application database.
+- Supabase Auth is the only identity provider.
+- All persistent domains (profiles, social, chat, marketplace, finance, referrals, subscriptions, notifications and administration) must use Supabase.
+- Cloudflare Workers/Edge Functions may provide transport, media, scheduled jobs and trusted integrations, but any relational data they read or write must be in Supabase.
+- Do not add D1 bindings, D1 SQL, D1 sessions, D1 migrations, D1 sync, or a second database.
+- `d1_import` and `archive_demo` schemas are historical retention only. Never use them at runtime.
+- `archive/d1-legacy/` is documentation/reference only.
+- Legacy `d1*` frontend exports are compatibility names only; their implementation must remain Supabase-backed. New code should use canonical Supabase exports.
 
-## 3. Build and test
-- After frontend changes, run npm run build and fix errors before considering the change complete.
-- Run npm run dev and verify affected routes and user flows when a local environment is available.
-- If tests or a local environment cannot be run, state that limitation clearly; never claim verification that did not happen.
+## 3. Authentication and security
+- Derive the current user from the verified Supabase Auth session.
+- Use RLS for browser access and owner-scoped predicates based on `auth.uid()`.
+- Gate admin operations using trusted database roles/permissions, never user-editable metadata.
+- Verify Supabase JWTs in server-side gateways and derive the actor ID from the verified claims.
+- Never trust a browser-supplied user ID for authorization.
+- Never expose service-role/secret keys in frontend code or `VITE_*` variables.
+- Keep authenticated responses out of service-worker caches.
 
-## 4. Keep code maintainable
-- Use clear names, small focused components, and existing project conventions.
-- Prefer existing Tailwind utilities before adding custom CSS.
-- Avoid unnecessary dependencies, duplicated API logic, magic values, and unsafe type assertions.
-- Keep TypeScript strict and avoid any unless there is a documented reason.
+## 4. Build and verification
+- Run `npm run build` after frontend changes.
+- Run affected tests and `npm run dup-check` when practical.
+- If local execution is unavailable, rely on CI and state what has not been verified. Never claim a build passed without evidence.
 
-## 5. Routing and providers
-- Add new pages through the existing lazy-loading and route conventions in src/App.tsx.
-- Check links and navigation references before changing route paths.
-- Do not remove, reorder, or disable providers in src/main.tsx without explicit approval.
+## 5. Maintainability
+- Prefer typed Supabase queries/RPCs and shared API helpers.
+- Avoid duplicate API logic, unnecessary dependencies, unsafe type assertions and unexplained magic values.
+- Keep TypeScript strict and preserve established project conventions.
 
-## 6. PWA and caching
-- Preserve PWA installability, manifest behavior, push notifications, and valid icon references.
-- Cache static assets and public images only.
-- Never cache authenticated D1 or Supabase API responses, profile data, chat, wallet balances, payments, or other private data in the service worker.
-- Check actual asset paths before changing manifest or icon references.
-
-## 7. Database and migrations
-- Keep D1 migrations incremental and ordered. Check the migration tracker before proposing or applying one.
-- Never commit user rows, database dumps, backup tables, secrets, or personal records.
-- Do not deploy or apply database migrations without explicit permission.
-- Keep Supabase RLS aligned with the approved financial identity bridge; do not use Supabase auth.uid() as a substitute for D1 identity.
-
-## 8. Scope control
-- Make only changes needed for the requested task.
-- Do not restructure folders, rename directories, migrate frameworks, or rewrite large subsystems without discussing first.
-- Do not modify a separate Worker branch unless explicitly asked.
+## 6. Migrations
+- Supabase migrations are the only active database migration stream.
+- Inspect the live schema and migration history before preparing a migration.
+- Do not apply production database changes unless explicitly requested.
+- Never add D1 migration files or replay historical D1 migrations.

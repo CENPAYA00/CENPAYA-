@@ -1,4 +1,8 @@
 import { supabaseAuth, authConfigError } from './supabaseAuth';
+
+// Legacy `d1*` exports remain for existing page imports only. They now use
+// Supabase Auth/Postgres and a Supabase-backed API gateway; no D1 session or
+// database connection is created by this module.
 import { supabase } from './supabase';
 
 const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\/$/, '');
@@ -80,7 +84,8 @@ export async function d1Request<T>(path: string, options: RequestInit = {}): Pro
     }
   };
   let response = await send();
-  if (response.status === 401 && !options.headers || response.status === 401 && !(options.headers instanceof Headers && options.headers.has('Authorization'))) {
+  const callerProvidedAuthorization = new Headers(options.headers).has('Authorization');
+  if (response.status === 401 && !callerProvidedAuthorization) {
     const renewed = await refreshD1Session(true);
     if (renewed) {
       headers.set('Authorization', `Bearer ${renewed}`);
@@ -229,3 +234,24 @@ export async function d1Logout() {
   try { await supabaseAuth.auth.signOut(); }
   finally { setD1Token(null); }
 }
+
+
+// Canonical Supabase names for new and migrated callers. The d1* exports above
+// are compatibility aliases retained to avoid breaking existing routes.
+export type SupabaseUser = D1User;
+export { D1ApiError as SupabaseApiError };
+export const getSupabaseAccessToken = getD1Token;
+export const setSupabaseAccessToken = setD1Token;
+export const refreshSupabaseSession = refreshD1Session;
+export const getCenPayaApiUrl = getD1ApiUrl;
+export const supabaseApiRequest = d1Request;
+export const supabaseRegister = d1Register;
+export const supabaseLogin = d1Login;
+export const supabaseVerifyOtp = d1VerifyOtp;
+export const supabaseResendOtp = d1ResendOtp;
+export const supabaseRequestPasswordReset = d1RequestPasswordReset;
+export const supabaseResetPassword = d1ResetPassword;
+export const supabaseGoogleSignIn = d1GoogleSignIn;
+export const supabaseGetCurrentUser = d1Me;
+export const supabaseUpdateProfile = d1UpdateProfile;
+export const supabaseLogout = d1Logout;

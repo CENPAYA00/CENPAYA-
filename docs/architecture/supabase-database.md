@@ -1,48 +1,39 @@
-# Supabase database snapshot (project `vtfwglrjjznxxujrlcnb`)
+# Supabase database snapshot
 
-Snapshot taken 2026-12-05 from the live project. Supabase Postgres is the only database and the only auth provider.
+Live project: `CENPAYA` (`vtfwglrjjznxxujrlcnb`). Snapshot checked 2026-12-05. Supabase Postgres is the only application database and Supabase Auth is the only identity provider.
 
-## Size and security
-| Item | Value |
-|---|---|
-| Tables in `public` | 176 (all have Row Level Security enabled) |
-| RLS policies | 195 |
-| Functions in `public` | 324 (SECURITY DEFINER ones are guarded by `is_owner`, `is_super_admin`, `assert_payment_worker`, `acting_user_allowed` or are read-only) |
-| `api` schema | 11 views that give the API Worker D1-shaped names (security_invoker) plus `api_exec`, `api_exec_batch` |
-| Extensions | pg_cron, pg_net, pg_stat_statements, pg_trgm, pgcrypto, supabase_vault, uuid-ossp |
-| Realtime tables | chat_messages, chat_thread_members, notifications |
-| Auth users / `public.users` | 35 / 14 |
+## Live schema inventory
+| Item | Live value |
+|---|---:|
+| `public` base tables | 175 |
+| `public` views | 3 |
+| `public` functions | 316 |
+| `public` RLS policies | 195 |
+| `public` tables without RLS | 0 |
+| `api` compatibility views | 11 |
+| `d1_import` historical import tables | 125 |
+| `d1_import` tables that still contain retained rows | 16 |
 
-"Service-only" tables (RLS on, no policies) are reachable only via SECURITY DEFINER functions or the service role: wallets-adjacent config (membership_plans, boost_tiers, app_setting_rules, platform_payment_adapter_configs), sync_outbox, team_* internals, account_controls and others.
+Every public base table currently has RLS enabled. This does not by itself prove every policy is correct; continue to review ownership predicates and privileged functions.
 
-## Scheduled jobs (pg_cron)
-| Job | Schedule |
-|---|---|
-| purge_expired_chat | every 10 min |
-| auto_lift_suspensions | every 10 min |
-| retry_failed_notifications | every 15 min |
-| sync_outbox_health_check | every 15 min (obsolete, see below) |
-| escrow_auto_48h | hourly |
-| api_session_cleanup | 03:15 daily |
-| expire_memberships | 03:00 daily |
-| cache_outbox_cleanup | 03:30 daily |
-| media_queue_cleanup | 03:45 daily |
+## Application domains
+- **Identity and profiles:** Supabase Auth, `public.users`, profile details, privacy and account controls.
+- **Money:** wallets, top-ups, withdrawals, transactional ledger, escrow, orders, service orders, disputes, referrals, memberships, boosts, payment methods and reconciliation.
+- **Social/community:** posts, comments, reactions, follows, communities, reports, collections and feed preferences.
+- **Chat and notifications:** chat threads, members, messages, attachments, notifications and push devices.
+- **Administration:** permissions, staff, engineering workspaces, audit logs, support, platform settings and feature controls.
 
-## Domains
-- **Money:** wallets, wallet_topups, transactional_ledger, system_withdrawals, orders, service_orders and milestones, disputes, escrow, referrals, memberships, boost tiers/charges, country price overrides, aggregator fees. Written only by the `cenpaya-supabase` worker or SECURITY DEFINER RPCs.
-- **Chat:** chat_threads, chat_thread_members, chat_messages (per-thread `seq`, `client_msg_id` idempotency, disappearing timers 24h/7d/21d/40d/90d), groups, attachments, media_deletion_queue, cache_invalidation_outbox.
-- **Social/community/marketplace:** posts, comments, reactions, communities, listings, categories, reports, notifications.
-- **Teams:** team_*, staff_*, engineering_* workspaces, tasks, escalations, audit logs.
-- **Config:** app_settings, feature_flags, supported_countries, regional_market_configurations, legal documents.
+## Historical import schemas
+The live project retains `d1_import` (125 tables, 16 with rows) and `archive_demo` as historical import/backup areas. They are inside Supabase, but they are **not** the active application database. Application code, gateways and Edge Functions must use the canonical `public` schema and approved RPCs, never `d1_import` or `archive_demo`. Do not drop these schemas as part of a code-only update; retained rows may be needed for audit/recovery.
 
-## Cleanup done (2026-12-05)
-- Retired the D1 sync machinery: removed the 5 outbox triggers, the 5 `cp_enqueue_*` functions, `d1_claim_events`, `d1_ack_event`, `check_sync_outbox_health`, two health views, the `sync_alerts` table and the `sync_outbox_health_check` cron job.
-- `sync_outbox` stays only because a few money RPCs still insert into it; it is emptied daily by the cron job `sync_outbox_purge` (03:50). Remove those inserts later and drop the table.
-- Verified the D1 import: every non-empty D1 table matched Supabase (users 13 in D1, 14 in Supabase = one newer sign-up; listings 1; categories 28; other tables empty on both sides). The empty tables are genuinely empty.
-- Fixed the two functions `api_exec` and `api_exec_batch` that had no fixed search_path, and limited them to the service role.
+The repository's `archive/d1-legacy/` folder is a historical reference and must not be deployed.
 
-## Still open
-1. Turn on leaked-password protection in Supabase Auth (dashboard setting, may need a paid plan).
-2. (Done) The three archive tables were backed up (zip kept privately, it contains old user emails) and dropped.
-3. Only the first batch of API Worker SQL was validated against this schema; watch Worker logs after deploy.
-4. About 195 SECURITY DEFINER functions are callable by signed-in users by design; an audit found each is guarded or read-only.
+## Current findings to track
+- Supabase's security advisor reports leaked-password protection is disabled; enable it in Supabase Auth settings.
+- One duplicate index exists on `public.user_legal_acceptances`; remove only after confirming which constraint/index must remain.
+- Three tables have overlapping permissive SELECT policies; consolidate after checking the combined access semantics.
+- The advisor reports multiple callable SECURITY DEFINER functions. Review each function's authorization guard and grants; do not blanket-revoke functions that are intentionally used by the application.
+- All public tables have RLS enabled, but each policy still needs semantic review.
+
+## Migrations
+Supabase migrations are the only active database migration stream. Compare repository migrations with the live migration ledger before creating or applying changes. This task updates repository code and documentation only; it does not apply DDL or alter live records.

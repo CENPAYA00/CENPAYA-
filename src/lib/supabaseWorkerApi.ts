@@ -1,4 +1,4 @@
-import { getD1Token, refreshD1Session } from './d1Api';
+import { getSupabaseAccessToken, refreshSupabaseSession } from './d1Api';
 
 const API_BASE = String(import.meta.env.VITE_SUPABASE_WORKER_URL ?? '').trim().replace(/\/$/, '');
 
@@ -22,13 +22,13 @@ export function getSupabaseWorkerUrl(path: string): string {
 
 /**
  * Admin/control-plane requests are sent to the Supabase Worker.
- * The D1 token is only an identity assertion for server-side verification;
+ * The Supabase access token is verified by the receiving Worker;
  * it is never treated as a Supabase access token or database credential.
  */
 export async function supabaseWorkerRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const token = getD1Token() || await refreshD1Session();
+  const token = getSupabaseAccessToken() || await refreshSupabaseSession();
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
 
   let response: Response;
@@ -36,7 +36,7 @@ export async function supabaseWorkerRequest<T>(path: string, options: RequestIni
     response = await fetch(getSupabaseWorkerUrl(path), {
       ...options,
       headers,
-      credentials: 'include',
+      credentials: 'omit',
       cache: 'no-store',
     });
   } catch {

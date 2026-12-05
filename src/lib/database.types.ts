@@ -330,6 +330,63 @@ export type Database = {
           },
         ]
       }
+      ai_usage_log: {
+        Row: {
+          cached_tokens: number
+          completion_tokens: number
+          cost_usd: number
+          created_at: string
+          feature: string | null
+          id: number
+          latency_ms: number | null
+          model: string
+          prompt_tokens: number
+          provider: string
+          status: string
+          thread_id: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cached_tokens?: number
+          completion_tokens?: number
+          cost_usd?: number
+          created_at?: string
+          feature?: string | null
+          id?: never
+          latency_ms?: number | null
+          model: string
+          prompt_tokens?: number
+          provider: string
+          status?: string
+          thread_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          cached_tokens?: number
+          completion_tokens?: number
+          cost_usd?: number
+          created_at?: string
+          feature?: string | null
+          id?: never
+          latency_ms?: number | null
+          model?: string
+          prompt_tokens?: number
+          provider?: string
+          status?: string
+          thread_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_video_indicator_results: {
         Row: {
           classification: string
@@ -410,43 +467,6 @@ export type Database = {
           key?: string
           updated_at?: string
           value?: string
-        }
-        Relationships: []
-      }
-      archive_policy_backup_20261127: {
-        Row: {
-          backed_up_at: string | null
-          cmd: string | null
-          permissive: string | null
-          policyname: unknown
-          qual: string | null
-          roles: unknown[] | null
-          schemaname: unknown
-          tablename: unknown
-          with_check: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          backed_up_at?: string | null
-          cmd?: string | null
-          permissive?: string | null
-          policyname?: unknown
-          qual?: string | null
-          roles?: unknown[] | null
-          schemaname?: unknown
-          tablename?: unknown
-          with_check?: string | null
-        }
-        Update: {
-          backed_up_at?: string | null
-          cmd?: string | null
-          permissive?: string | null
-          policyname?: unknown
-          qual?: string | null
-          roles?: unknown[] | null
-          schemaname?: unknown
-          tablename?: unknown
-          with_check?: string | null
         }
         Relationships: []
       }
@@ -546,6 +566,92 @@ export type Database = {
           price?: number
         }
         Relationships: []
+      }
+      cache_invalidation_outbox: {
+        Row: {
+          attempts: number
+          cache_key: string
+          claimed_at: string | null
+          created_at: string
+          id: number
+          processed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          cache_key: string
+          claimed_at?: string | null
+          created_at?: string
+          id?: never
+          processed_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          cache_key?: string
+          claimed_at?: string | null
+          created_at?: string
+          id?: never
+          processed_at?: string | null
+        }
+        Relationships: []
+      }
+      chat_message_ai_insights: {
+        Row: {
+          actions: NonNullable<Json>
+          created_at: string
+          intent: string | null
+          language: string | null
+          message_id: string
+          model: string
+          payload: NonNullable<Json>
+          schema_version: number
+          sentiment: string | null
+          sentiment_score: number | null
+          thread_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actions?: NonNullable<Json>
+          created_at?: string
+          intent?: string | null
+          language?: string | null
+          message_id: string
+          model: string
+          payload?: NonNullable<Json>
+          schema_version?: number
+          sentiment?: string | null
+          sentiment_score?: number | null
+          thread_id: string
+        }
+        Update: {
+          actions?: NonNullable<Json>
+          created_at?: string
+          intent?: string | null
+          language?: string | null
+          message_id?: string
+          model?: string
+          payload?: NonNullable<Json>
+          schema_version?: number
+          sentiment?: string | null
+          sentiment_score?: number | null
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_ai_insights_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_message_ai_insights_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_message_attachments: {
         Row: {
@@ -691,8 +797,10 @@ export type Database = {
       }
       chat_messages: {
         Row: {
+          client_msg_id: string | null
           created_at: string
           delivered_at: string | null
+          disappears_at: string | null
           id: string
           media_duration_seconds: number | null
           media_key: string | null
@@ -701,6 +809,7 @@ export type Database = {
           message_type: string
           read_at: string | null
           sender_id: string
+          seq: number | null
           shared_post_id: string | null
           status: string
           thread_id: string
@@ -709,8 +818,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_msg_id?: string | null
           created_at?: string
           delivered_at?: string | null
+          disappears_at?: string | null
           id?: string
           media_duration_seconds?: number | null
           media_key?: string | null
@@ -719,6 +830,7 @@ export type Database = {
           message_type: string
           read_at?: string | null
           sender_id: string
+          seq?: number | null
           shared_post_id?: string | null
           status: string
           thread_id: string
@@ -726,8 +838,10 @@ export type Database = {
           video_asset_id?: string | null
         }
         Update: {
+          client_msg_id?: string | null
           created_at?: string
           delivered_at?: string | null
+          disappears_at?: string | null
           id?: string
           media_duration_seconds?: number | null
           media_key?: string | null
@@ -736,6 +850,7 @@ export type Database = {
           message_type?: string
           read_at?: string | null
           sender_id?: string
+          seq?: number | null
           shared_post_id?: string | null
           status?: string
           thread_id?: string
@@ -810,32 +925,50 @@ export type Database = {
       }
       chat_threads: {
         Row: {
+          admins_only_info: boolean
+          admins_only_messages: boolean
+          avatar_key: string | null
           created_at: string
           created_by: string
+          description: string | null
           direct_key: string | null
+          disappearing_seconds: number | null
           id: string
           last_message_at: string | null
+          last_seq: number
           thread_type: string
           title: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          admins_only_info?: boolean
+          admins_only_messages?: boolean
+          avatar_key?: string | null
           created_at?: string
           created_by: string
+          description?: string | null
           direct_key?: string | null
+          disappearing_seconds?: number | null
           id?: string
           last_message_at?: string | null
+          last_seq?: number
           thread_type: string
           title?: string | null
           updated_at?: string
         }
         Update: {
+          admins_only_info?: boolean
+          admins_only_messages?: boolean
+          avatar_key?: string | null
           created_at?: string
           created_by?: string
+          description?: string | null
           direct_key?: string | null
+          disappearing_seconds?: number | null
           id?: string
           last_message_at?: string | null
+          last_seq?: number
           thread_type?: string
           title?: string | null
           updated_at?: string
@@ -2396,53 +2529,6 @@ export type Database = {
         }
         Relationships: []
       }
-      legacy_function_archive: {
-        Row: {
-          archived_at: string
-          definition: string
-          function_name: string
-          id: number
-          identity_args: string | null
-          reason: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          archived_at?: string
-          definition: string
-          function_name: string
-          id?: never
-          identity_args?: string | null
-          reason?: string | null
-        }
-        Update: {
-          archived_at?: string
-          definition?: string
-          function_name?: string
-          id?: never
-          identity_args?: string | null
-          reason?: string | null
-        }
-        Relationships: []
-      }
-      legacy_users_archive: {
-        Row: {
-          archived_at: string
-          data: NonNullable<Json>
-          id: string
-        }
-        ComputedFields: never
-        Insert: {
-          archived_at?: string
-          data: NonNullable<Json>
-          id: string
-        }
-        Update: {
-          archived_at?: string
-          data?: NonNullable<Json>
-          id?: string
-        }
-        Relationships: []
-      }
       legal_document_versions: {
         Row: {
           body_hash: string
@@ -2452,6 +2538,7 @@ export type Database = {
           effective_from: string
           effective_until: string | null
           id: string
+          language: string
           published_by: string | null
           version_label: string
         }
@@ -2464,6 +2551,7 @@ export type Database = {
           effective_from?: string
           effective_until?: string | null
           id?: string
+          language?: string
           published_by?: string | null
           version_label: string
         }
@@ -2475,6 +2563,7 @@ export type Database = {
           effective_from?: string
           effective_until?: string | null
           id?: string
+          language?: string
           published_by?: string | null
           version_label?: string
         }
@@ -2529,37 +2618,52 @@ export type Database = {
       listing_categories: {
         Row: {
           created_at: string
+          description: string | null
           display_name: string
           display_order: number
           icon: string | null
           id: string
           is_active: boolean
+          legacy_kind: string | null
           listing_type: string
+          parent_id: string | null
           section: string | null
           slug: string
+          status: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          description?: string | null
           display_name: string
           display_order?: number
           icon?: string | null
           id?: string
           is_active?: boolean
+          legacy_kind?: string | null
           listing_type: string
+          parent_id?: string | null
           section?: string | null
           slug: string
+          status?: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
+          description?: string | null
           display_name?: string
           display_order?: number
           icon?: string | null
           id?: string
           is_active?: boolean
+          legacy_kind?: string | null
           listing_type?: string
+          parent_id?: string | null
           section?: string | null
           slug?: string
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -2572,14 +2676,18 @@ export type Database = {
           boosted_until: string | null
           category: string | null
           category_id: string | null
+          condition: string | null
           created_at: string
+          currency_code: string
           delivery_required: boolean
           description: string | null
           documents: string[] | null
+          documents_json: Json | null
           estimated_delivery_days: number | null
           hide_from_friends: boolean
           id: string
           images: string[] | null
+          images_json: Json | null
           is_active: boolean | null
           is_demo: boolean
           listing_type: string
@@ -2587,17 +2695,25 @@ export type Database = {
           location_city: string | null
           location_country: string | null
           location_region: string | null
+          media_purged_at: string | null
           moderation_reason: string | null
           moderation_status: string
-          price: number
+          price: number | null
           price_is_range: boolean
           price_max: number | null
           price_min: number | null
+          price_type: string
+          published_at: string | null
+          purge_after: string | null
           removed_at: string | null
           removed_by: string | null
+          sale_state: string
           search_vector: unknown
           seller_id: string
+          sold_at: string | null
+          status: string
           title: string
+          updated_at: string
           video_duration_seconds: number | null
           video_thumb_url: string | null
           video_url: string | null
@@ -2611,14 +2727,18 @@ export type Database = {
           boosted_until?: string | null
           category?: string | null
           category_id?: string | null
+          condition?: string | null
           created_at?: string
+          currency_code?: string
           delivery_required?: boolean
           description?: string | null
           documents?: string[] | null
+          documents_json?: Json | null
           estimated_delivery_days?: number | null
           hide_from_friends?: boolean
           id?: string
           images?: string[] | null
+          images_json?: Json | null
           is_active?: boolean | null
           is_demo?: boolean
           listing_type?: string
@@ -2626,17 +2746,25 @@ export type Database = {
           location_city?: string | null
           location_country?: string | null
           location_region?: string | null
+          media_purged_at?: string | null
           moderation_reason?: string | null
           moderation_status?: string
-          price: number
+          price?: number | null
           price_is_range?: boolean
           price_max?: number | null
           price_min?: number | null
+          price_type?: string
+          published_at?: string | null
+          purge_after?: string | null
           removed_at?: string | null
           removed_by?: string | null
+          sale_state?: string
           search_vector?: never
           seller_id: string
+          sold_at?: string | null
+          status?: string
           title: string
+          updated_at?: string
           video_duration_seconds?: number | null
           video_thumb_url?: string | null
           video_url?: string | null
@@ -2649,14 +2777,18 @@ export type Database = {
           boosted_until?: string | null
           category?: string | null
           category_id?: string | null
+          condition?: string | null
           created_at?: string
+          currency_code?: string
           delivery_required?: boolean
           description?: string | null
           documents?: string[] | null
+          documents_json?: Json | null
           estimated_delivery_days?: number | null
           hide_from_friends?: boolean
           id?: string
           images?: string[] | null
+          images_json?: Json | null
           is_active?: boolean | null
           is_demo?: boolean
           listing_type?: string
@@ -2664,17 +2796,25 @@ export type Database = {
           location_city?: string | null
           location_country?: string | null
           location_region?: string | null
+          media_purged_at?: string | null
           moderation_reason?: string | null
           moderation_status?: string
-          price?: number
+          price?: number | null
           price_is_range?: boolean
           price_max?: number | null
           price_min?: number | null
+          price_type?: string
+          published_at?: string | null
+          purge_after?: string | null
           removed_at?: string | null
           removed_by?: string | null
+          sale_state?: string
           search_vector?: never
           seller_id?: string
+          sold_at?: string | null
+          status?: string
           title?: string
+          updated_at?: string
           video_duration_seconds?: number | null
           video_thumb_url?: string | null
           video_url?: string | null
@@ -3218,6 +3358,28 @@ export type Database = {
           },
         ]
       }
+      marketplace_order_event_receipts: {
+        Row: {
+          event_id: string
+          event_type: string
+          order_id: string
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          event_type: string
+          order_id: string
+          received_at?: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          order_id?: string
+          received_at?: string
+        }
+        Relationships: []
+      }
       marketplace_order_reviews: {
         Row: {
           buyer_id: string
@@ -3534,6 +3696,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      media_deletion_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: number
+          processed_at: string | null
+          r2_object_key: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: never
+          processed_at?: string | null
+          r2_object_key: string
+          reason?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: never
+          processed_at?: string | null
+          r2_object_key?: string
+          reason?: string
+        }
+        Relationships: []
       }
       membership_momo_payments: {
         Row: {
@@ -5088,6 +5278,25 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          count: number
+          key: string
+          window_start: number
+        }
+        ComputedFields: never
+        Insert: {
+          count: number
+          key: string
+          window_start: number
+        }
+        Update: {
+          count?: number
+          key?: string
+          window_start?: number
+        }
+        Relationships: []
+      }
       reconciliation_discrepancies: {
         Row: {
           batch_id: string
@@ -6265,34 +6474,6 @@ export type Database = {
             referencedColumns: ["country_iso"]
           },
         ]
-      }
-      sync_alerts: {
-        Row: {
-          created_at: string
-          id: string
-          oldest_open_minutes: number
-          pending: number
-          resolved_at: string | null
-          target: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          oldest_open_minutes: number
-          pending: number
-          resolved_at?: string | null
-          target: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          oldest_open_minutes?: number
-          pending?: number
-          resolved_at?: string | null
-          target?: string
-        }
-        Relationships: []
       }
       sync_outbox: {
         Row: {
@@ -7629,6 +7810,7 @@ export type Database = {
           accepted_user_agent: string | null
           document_id: string
           id: string
+          ip_hash: string | null
           user_id: string
           version_id: string
         }
@@ -7640,6 +7822,7 @@ export type Database = {
           accepted_user_agent?: string | null
           document_id: string
           id?: string
+          ip_hash?: string | null
           user_id: string
           version_id: string
         }
@@ -7650,6 +7833,7 @@ export type Database = {
           accepted_user_agent?: string | null
           document_id?: string
           id?: string
+          ip_hash?: string | null
           user_id?: string
           version_id?: string
         }
@@ -7977,6 +8161,57 @@ export type Database = {
           },
         ]
       }
+      user_sessions: {
+        Row: {
+          created_at: string
+          device_id: string | null
+          expires_at: string
+          id: string
+          ip_address_hash: string | null
+          last_seen_at: string | null
+          revoked_at: string | null
+          session_token_hash: string
+          status: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_id?: string | null
+          expires_at: string
+          id?: string
+          ip_address_hash?: string | null
+          last_seen_at?: string | null
+          revoked_at?: string | null
+          session_token_hash: string
+          status?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string | null
+          expires_at?: string
+          id?: string
+          ip_address_hash?: string | null
+          last_seen_at?: string | null
+          revoked_at?: string | null
+          session_token_hash?: string
+          status?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_withdrawals: {
         Row: {
           completed_at: string | null
@@ -8048,8 +8283,11 @@ export type Database = {
       }
       users: {
         Row: {
+          account_status: string
           allow_mentioning: string | null
           allow_tagging: string
+          auth_subject: string | null
+          avatar_key: string | null
           avatar_url: string | null
           banned: boolean
           banned_at: string | null
@@ -8065,8 +8303,10 @@ export type Database = {
           created_at: string
           date_of_birth: string | null
           default_post_privacy: string | null
+          deleted_at: string | null
           device_fingerprint: string | null
           direct_subscribed_count: number
+          display_name: string | null
           email: string
           email_verified: boolean | null
           email_verified_at: string | null
@@ -8078,6 +8318,7 @@ export type Database = {
           is_email_verified: boolean
           is_membership_exempt: boolean
           is_phone_verified: boolean
+          is_premium: boolean
           is_subscribed: boolean
           last_active_at: string | null
           location_city: string | null
@@ -8087,6 +8328,7 @@ export type Database = {
           membership_grant_reason: string | null
           membership_granted_by: string | null
           membership_started_at: string | null
+          membership_tier: string | null
           moderation_state: string
           moderation_state_changed_at: string | null
           moderation_state_changed_by: string | null
@@ -8101,7 +8343,10 @@ export type Database = {
           occupation: string | null
           onboarding_completed: boolean
           phone: string | null
+          phone_verified_at: string | null
           preferred_lang: string | null
+          privacy_accepted_at: string | null
+          privacy_version: string | null
           profile_details_visibility: Json | null
           profile_visibility: string
           referral_code: string
@@ -8114,16 +8359,22 @@ export type Database = {
           signup_ip: string | null
           sound_enabled: boolean
           subscribed_at: string | null
+          terms_accepted_at: string | null
+          terms_version: string | null
           trial_ends_at: string | null
           trial_started_at: string | null
+          updated_at: string
           username: string
           wallet_balance: number | null
           user_rating: number | null
         }
         ComputedFields: "user_rating"
         Insert: {
+          account_status?: string
           allow_mentioning?: string | null
           allow_tagging?: string
+          auth_subject?: string | null
+          avatar_key?: string | null
           avatar_url?: string | null
           banned?: boolean
           banned_at?: string | null
@@ -8139,8 +8390,10 @@ export type Database = {
           created_at?: string
           date_of_birth?: string | null
           default_post_privacy?: string | null
+          deleted_at?: string | null
           device_fingerprint?: string | null
           direct_subscribed_count?: number
+          display_name?: string | null
           email: string
           email_verified?: boolean | null
           email_verified_at?: string | null
@@ -8152,6 +8405,7 @@ export type Database = {
           is_email_verified?: boolean
           is_membership_exempt?: boolean
           is_phone_verified?: boolean
+          is_premium?: boolean
           is_subscribed?: boolean
           last_active_at?: string | null
           location_city?: string | null
@@ -8161,6 +8415,7 @@ export type Database = {
           membership_grant_reason?: string | null
           membership_granted_by?: string | null
           membership_started_at?: string | null
+          membership_tier?: string | null
           moderation_state?: string
           moderation_state_changed_at?: string | null
           moderation_state_changed_by?: string | null
@@ -8175,7 +8430,10 @@ export type Database = {
           occupation?: string | null
           onboarding_completed?: boolean
           phone?: string | null
+          phone_verified_at?: string | null
           preferred_lang?: string | null
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
           profile_details_visibility?: Json | null
           profile_visibility?: string
           referral_code?: string
@@ -8188,14 +8446,20 @@ export type Database = {
           signup_ip?: string | null
           sound_enabled?: boolean
           subscribed_at?: string | null
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           trial_ends_at?: string | null
           trial_started_at?: string | null
+          updated_at?: string
           username: string
           wallet_balance?: number | null
         }
         Update: {
+          account_status?: string
           allow_mentioning?: string | null
           allow_tagging?: string
+          auth_subject?: string | null
+          avatar_key?: string | null
           avatar_url?: string | null
           banned?: boolean
           banned_at?: string | null
@@ -8211,8 +8475,10 @@ export type Database = {
           created_at?: string
           date_of_birth?: string | null
           default_post_privacy?: string | null
+          deleted_at?: string | null
           device_fingerprint?: string | null
           direct_subscribed_count?: number
+          display_name?: string | null
           email?: string
           email_verified?: boolean | null
           email_verified_at?: string | null
@@ -8224,6 +8490,7 @@ export type Database = {
           is_email_verified?: boolean
           is_membership_exempt?: boolean
           is_phone_verified?: boolean
+          is_premium?: boolean
           is_subscribed?: boolean
           last_active_at?: string | null
           location_city?: string | null
@@ -8233,6 +8500,7 @@ export type Database = {
           membership_grant_reason?: string | null
           membership_granted_by?: string | null
           membership_started_at?: string | null
+          membership_tier?: string | null
           moderation_state?: string
           moderation_state_changed_at?: string | null
           moderation_state_changed_by?: string | null
@@ -8247,7 +8515,10 @@ export type Database = {
           occupation?: string | null
           onboarding_completed?: boolean
           phone?: string | null
+          phone_verified_at?: string | null
           preferred_lang?: string | null
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
           profile_details_visibility?: Json | null
           profile_visibility?: string
           referral_code?: string
@@ -8260,8 +8531,11 @@ export type Database = {
           signup_ip?: string | null
           sound_enabled?: boolean
           subscribed_at?: string | null
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           trial_ends_at?: string | null
           trial_started_at?: string | null
+          updated_at?: string
           username?: string
           wallet_balance?: number | null
         }
@@ -8749,16 +9023,6 @@ export type Database = {
           },
         ]
       }
-      d1_sync_health: {
-        Row: {
-          events: number | null
-          max_attempts: number | null
-          oldest: string | null
-          status: string | null
-        }
-        ComputedFields: never
-        Relationships: []
-      }
       my_referral_dashboard: {
         Row: {
           created_at: string | null
@@ -8808,21 +9072,13 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
-      sync_outbox_health: {
-        Row: {
-          consumer_looks_stalled: boolean | null
-          failed: number | null
-          oldest_open_event: string | null
-          oldest_open_minutes: number | null
-          pending: number | null
-          processing: number | null
-          target: string | null
-        }
-        ComputedFields: never
-        Relationships: []
-      }
     }
     Functions: {
+      _api_check: { Args: { p_sql: string }; Returns: string }
+      _api_run: {
+        Args: { p_params: Json; p_sql: string; p_swallow: boolean }
+        Returns: Json
+      }
       _cenpaya_momo_membership_get_internal: {
         Args: { p_payment_id: string }
         Returns: Json
@@ -8845,6 +9101,16 @@ export type Database = {
         }
         Returns: Json
       }
+      _chat_notice: {
+        Args: {
+          p_actor: string
+          p_event: string
+          p_target?: string
+          p_thread: string
+          p_value?: string
+        }
+        Returns: undefined
+      }
       _open_escrows_json: { Args: { p_limit: number }; Returns: Json }
       accept_service_order:
         | { Args: { p_order_id: string }; Returns: Json }
@@ -8853,7 +9119,13 @@ export type Database = {
             Returns: Json
           }
       accept_staff_invitation: { Args: { p_token: string }; Returns: Json }
+      ack_cache_invalidations: { Args: { p_ids: number[] }; Returns: number }
+      ack_media_deletions: { Args: { p_ids: number[] }; Returns: number }
       acting_user_allowed: { Args: { p_user_id: string }; Returns: boolean }
+      add_group_members: {
+        Args: { p_member_ids: string[]; p_thread: string }
+        Returns: number
+      }
       admin_add_country: {
         Args: {
           p_base_fee_pct?: number
@@ -9137,6 +9409,8 @@ export type Database = {
         Args: { p_amount: number; p_destination: string; p_gateway: string }
         Returns: Json
       }
+      api_exec: { Args: { p_params?: Json; p_sql: string }; Returns: Json }
+      api_exec_batch: { Args: { p_stmts: Json }; Returns: Json }
       apply_referral_reward: {
         Args: { p_referral_id: string }
         Returns: undefined
@@ -9334,6 +9608,35 @@ export type Database = {
         }
         Returns: Json
       }
+      chat_sync_messages: {
+        Args: { p_after_seq?: number; p_limit?: number; p_thread: string }
+        Returns: {
+          client_msg_id: string | null
+          created_at: string
+          delivered_at: string | null
+          disappears_at: string | null
+          id: string
+          media_duration_seconds: number | null
+          media_key: string | null
+          media_url: string | null
+          message_text: string | null
+          message_type: string
+          read_at: string | null
+          sender_id: string
+          seq: number | null
+          shared_post_id: string | null
+          status: string
+          thread_id: string
+          updated_at: string
+          video_asset_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "chat_messages"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       check_rate_limit: {
         Args: {
           p_action: string
@@ -9343,9 +9646,19 @@ export type Database = {
         }
         Returns: boolean
       }
-      check_sync_outbox_health: {
-        Args: Record<PropertyKey, never>
-        Returns: number
+      claim_cache_invalidations: {
+        Args: { p_limit?: number }
+        Returns: {
+          cache_key: string
+          id: number
+        }[]
+      }
+      claim_media_deletions: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: number
+          r2_object_key: string
+        }[]
       }
       claim_monthly_subscriber_boost: {
         Args: { p_listing_id: string }
@@ -9370,6 +9683,14 @@ export type Database = {
         Returns: Json
       }
       cp_demo_slug: { Args: { t: string }; Returns: string }
+      create_chat_group: {
+        Args: {
+          p_description?: string
+          p_member_ids: string[]
+          p_title: string
+        }
+        Returns: string
+      }
       create_my_profile: {
         Args: { p_country_iso?: string; p_username: string }
         Returns: Json
@@ -9438,39 +9759,6 @@ export type Database = {
         Returns: undefined
       }
       credit_wallet_topup: { Args: { p_topup_id: string }; Returns: boolean }
-      d1_ack_event: {
-        Args: {
-          p_error?: string
-          p_id: string
-          p_ok: boolean
-          p_permanent?: boolean
-        }
-        Returns: undefined
-      }
-      d1_claim_events: {
-        Args: { p_limit?: number }
-        Returns: {
-          attempt_count: number
-          created_at: string
-          entity_id: string
-          entity_type: string
-          id: string
-          idempotency_key: string
-          last_error: string | null
-          next_attempt_at: string
-          operation: string
-          payload: NonNullable<Json>
-          processed_at: string | null
-          status: string
-          target: string
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "sync_outbox"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
       d1_dump: {
         Args: { chunk?: number; tbl: string; where_clause?: string }
         Returns: string
@@ -9509,6 +9797,10 @@ export type Database = {
       engineering_remove_member: {
         Args: { p_appointment_id: string }
         Returns: Json
+      }
+      enqueue_cache_invalidation: {
+        Args: { p_key: string }
+        Returns: undefined
       }
       enqueue_notification: {
         Args: {
@@ -9579,6 +9871,7 @@ export type Database = {
               provider_name: string
             }[]
           }
+      get_or_create_direct_chat: { Args: { p_other: string }; Returns: string }
       get_primary_provider: { Args: { p_type: string }; Returns: string }
       get_ticket_thread: { Args: { p_ticket_id: string }; Returns: Json }
       get_wallet_topup_status: { Args: { p_topup_id: string }; Returns: Json }
@@ -9600,6 +9893,8 @@ export type Database = {
       }
       is_active_team_member: { Args: { p_user_id?: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_chat_admin: { Args: { p_thread: string }; Returns: boolean }
+      is_chat_member: { Args: { p_thread: string }; Returns: boolean }
       is_member: { Args: { p_user_id?: string }; Returns: boolean }
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_payment_worker: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -9612,6 +9907,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      leave_chat: { Args: { p_thread: string }; Returns: undefined }
       list_boost_tiers: { Args: Record<PropertyKey, never>; Returns: Json }
       list_my_tickets: { Args: Record<PropertyKey, never>; Returns: Json }
       listing_boost_expiry: { Args: { p_listing_id: string }; Returns: string }
@@ -9652,6 +9948,10 @@ export type Database = {
         }
         Returns: Json
       }
+      purge_expired_chat_messages: {
+        Args: { p_batch?: number }
+        Returns: number
+      }
       recompute_all_reputations: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -9691,6 +9991,10 @@ export type Database = {
         Args: { p_service_order_id: string }
         Returns: undefined
       }
+      remove_group_member: {
+        Args: { p_thread: string; p_user: string }
+        Returns: undefined
+      }
       renew_membership: { Args: { p_user_id: string }; Returns: Json }
       request_service_deadline_change: {
         Args: { p_new_deadline: string; p_order_id: string }
@@ -9709,10 +10013,48 @@ export type Database = {
         Returns: undefined
       }
       resolve_referral: { Args: { p_referral_id: string }; Returns: undefined }
+      rls_blocked: { Args: { p: string }; Returns: boolean }
+      rls_community_member: { Args: { c: string }; Returns: boolean }
+      rls_follows: { Args: { p: string }; Returns: boolean }
+      rls_is_friend: { Args: { p: string }; Returns: boolean }
       role_rank: { Args: { p_role: string }; Returns: number }
       seller_mark_delivered: {
         Args: { p_order_id: string; p_photo_hash: string; p_photo_url: string }
         Returns: string
+      }
+      send_chat_message: {
+        Args: {
+          p_client_msg_id: string
+          p_text: string
+          p_thread: string
+          p_type?: string
+        }
+        Returns: {
+          client_msg_id: string | null
+          created_at: string
+          delivered_at: string | null
+          disappears_at: string | null
+          id: string
+          media_duration_seconds: number | null
+          media_key: string | null
+          media_url: string | null
+          message_text: string | null
+          message_type: string
+          read_at: string | null
+          sender_id: string
+          seq: number | null
+          shared_post_id: string | null
+          status: string
+          thread_id: string
+          updated_at: string
+          video_asset_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "chat_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       send_ticket_message: {
         Args: { p_body: string; p_ticket_id: string }
@@ -9730,6 +10072,22 @@ export type Database = {
           p_reference: string
         }
         Returns: string
+      }
+      set_chat_disappearing: {
+        Args: { p_seconds: number; p_thread: string }
+        Returns: undefined
+      }
+      set_group_admin: {
+        Args: { p_admin: boolean; p_thread: string; p_user: string }
+        Returns: undefined
+      }
+      set_group_permissions: {
+        Args: {
+          p_admins_only_info: boolean
+          p_admins_only_messages: boolean
+          p_thread: string
+        }
+        Returns: undefined
       }
       set_ticket_status: {
         Args: { p_status: string; p_ticket_id: string }
@@ -9843,6 +10201,15 @@ export type Database = {
       transition_escrow: {
         Args: { p_order_id: string; p_target_status: string }
         Returns: boolean
+      }
+      update_group_info: {
+        Args: {
+          p_avatar_key?: string
+          p_description?: string
+          p_thread: string
+          p_title?: string
+        }
+        Returns: undefined
       }
       update_my_payment_preferences: {
         Args: {

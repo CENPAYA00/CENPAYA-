@@ -33,9 +33,8 @@ export default defineConfig({
         ...(hasCpuInfo ? {} : { mode: 'development' as const }),
         importScripts: ['/push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
-        // Never cache authenticated API responses. D1 owns non-financial
-        // application data; Supabase is reserved for financial operations.
-        // Both require live authorization and must be reached over the network.
+        // Supabase is the only application database. Never cache authenticated
+        // API responses; all private data must be fetched with live authorization.
         runtimeCaching: [
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|webp|avif)$/i,
