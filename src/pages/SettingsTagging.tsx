@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 
 type Tagging = 'everyone' | 'followers' | 'nobody';
@@ -14,7 +14,7 @@ export default function SettingsTagging() {
   const [mentioning, setMentioning] = useState<Tagging>('everyone');
 
   useEffect(() => {
-    d1Request<{ data?: { allow_tagging?: Tagging; allow_mentioning?: Tagging } }>('/api/me/tagging-settings')
+    supabaseApiRequest<{ data?: { allow_tagging?: Tagging; allow_mentioning?: Tagging } }>('/api/me/tagging-settings')
       .then(result => { if (result.data?.allow_tagging) setTagging(result.data.allow_tagging); if (result.data?.allow_mentioning) setMentioning(result.data.allow_mentioning); })
       .catch((error: any) => alert(error.message || 'Could not load tagging settings'))
       .finally(() => setLoading(false));
@@ -23,7 +23,7 @@ export default function SettingsTagging() {
   const save = async () => {
     setSaving(true);
     try {
-      await d1Request('/api/me/tagging-settings', { method: 'PATCH', body: JSON.stringify({ allow_tagging: tagging, allow_mentioning: mentioning }) });
+      await supabaseApiRequest('/api/me/tagging-settings', { method: 'PATCH', body: JSON.stringify({ allow_tagging: tagging, allow_mentioning: mentioning }) });
       alert('Saved');
       navigate(-1);
     } catch (error: any) { alert(error.message || 'Could not save tagging settings'); }
