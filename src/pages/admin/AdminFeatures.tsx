@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bot, Phone, RefreshCw, Video } from 'lucide-react';
-import { d1Request } from '../../lib/d1Api';
+import { supabaseApiRequest } from '../../lib/supabaseApi';
 import { supabaseWorkerRequest } from '../../lib/supabaseWorkerApi';
 
 type FeatureFlag = {
@@ -47,7 +47,7 @@ export default function AdminFeatures() {
     setLoading(true);
     setError('');
     try {
-      const featureResult = await d1Request<{ data: FeatureFlag[] }>('/api/admin/features');
+      const featureResult = await supabaseApiRequest<{ data: FeatureFlag[] }>('/api/admin/features');
       setFlags(featureResult.data || []);
     } catch (err: any) {
       setError(err.message || 'Could not load platform feature controls.');
@@ -87,7 +87,7 @@ export default function AdminFeatures() {
     setSaving(flag.id);
     setError('');
     try {
-      await d1Request('/api/admin/features/' + encodeURIComponent(flag.feature_key), {
+      await supabaseApiRequest('/api/admin/features/' + encodeURIComponent(flag.feature_key), {
         method: 'PATCH',
         body: JSON.stringify({ is_enabled_globally: next }),
       });
