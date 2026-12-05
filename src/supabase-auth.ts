@@ -1,3 +1,4 @@
+import type { SupabaseDatabase } from "./supabase-db.js";
 import type { Env, User } from "./types.js";
 import { digest, uuid } from "./security.js";
 import { auth, rateLimit, readUser, safeUser } from "./auth.js";
@@ -5,8 +6,8 @@ import { createSession } from "./sessions.js";
 
 /**
  * Supabase Auth proves the browser identity. This Worker validates that access token,
- * resolves the same UUID in D1, and issues the short-lived D1 token used by existing
- * application APIs and the private Supabase Worker service binding.
+ * resolves the same UUID in the Supabase profile table, and issues a short-lived API session
+ * whose session record is stored in Supabase.
  */
 
 type Identity = { exp: number; id: string; email: string | null; confirmed: boolean; meta: Record<string, unknown> };
@@ -44,7 +45,7 @@ async function lookup(token: string, env: Env): Promise<Identity | null> {
   return entry;
 }
 
-async function uniqueUsername(db: D1Database, wanted: string): Promise<string> {
+async function uniqueUsername(db: SupabaseDatabase, wanted: string): Promise<string> {
   const base = wanted.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/^_+|_+$/g, "").slice(0, 22) || "user";
   for (let i = 0; i < 6; i++) {
     const candidate = i === 0 ? base : base + Math.floor(Math.random() * 9000 + 1000);
