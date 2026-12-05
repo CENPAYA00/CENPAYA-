@@ -5,7 +5,7 @@ Snapshot taken 2026-12-05 from the live project. Supabase Postgres is the only d
 ## Size and security
 | Item | Value |
 |---|---|
-| Tables in `public` | 179 (all have Row Level Security enabled) |
+| Tables in `public` | 176 (all have Row Level Security enabled) |
 | RLS policies | 195 |
 | Functions in `public` | 324 (SECURITY DEFINER ones are guarded by `is_owner`, `is_super_admin`, `assert_payment_worker`, `acting_user_allowed` or are read-only) |
 | `api` schema | 11 views that give the API Worker D1-shaped names (security_invoker) plus `api_exec`, `api_exec_batch` |
@@ -43,6 +43,6 @@ Snapshot taken 2026-12-05 from the live project. Supabase Postgres is the only d
 
 ## Still open
 1. Turn on leaked-password protection in Supabase Auth (dashboard setting, may need a paid plan).
-2. Archive tables (`legacy_function_archive`, `legacy_users_archive`, `archive_policy_backup_20261127`) can be exported and dropped when you no longer need them.
+2. (Done) The three archive tables were backed up (zip kept privately, it contains old user emails) and dropped.
 3. Only the first batch of API Worker SQL was validated against this schema; watch Worker logs after deploy.
 4. About 195 SECURITY DEFINER functions are callable by signed-in users by design; an audit found each is guarded or read-only.
