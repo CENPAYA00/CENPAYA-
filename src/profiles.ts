@@ -120,7 +120,7 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
       }));
       return json({success:true,data});
     }catch{
-      return fail("Country configuration is unavailable. Apply D1 migration 0067 first.",503);
+      return fail("Country configuration is unavailable. Check the Supabase country configuration schema.",503);
     }
   }
 
