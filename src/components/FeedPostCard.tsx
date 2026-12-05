@@ -4,7 +4,7 @@ import {
   Heart, MessageCircle, Share2, X, MoreHorizontal,
   Bookmark, EyeOff, Flag, Download, Link as LinkIcon, Crown, AtSign, Globe, Folder, FolderPlus
 } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import ImageGrid from './ImageGrid';
 import DocumentCard from './DocumentCard';
 import ReportSheet from './ReportSheet';
@@ -64,7 +64,7 @@ export default function FeedPostCard({
     if (!element || !currentUserId || !post?.id || typeof IntersectionObserver === 'undefined') return;
     let impressionSent = false, visibleSince = 0, lastReportedAt = 0;
     let dwellTimer: number | undefined;
-    const send = (event_type: string, dwell_ms = 0) => d1Request('/api/feed/events', { method: 'POST', body: JSON.stringify({ post_id: post.id, event_type, dwell_ms, source: 'feed' }) }).catch(() => undefined);
+    const send = (event_type: string, dwell_ms = 0) => supabaseApiRequest('/api/feed/events', { method: 'POST', body: JSON.stringify({ post_id: post.id, event_type, dwell_ms, source: 'feed' }) }).catch(() => undefined);
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
@@ -112,7 +112,7 @@ export default function FeedPostCard({
     setIsInterested(true);
     showToast('Marked as interested');
     try {
-      await d1Request(`/api/posts/${encodeURIComponent(post.id)}/not-interested`, { method: 'POST', body: JSON.stringify({ preference: 'interested' }) });
+      await supabaseApiRequest(`/api/posts/${encodeURIComponent(post.id)}/not-interested`, { method: 'POST', body: JSON.stringify({ preference: 'interested' }) });
     } catch {}
   };
 
@@ -122,7 +122,7 @@ export default function FeedPostCard({
     showToast("You won't see this again");
     onHide?.(post.id);
     try {
-      await d1Request(`/api/posts/${encodeURIComponent(post.id)}/not-interested`, { method: 'POST', body: JSON.stringify({ preference: 'not_interested' }) });
+      await supabaseApiRequest(`/api/posts/${encodeURIComponent(post.id)}/not-interested`, { method: 'POST', body: JSON.stringify({ preference: 'not_interested' }) });
     } catch {}
   };
 
@@ -161,12 +161,12 @@ export default function FeedPostCard({
   const openSaveFolders = async () => {
     if (isSaved) { onSave?.(post.id); return; }
     setShowSaveFolders(true); setSaveFoldersLoading(true);
-    try { const result=await d1Request<{data:Array<{id:string;name:string}>}>('/api/saved/folders'); setSaveFolders(result.data||[]); }
+    try { const result=await supabaseApiRequest<{data:Array<{id:string;name:string}>}>('/api/saved/folders'); setSaveFolders(result.data||[]); }
     catch (error:any) { showToast(error.message||'Could not load folders'); }
     finally { setSaveFoldersLoading(false); }
   };
   const saveIntoFolder = async (folderId:string) => {
-    try { await d1Request('/api/posts/'+encodeURIComponent(post.id)+'/save',{method:'POST',body:JSON.stringify({folder_id:folderId})}); onSaveToFolder?.(post.id,folderId); setShowSaveFolders(false); showToast('Saved to folder'); }
+    try { await supabaseApiRequest('/api/posts/'+encodeURIComponent(post.id)+'/save',{method:'POST',body:JSON.stringify({folder_id:folderId})}); onSaveToFolder?.(post.id,folderId); setShowSaveFolders(false); showToast('Saved to folder'); }
     catch (error:any) { showToast(error.message||'Could not save to folder'); }
   };
 
