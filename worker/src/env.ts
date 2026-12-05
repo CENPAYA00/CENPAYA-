@@ -7,8 +7,5 @@ export interface Env {
   SUPABASE_JWT_SECRET?: string;
   SUPABASE_JWT_PRIVATE_JWK?: string;
   SUPABASE_JWT_KID?: string;
-  D1_INTERNAL_CALL_SECRET?: string;
-  D1_TO_SUPABASE_HMAC_SECRET?: string;
   PAYMENT_ENVIRONMENT?: string;
-  D1_IDENTITY?: Fetcher;
 }
