@@ -4,7 +4,7 @@ import { Search, MessageCircle, Bell } from 'lucide-react';
 import DemoBadge from '../components/DemoBadge';
 import { useQuery } from '@tanstack/react-query';
 import { enablePush } from '../lib/push';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type ChatRow = {
   id: string;
@@ -27,7 +27,7 @@ export default function Chat() {
 
   const { data: user } = useQuery({
     queryKey: ['d1-me-chat'],
-    queryFn: async () => (await d1Request<{ user: { id: string } }>('/api/me')).user,
+    queryFn: async () => (await supabaseApiRequest<{ user: { id: string } }>('/api/me')).user,
   });
   const userId = user?.id || null;
 
@@ -35,7 +35,7 @@ export default function Chat() {
     queryKey: ['d1-chat-list', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const result = await d1Request<{ data: ChatRow[] }>('/api/chat/threads');
+      const result = await supabaseApiRequest<{ data: ChatRow[] }>('/api/chat/threads');
       return result.data || [];
     },
     staleTime: 30_000,
@@ -45,7 +45,7 @@ export default function Chat() {
     queryKey: ['d1-chat-contacts', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const result = await d1Request<{ data: any[] }>('/api/profiles/suggestions');
+      const result = await supabaseApiRequest<{ data: any[] }>('/api/profiles/suggestions');
       return result.data || [];
     },
   });
@@ -53,7 +53,7 @@ export default function Chat() {
   const startConversation = async (otherUserId: string) => {
     setStarting(otherUserId);
     try {
-      const result = await d1Request<{ id: string }>('/api/chat/direct', {
+      const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', {
         method: 'POST', body: JSON.stringify({ user_id: otherUserId }),
       });
       if (!result.id) throw new Error('Conversation was not created');
