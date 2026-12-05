@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
@@ -65,7 +65,7 @@ export default function BoostModal({
     try {
       const me = await getCachedUser();
       if (me) {
-        await d1Request('/api/notifications', { method: 'POST', body: JSON.stringify({
+        await supabaseApiRequest('/api/notifications', { method: 'POST', body: JSON.stringify({
           kind: 'system', title: 'Boost activated',
           body: `${selectedTier.label} — ${targetType} boosted until ${new Date(data.expires_at || data.until).toLocaleDateString()}`,
           link_url: `/${targetType}/${targetId}`,
