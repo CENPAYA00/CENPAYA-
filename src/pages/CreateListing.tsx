@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { d1Request, getD1ApiUrl, getD1Token } from '../lib/d1Api';
+import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Image as ImageIcon, X, MapPin, FileText, Check, Zap
@@ -70,8 +70,8 @@ export default function CreateListing() {
       setUser(u);
       try {
         const [catsRes, countryRes] = await Promise.all([
-          d1Request<{ data: any[] }>('/api/market/categories'),
-          d1Request<{ data: any[] }>('/api/countries'),
+          supabaseApiRequest<{ data: any[] }>('/api/market/categories'),
+          supabaseApiRequest<{ data: any[] }>('/api/countries'),
         ]);
         const categoryRows = (catsRes.data || []).map((c: any) => ({
           ...c, display_name: c.name || c.display_name, listing_type: c.category_type || c.listing_type || 'product',
@@ -160,8 +160,8 @@ export default function CreateListing() {
         const form = new FormData();
         form.append('file', file, file.name);
         form.append('folder', folder);
-        const token = getD1Token();
-        const response = await fetch(getD1ApiUrl('/api/market/media'), {
+        const token = getSupabaseAccessToken();
+        const response = await fetch(getCenPayaApiUrl('/api/market/media'), {
           method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
         });
         const result = await response.json().catch(() => ({}));
@@ -174,7 +174,7 @@ export default function CreateListing() {
       for (const doc of docs) docUrls.push(await uploadFile(doc, 'listings/documents'));
 
       const priceType = usePriceRange ? 'negotiable' : 'fixed';
-      const result = await d1Request<{ id: string; ai_indicator?: { text?: { status: string; classification: string }; media?: { status: string; classification: string } } }>('/api/market/listings', {
+      const result = await supabaseApiRequest<{ id: string; ai_indicator?: { text?: { status: string; classification: string }; media?: { status: string; classification: string } } }>('/api/market/listings', {
         method: 'POST',
         body: JSON.stringify({
           title: title.trim(),
@@ -204,23 +204,23 @@ export default function CreateListing() {
           const videoIds: string[] = [];
           for (const videoFile of listingVideoFiles.slice(0, 5)) {
             if (!videoFile.type.startsWith('video/') || videoFile.size > 500 * 1024 * 1024) throw new Error('Each listing video must be a supported format up to 500 MB.');
-            const intent = await d1Request<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string> } }>('/api/video-assets/upload-intent', {
+            const intent = await supabaseApiRequest<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string> } }>('/api/video-assets/upload-intent', {
               method: 'POST', body: JSON.stringify({ purpose: 'listing', related_id: result.id, mime_type: videoFile.type, size_bytes: videoFile.size, filename: videoFile.name }),
             });
             const uploaded = await fetch(intent.data.upload_url, { method: intent.data.method, headers: intent.data.headers, body: videoFile });
             if (!uploaded.ok) throw new Error('A listing video could not be uploaded.');
-            await d1Request(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/complete`, { method: 'POST', body: JSON.stringify({}) });
+            await supabaseApiRequest(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/complete`, { method: 'POST', body: JSON.stringify({}) });
             let ready = false;
             for (let attempt = 0; attempt < 120; attempt++) {
               await new Promise(resolve => window.setTimeout(resolve, 3000));
-              const status = await d1Request<{ data: { status: string } }>(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/status`);
+              const status = await supabaseApiRequest<{ data: { status: string } }>(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/status`);
               if (status.data.status === 'ready') { ready = true; break; }
               if (status.data.status === 'failed') throw new Error('A listing video failed processing.');
             }
             if (!ready) throw new Error('Listing video processing is taking longer than expected.');
             videoIds.push(intent.data.video_id);
           }
-          await d1Request(`/api/market/listings/${encodeURIComponent(result.id)}/videos`, { method: 'POST', body: JSON.stringify({ video_ids: videoIds }) });
+          await supabaseApiRequest(`/api/market/listings/${encodeURIComponent(result.id)}/videos`, { method: 'POST', body: JSON.stringify({ video_ids: videoIds }) });
         } catch (videoError: any) {
           alert(`Your listing was published, but its video could not be attached: ${videoError?.message || 'Please add it again from the listing page.'}`);
         }
