@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, UserX, Trash2 } from 'lucide-react';
-import { d1Logout, d1Request } from '../lib/d1Api';
+import { supabaseLogout, supabaseApiRequest } from '../lib/supabaseApi';
 import { useI18n } from '../contexts/i18n';
 
 export default function SettingsAccount() {
@@ -11,7 +11,7 @@ export default function SettingsAccount() {
   const deactivate = async () => {
     if (!window.confirm('Deactivate your account? Your profile will be hidden until you log in again.')) return;
     setBusy(true);
-    try { await d1Request('/api/me/deactivate', { method: 'POST' }); await d1Logout(); navigate('/'); }
+    try { await supabaseApiRequest('/api/me/deactivate', { method: 'POST' }); await supabaseLogout(); navigate('/'); }
     catch (error: any) { alert(error.message || 'Could not deactivate account'); }
     finally { setBusy(false); }
   };
@@ -19,7 +19,7 @@ export default function SettingsAccount() {
     const sure = window.prompt('This will permanently delete your account. Type DELETE to confirm.');
     if (sure !== 'DELETE') return;
     setBusy(true);
-    try { await d1Request('/api/me', { method: 'DELETE', body: JSON.stringify({ confirmation: 'DELETE' }) }); await d1Logout(); navigate('/'); }
+    try { await supabaseApiRequest('/api/me', { method: 'DELETE', body: JSON.stringify({ confirmation: 'DELETE' }) }); await supabaseLogout(); navigate('/'); }
     catch (error: any) { alert(error.message || 'Could not delete account'); }
     finally { setBusy(false); }
   };
