@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Me, d1Request } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Smartphone, AlertCircle, Check, RefreshCw, Clock } from 'lucide-react';
 import { PaymentMethodLogo, METHOD_LABELS } from '../components/PaymentMethodLogo';
@@ -26,11 +26,11 @@ export default function WalletTopup() {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const { user } = await d1Me();
+      const { user } = await supabaseGetCurrentUser();
       if (!user) return;
       const [profileRes, countriesRes] = await Promise.all([
-        d1Request<{ data: { country_iso?: string; phone?: string; momo_number?: string } }>('/api/me/personal-details'),
-        d1Request<{ data: Array<{ country_code: string; name: string; phone_prefix: string }> }>('/api/countries'),
+        supabaseApiRequest<{ data: { country_iso?: string; phone?: string; momo_number?: string } }>('/api/me/personal-details'),
+        supabaseApiRequest<{ data: Array<{ country_code: string; name: string; phone_prefix: string }> }>('/api/countries'),
       ]);
       if (!active) return;
       setCountries((countriesRes.data || []).map(country => ({ code: country.country_code, name: country.name, phone_prefix: country.phone_prefix })));
@@ -75,7 +75,7 @@ export default function WalletTopup() {
 
     setBusy(true);
     try {
-      const { user } = await d1Me();
+      const { user } = await supabaseGetCurrentUser();
       if (!user) throw new Error('Please log in to top up your wallet.');
       const key = idempotencyKey.current || (idempotencyKey.current = crypto.randomUUID());
       const response = await supabaseWorkerRequest<{ data: { id: string; status?: string; checkout_url?: string | null } }>('/api/v1/wallet/topups', {
