@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { d1Request, getD1ApiUrl, getD1Token } from '../lib/d1Api';
+import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { ArrowLeft, Upload, FileText, X, Image as ImageIcon, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { compressImage } from '../utils/compressImage';
@@ -65,8 +65,8 @@ export default function CreateService() {
         const form = new FormData();
         form.append('file', file, file.name);
         form.append('folder', folder);
-        const token = getD1Token();
-        const response = await fetch(getD1ApiUrl('/api/market/media'), {
+        const token = getSupabaseAccessToken();
+        const response = await fetch(getCenPayaApiUrl('/api/market/media'), {
           method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
         });
         const result = await response.json().catch(() => ({}));
@@ -79,7 +79,7 @@ export default function CreateService() {
       for (const doc of docs) docUrls.push(await uploadFile(doc, 'services/documents'));
 
       const finalPrice = usePriceRange ? Number(priceMin) : Number(price);
-      const result = await d1Request<{ id: string; ai_indicator?: { text?: { status: string; classification: string }; media?: { status: string; classification: string } } }>('/api/market/listings', {
+      const result = await supabaseApiRequest<{ id: string; ai_indicator?: { text?: { status: string; classification: string }; media?: { status: string; classification: string } } }>('/api/market/listings', {
         method: 'POST',
         body: JSON.stringify({
           title: title.trim(),
