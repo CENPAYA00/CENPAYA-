@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, ChevronRight, Check, AlertCircle } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type Reason = {
   code: string;
@@ -27,7 +27,7 @@ export default function ReportSheet({ targetType, targetId, onClose, onSubmitted
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    d1Request<{ data: Reason[] }>(`/api/report-reasons?target_type=${encodeURIComponent(targetType)}`)
+    supabaseApiRequest<{ data: Reason[] }>(`/api/report-reasons?target_type=${encodeURIComponent(targetType)}`)
       .then(result => setReasons(result.data || []))
       .catch(() => setReasons([]));
   }, [targetType]);
@@ -37,7 +37,7 @@ export default function ReportSheet({ targetType, targetId, onClose, onSubmitted
     setBusy(true);
     setErr('');
     try {
-      await d1Request('/api/reports', { method: 'POST', body: JSON.stringify({
+      await supabaseApiRequest('/api/reports', { method: 'POST', body: JSON.stringify({
         target_type: targetType, target_id: targetId, reason_code: selected.code, notes: notes.trim() || null,
       }) });
     } catch (error: any) {
