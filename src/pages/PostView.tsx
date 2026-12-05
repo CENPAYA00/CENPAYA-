@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Send } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { getBackground, backgroundStyle } from '../lib/postBackgrounds';
@@ -22,7 +22,7 @@ export default function PostView() {
   const [me, setMe] = useState<any>(null);
 
   const loadComments = async (postId: string) => {
-    const result = await d1Request<{ data: any[] }>(`/api/posts/${encodeURIComponent(postId)}/comments`);
+    const result = await supabaseApiRequest<{ data: any[] }>(`/api/posts/${encodeURIComponent(postId)}/comments`);
     const rows = result.data || [];
     setComments(rows);
     const map: Record<string, string> = {};
@@ -37,13 +37,13 @@ export default function PostView() {
         const u = await getCachedUser();
         setMe(u);
         const [postResult, stateResult] = await Promise.all([
-          d1Request<{ data: any }>(`/api/posts/${encodeURIComponent(id)}`),
-          d1Request<{ data?: { liked?: boolean; saved?: boolean } }>(`/api/posts/${encodeURIComponent(id)}/my-state`).catch(() => ({ data: undefined })),
+          supabaseApiRequest<{ data: any }>(`/api/posts/${encodeURIComponent(id)}`),
+          supabaseApiRequest<{ data?: { liked?: boolean; saved?: boolean } }>(`/api/posts/${encodeURIComponent(id)}/my-state`).catch(() => ({ data: undefined })),
         ]);
         const row = postResult.data;
         setPost(row);
         if (row?.author_id || row?.user_id) {
-          const profile = await d1Request<{ data: any }>(`/api/profiles/${encodeURIComponent(row.author_id || row.user_id)}`);
+          const profile = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(row.author_id || row.user_id)}`);
           setAuthor(profile.data);
         }
         await loadComments(id);
@@ -60,7 +60,7 @@ export default function PostView() {
     const next = !liked;
     setLiked(next);
     setPost({ ...post, likes_count: Math.max(0, (post.likes_count || 0) + (next ? 1 : -1)) });
-    try { await d1Request(`/api/posts/${encodeURIComponent(post.id)}/like`, { method: next ? 'POST' : 'DELETE' }); }
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(post.id)}/like`, { method: next ? 'POST' : 'DELETE' }); }
     catch (error: any) { setLiked(!next); setPost((p: any) => ({ ...p, likes_count: Math.max(0, (p.likes_count || 0) + (next ? -1 : 1)) })); alert(error.message || 'Could not update like'); }
   };
 
@@ -68,7 +68,7 @@ export default function PostView() {
     if (!post) return;
     const next = !saved;
     setSaved(next);
-    try { await d1Request(`/api/posts/${encodeURIComponent(post.id)}/save`, { method: next ? 'POST' : 'DELETE' }); }
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(post.id)}/save`, { method: next ? 'POST' : 'DELETE' }); }
     catch (error: any) { setSaved(!next); alert(error.message || 'Could not update saved post'); }
   };
 
@@ -78,7 +78,7 @@ export default function PostView() {
     try {
       const u = me || await getCachedUser();
       if (!u) throw new Error('Please log in to comment.');
-      await d1Request(`/api/posts/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ body: commentInput.trim() }) });
+      await supabaseApiRequest(`/api/posts/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ body: commentInput.trim() }) });
       setCommentInput('');
       await loadComments(id);
       if (post) setPost({ ...post, comments_count: (post.comments_count || 0) + 1 });
@@ -95,7 +95,7 @@ export default function PostView() {
       await navigator.clipboard.writeText(url);
       alert('Link copied');
     }
-    try { await d1Request(`/api/posts/${encodeURIComponent(post.id)}/share`, { method: 'POST', body: JSON.stringify({ channel: 'external' }) }); } catch {}
+    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(post.id)}/share`, { method: 'POST', body: JSON.stringify({ channel: 'external' }) }); } catch {}
   };
 
   if (loading) return <div className="p-4 text-center text-xs">{t('loading')}</div>;
