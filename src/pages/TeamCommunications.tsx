@@ -1,5 +1,5 @@
 import { useEffect,useState } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { MessageCircle,Send,Plus,Users,RefreshCw } from 'lucide-react';
 
 export default function TeamCommunications(){
@@ -19,8 +19,8 @@ export default function TeamCommunications(){
 
  const loadConversations=async(preferredId?:string)=>{
   const [c,m]=await Promise.all([
-   d1Request<{data:any}>('/api/team/chat/conversations'),
-   d1Request<{data:any}>('/api/team/chat/members'),
+   supabaseApiRequest<{data:any}>('/api/team/chat/conversations'),
+   supabaseApiRequest<{data:any}>('/api/team/chat/members'),
   ]);
   if(!c.data?.ok)throw new Error('Could not load team conversations.');
   setConversations(c.data.conversations||[]);
@@ -33,7 +33,7 @@ export default function TeamCommunications(){
   return next;
  };
  const loadMessages=async(id:string)=>{
-  const r=await d1Request<{data:any}>(`/api/team/chat/conversations/${id}/messages`);
+  const r=await supabaseApiRequest<{data:any}>(`/api/team/chat/conversations/${id}/messages`);
   if(!r.data?.ok)throw new Error('Could not load this team conversation.');
   setMessages(r.data.messages||[]);
  };
@@ -55,7 +55,7 @@ export default function TeamCommunications(){
   if(type==='group'&&selectedMembers.length<1){setError('Choose at least one teammate for a group conversation.');return;}
   setBusy(true);
   try{
-   const r=await d1Request<{data:any}>('/api/team/chat/conversations',{method:'POST',body:JSON.stringify({type,title:title.trim(),member_ids:selectedMembers})});
+   const r=await supabaseApiRequest<{data:any}>('/api/team/chat/conversations',{method:'POST',body:JSON.stringify({type,title:title.trim(),member_ids:selectedMembers})});
    if(!r.data?.ok)throw new Error('Could not create team conversation.');
    const next=await loadConversations(r.data.conversation_id);
    if(next)await loadMessages(next.id);
@@ -67,7 +67,7 @@ export default function TeamCommunications(){
   if(!selected?.id||!body.trim())return;
   setBusy(true);setError('');
   try{
-   const r=await d1Request<{data:any}>(`/api/team/chat/conversations/${selected.id}/messages`,{method:'POST',body:JSON.stringify({body:body.trim(),attachment_url:attachmentUrl.trim()||null})});
+   const r=await supabaseApiRequest<{data:any}>(`/api/team/chat/conversations/${selected.id}/messages`,{method:'POST',body:JSON.stringify({body:body.trim(),attachment_url:attachmentUrl.trim()||null})});
    if(!r.data?.ok)throw new Error('Message could not be sent.');
    setBody('');setAttachmentUrl('');await loadMessages(selected.id);await loadConversations(selected.id);
   }catch(e:any){setError(e?.message||'Could not send message.');}
