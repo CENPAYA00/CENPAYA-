@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import type { PostPrivacy } from '../components/PrivacySelector';
 
@@ -11,7 +11,7 @@ export function usePostPrivacy() {
   );
 
   useEffect(() => {
-    d1Request<{ data?: { default_post_visibility?: PostPrivacy } }>('/api/me/privacy')
+    supabaseApiRequest<{ data?: { default_post_visibility?: PostPrivacy } }>('/api/me/privacy')
       .then(result => {
         const value = result.data?.default_post_visibility;
         if (value) { setPrivacyState(value); localStorage.setItem(KEY, value); }
@@ -22,7 +22,7 @@ export function usePostPrivacy() {
   const setPrivacy = useCallback(async (p: PostPrivacy) => {
     setPrivacyState(p);
     localStorage.setItem(KEY, p);
-    try { await d1Request('/api/me/privacy', { method: 'PATCH', body: JSON.stringify({ default_post_visibility: p }) }); }
+    try { await supabaseApiRequest('/api/me/privacy', { method: 'PATCH', body: JSON.stringify({ default_post_visibility: p }) }); }
     catch { /* The local preference remains available while the D1 route is being added. */ }
   }, []);
 
