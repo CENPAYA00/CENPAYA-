@@ -10,6 +10,9 @@ create table if not exists public.marketplace_checkout_idempotency (
   primary key (user_id, idempotency_key)
 );
 
+create index if not exists marketplace_checkout_idempotency_order_id_idx
+  on public.marketplace_checkout_idempotency(order_id) where order_id is not null;
+
 alter table public.marketplace_checkout_idempotency enable row level security;
 grant select, insert, update on public.marketplace_checkout_idempotency to authenticated;
 
