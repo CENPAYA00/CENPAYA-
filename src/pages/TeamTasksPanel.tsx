@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ClipboardList, Plus, Clock, CheckCircle2 } from 'lucide-react';
 
 export default function TeamTasksPanel() {
@@ -19,8 +19,8 @@ export default function TeamTasksPanel() {
     setError('');
     try {
       const [profileResult, taskResult] = await Promise.all([
-        d1Request<{data:any}>('/api/team/workspace/profile'),
-        d1Request<{data:any}>('/api/team/tasks'),
+        supabaseApiRequest<{data:any}>('/api/team/workspace/profile'),
+        supabaseApiRequest<{data:any}>('/api/team/tasks'),
       ]);
       if (!profileResult.data?.ok) throw new Error('An active team appointment is required.');
       if (!taskResult.data?.ok) throw new Error('You do not have permission to supervise team tasks.');
@@ -42,7 +42,7 @@ export default function TeamTasksPanel() {
     if (!title.trim() || !assignee) { setError('Choose a Staff Member and enter a task title.'); return; }
     setSaving(true);
     try {
-      await d1Request('/api/team/tasks',{
+      await supabaseApiRequest('/api/team/tasks',{
         method:'POST',
         body:JSON.stringify({
           title:title.trim(),
@@ -59,7 +59,7 @@ export default function TeamTasksPanel() {
 
   const changeStatus = async (task:any,status:string) => {
     try {
-      await d1Request(`/api/team/tasks/${task.id}`,{
+      await supabaseApiRequest(`/api/team/tasks/${task.id}`,{
         method:'PATCH',body:JSON.stringify({status}),
       });
       await load();
