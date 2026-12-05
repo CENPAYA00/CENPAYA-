@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type Visibility = 'public' | 'followers' | 'private';
 type DetailsVisibility = { bio: Visibility; phone: Visibility; email: Visibility; joined: Visibility; occupation: Visibility; location: Visibility };
@@ -12,7 +12,7 @@ export default function SettingsDetails() {
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState<DetailsVisibility>(DEFAULTS);
   useEffect(() => {
-    d1Request<{ data?: Partial<DetailsVisibility> }>('/api/me/profile-details-visibility')
+    supabaseApiRequest<{ data?: Partial<DetailsVisibility> }>('/api/me/profile-details-visibility')
       .then(r => { if (r.data) setValues(v => ({ ...v, ...r.data })); })
       .catch((e: any) => alert(e.message || 'Could not load profile detail visibility'))
       .finally(() => setLoading(false));
@@ -20,7 +20,7 @@ export default function SettingsDetails() {
   const set = (key: keyof DetailsVisibility, value: Visibility) => setValues(v => ({ ...v, [key]: value }));
   const save = async () => {
     setSaving(true);
-    try { await d1Request('/api/me/profile-details-visibility', { method: 'PATCH', body: JSON.stringify(values) }); alert('Saved'); navigate(-1); }
+    try { await supabaseApiRequest('/api/me/profile-details-visibility', { method: 'PATCH', body: JSON.stringify(values) }); alert('Saved'); navigate(-1); }
     catch (e: any) { alert(e.message || 'Could not save settings'); }
     finally { setSaving(false); }
   };
