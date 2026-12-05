@@ -30,4 +30,4 @@ The Supabase project has these schema and function changes applied. The Worker i
 
 ## Supabase-native checkout idempotency
 
-10. `0010_marketplace_checkout_idempotency.sql` — adds a per-user unique idempotency key for marketplace wallet checkout, with RLS policies for the authenticated user. This migration must be applied before enabling the updated checkout route.
+10. `0010_marketplace_checkout_idempotency.sql` — adds a per-user unique idempotency key for marketplace wallet checkout, with RLS policies for the authenticated user. This migration was applied to the connected Supabase project and verified (six columns, three RLS policies, RLS enabled).
