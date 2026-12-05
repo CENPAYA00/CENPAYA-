@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Send } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 
 type CommentRow = {
@@ -43,7 +43,7 @@ export default function CommentsSheet({ postId, me, onClose, onCommentAdded }: P
     setText('');
     const fetchComments = async () => {
       try {
-        const result = await d1Request<{ data: CommentRow[] }>(`/api/posts/${encodeURIComponent(postId)}/comments`);
+        const result = await supabaseApiRequest<{ data: CommentRow[] }>(`/api/posts/${encodeURIComponent(postId)}/comments`);
         if (!alive) return;
         setItems((result.data || []).map(row => ({ ...row, username: row.username || 'user' })));
       } catch (error: any) { if (alive) alert(error.message || 'Could not load comments'); }
@@ -79,7 +79,7 @@ export default function CommentsSheet({ postId, me, onClose, onCommentAdded }: P
     const temp: CommentRow = { id: 't' + Date.now(), body, user_id: userId, created_at: new Date().toISOString(), moderation_status: 'approved', username: 'You', pending: true };
     setItems(p => [...p, temp]);
     try {
-      await d1Request(`/api/posts/${encodeURIComponent(postId)}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
+      await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
       setItems(p => p.filter(c => c.id !== temp.id));
       onCommentAdded?.(postId);
     } catch (error: any) {
