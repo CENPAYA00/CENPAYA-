@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Zap, MapPin, Eye, Check, Store } from 'lucide-react'; // ADDED Store
 import { getCachedUser } from '../lib/cache';
@@ -15,7 +15,7 @@ export default function MyListings() {
   useEffect(() => {
     const load = async () => {
       try {
-        const result = await d1Request<{ data: any[] }>('/api/market/my-listings');
+        const result = await supabaseApiRequest<{ data: any[] }>('/api/market/my-listings');
         setListings(result.data || []);
       } catch (error: any) { alert(error.message || 'Could not load your listings'); }
       finally { setLoading(false); }
@@ -27,7 +27,7 @@ export default function MyListings() {
     if (!window.confirm('Delete this listing permanently?')) return;
     setDeleting(id);
     try {
-      await d1Request('/api/market/listings/' + encodeURIComponent(id), { method: 'DELETE' });
+      await supabaseApiRequest('/api/market/listings/' + encodeURIComponent(id), { method: 'DELETE' });
       setListings(prev => prev.filter(l => l.id !== id));
     } catch (error: any) { alert(error.message || 'Could not delete listing'); }
     finally { setDeleting(null); }
