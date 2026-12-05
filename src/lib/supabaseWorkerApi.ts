@@ -1,4 +1,4 @@
-import { getSupabaseAccessToken, refreshSupabaseSession } from './d1Api';
+import { getSupabaseAccessToken, refreshSupabaseSession } from './supabaseApi';
 
 const API_BASE = String(import.meta.env.VITE_SUPABASE_WORKER_URL ?? '').trim().replace(/\/$/, '');
 
