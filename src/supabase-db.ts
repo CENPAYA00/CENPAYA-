@@ -217,7 +217,7 @@ export class SupabaseDatabase {
     return toResult<T>(await this.rpc<RpcResult>("api_exec", { p_sql: sql, p_params: params }), started);
   }
 
-  /** All statements run in one transaction; if any fails none are applied (same as D1 batch). */
+  /** All statements run in one transaction; if any fails none are applied (same transactional guarantee as a database batch). */
   async batch<T = Record<string, unknown>>(stmts: SupabasePreparedStatement[]): Promise<QueryResult<T>[]> {
     if (!stmts.length) return [];
     const started = Date.now();
