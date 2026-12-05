@@ -11,7 +11,7 @@ The live project is the source of truth. Versions are `YYYYMMDDHHMMSS`.
 | 20261124-25 | Staff roles, payment adapters, dynamic countries, country prices and fees |
 | 20261126-27 | Support tickets, team management, engineering workspaces, gateway webhooks |
 | 20261128 | Role alignment, dead-code archive, RLS init-plan fixes, boost v2, worker bridge |
-| 20261130-1201 | D1 import (tables, indexes, triggers, views) and move of social/community/marketplace |
+| 20261130-1201 | historical application-data import into Supabase and consolidation of social/community/marketplace records |
 | 20261203 | Chat at scale (seq, realtime, RLS), disappearing messages, groups, media/cache queues, RLS for social tables, `api_worker_compat_layer`, `api_sql_checker` |
 | 20261203150947 | `notification_devices_push_endpoint_unique` |
 | 20261205 | `remove_retired_d1_sync_machinery`, `api_exec_fixed_search_path`, `drop_legacy_archive_tables_after_backup` |
