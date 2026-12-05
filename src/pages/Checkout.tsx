@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Wallet, Smartphone, Shield, Check, MapPin } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import Select from '../components/Select';
 
@@ -61,14 +61,14 @@ export default function Checkout() {
       let loadedItem: CheckoutItem | null = null;
 
       if (listingId) {
-        const { data } = await d1Request<{ data: Omit<CheckoutItem, '_kind'> }>(`/api/market/listings/${encodeURIComponent(listingId)}`);
+        const { data } = await supabaseApiRequest<{ data: Omit<CheckoutItem, '_kind'> }>(`/api/market/listings/${encodeURIComponent(listingId)}`);
         loadedItem = data ? { ...data, _kind: 'listing' } : null;
       } else if (serviceId) {
-        const { data } = await d1Request<{ data: Omit<CheckoutItem, '_kind'> }>(`/api/market/listings/${encodeURIComponent(serviceId)}`);
+        const { data } = await supabaseApiRequest<{ data: Omit<CheckoutItem, '_kind'> }>(`/api/market/listings/${encodeURIComponent(serviceId)}`);
         loadedItem = data ? { ...data, _kind: 'service' } : null;
 
         if (packageId) {
-          const { data: packages } = await d1Request<{ data: ServicePackage[] }>(`/api/market/listings/${encodeURIComponent(serviceId)}/packages`);
+          const { data: packages } = await supabaseApiRequest<{ data: ServicePackage[] }>(`/api/market/listings/${encodeURIComponent(serviceId)}/packages`);
           const selectedPackage = (packages || []).find(p => p.id === packageId) || null;
           setPkg(selectedPackage);
           setServerAmount(Number(selectedPackage?.price || loadedItem?.starting_price || 0));
@@ -79,7 +79,7 @@ export default function Checkout() {
       setItem(loadedItem);
 
       if (loadedItem?.seller_id) {
-        const { data: p } = await d1Request<{ data: SellerProfile }>(`/api/profiles/${encodeURIComponent(loadedItem.seller_id)}`);
+        const { data: p } = await supabaseApiRequest<{ data: SellerProfile }>(`/api/profiles/${encodeURIComponent(loadedItem.seller_id)}`);
         setSeller(p);
       }
 
@@ -108,13 +108,13 @@ export default function Checkout() {
         setQuoteReady(false);
       }
 
-      const { data: profile } = await d1Request<{ data: PersonalDetails }>('/api/me/personal-details');
+      const { data: profile } = await supabaseApiRequest<{ data: PersonalDetails }>('/api/me/personal-details');
       setPayPhone(profile?.phone || '');
       setCountry(profile?.country_iso || 'CM');
       setRegion(profile?.region || '');
       setCity(profile?.city || '');
 
-      const { data: countryData } = await d1Request<{ data: Array<Omit<CheckoutCountry, 'code'> & { country_code: string }> }>('/api/countries');
+      const { data: countryData } = await supabaseApiRequest<{ data: Array<Omit<CheckoutCountry, 'code'> & { country_code: string }> }>('/api/countries');
       const normalizedCountries: CheckoutCountry[] = (countryData || []).map(row => ({ ...row, code: row.country_code }));
       setCountries(normalizedCountries);
       const cRow = normalizedCountries.find(x => x.code === (profile?.country_iso || 'CM'));
