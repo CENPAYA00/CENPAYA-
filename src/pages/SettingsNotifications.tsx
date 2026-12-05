@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type Pref = 'email' | 'sms' | 'push' | 'follows' | 'comments' | 'orders';
 export default function SettingsNotifications() {
@@ -10,7 +10,7 @@ export default function SettingsNotifications() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    d1Request<{ data?: Record<string, boolean> }>('/api/me/notification-preferences')
+    supabaseApiRequest<{ data?: Record<string, boolean> }>('/api/me/notification-preferences')
       .then(r => { if (r.data) setPrefs(p => ({ ...p, ...r.data })); })
       .catch((e: any) => alert(e.message || 'Could not load notification preferences'))
       .finally(() => setLoading(false));
@@ -18,7 +18,7 @@ export default function SettingsNotifications() {
   const toggle = (k: Pref) => setPrefs(p => ({ ...p, [k]: !p[k] }));
   const save = async () => {
     setSaving(true);
-    try { await d1Request('/api/me/notification-preferences', { method: 'PATCH', body: JSON.stringify(prefs) }); alert('Saved'); }
+    try { await supabaseApiRequest('/api/me/notification-preferences', { method: 'PATCH', body: JSON.stringify(prefs) }); alert('Saved'); }
     catch (e: any) { alert(e.message || 'Could not save preferences'); }
     finally { setSaving(false); }
   };
