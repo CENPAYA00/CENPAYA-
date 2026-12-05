@@ -1,0 +1,18 @@
+# Applied migrations (live project, 126 total)
+
+The live project is the source of truth. Versions are `YYYYMMDDHHMMSS`.
+
+| Period | Theme |
+|---|---|
+| 20261115 | Financial and escrow schema, fees, withdrawals, app settings |
+| 20261117-18 | Security hardening, referrals, memberships, mobile money, platform API vault |
+| 20261119-21 | Boost redesign, MTN/Orange aggregators, wallet top-ups and withdrawal finalizer |
+| 20261123 | Escrow settlement, freelance lifecycle, dispute and refund handling |
+| 20261124-25 | Staff roles, payment adapters, dynamic countries, country prices and fees |
+| 20261126-27 | Support tickets, team management, engineering workspaces, gateway webhooks |
+| 20261128 | Role alignment, dead-code archive, RLS init-plan fixes, boost v2, worker bridge |
+| 20261130-1201 | D1 import (tables, indexes, triggers, views) and move of social/community/marketplace |
+| 20261203 | Chat at scale (seq, realtime, RLS), disappearing messages, groups, media/cache queues, RLS for social tables, `api_worker_compat_layer`, `api_sql_checker` |
+| 20261203150947 | `notification_devices_push_endpoint_unique` |
+
+Export exact SQL with `supabase db pull` (CLI) before relying on this folder for rebuilds.
