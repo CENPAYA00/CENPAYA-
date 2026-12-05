@@ -1,7 +1,7 @@
 /* src/hooks/useChatThread.ts */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { d1Request, getD1ApiUrl, getD1Token } from '../lib/d1Api';
+import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import { useVoiceRecorder } from './useVoiceRecorder';
 import { useReadReceipts } from './useReadReceipts';
@@ -37,8 +37,8 @@ async function uploadChatMedia(blob: Blob, folder: string, ext: string): Promise
   const form = new FormData();
   form.append('file', blob, `${crypto.randomUUID()}.${ext}`);
   form.append('folder', folder);
-  const token = getD1Token();
-  const response = await fetch(getD1ApiUrl('/api/chat/media'), {
+  const token = getSupabaseAccessToken();
+  const response = await fetch(getCenPayaApiUrl('/api/chat/media'), {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
@@ -97,10 +97,10 @@ export function useChatThread(id: string | undefined) {
         setUserId(me.id);
 
         const [peerResult, messagesResult, settingsResult, featureResult] = await Promise.all([
-          d1Request<{ data: OtherUser }>(`/api/chat/threads/${encodeURIComponent(id)}/peer`),
-          d1Request<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=${PAGE_SIZE}`),
-          d1Request<{ data: any }>(`/api/chat/threads/${encodeURIComponent(id)}/settings`).catch(() => ({ data: null })),
-          d1Request<{ data: any }>('/api/config/features').catch(() => ({ data: null })),
+          supabaseApiRequest<{ data: OtherUser }>(`/api/chat/threads/${encodeURIComponent(id)}/peer`),
+          supabaseApiRequest<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=${PAGE_SIZE}`),
+          supabaseApiRequest<{ data: any }>(`/api/chat/threads/${encodeURIComponent(id)}/settings`).catch(() => ({ data: null })),
+          supabaseApiRequest<{ data: any }>('/api/config/features').catch(() => ({ data: null })),
         ]);
         if (!active) return;
 
@@ -112,7 +112,7 @@ export function useChatThread(id: string | undefined) {
         setThemeKey(settingsResult.data?.chat_theme || 'emerald');
         setVoiceCallsEnabled(!!featureResult.data?.voice_calls_enabled);
         setLoading(false);
-        await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/read`, { method: 'POST' }).catch(() => {});
+        await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/read`, { method: 'POST' }).catch(() => {});
       } catch (error) {
         console.warn('Could not load chat thread', error);
         if (active) setLoading(false);
@@ -123,7 +123,7 @@ export function useChatThread(id: string | undefined) {
     const poll = window.setInterval(async () => {
       if (!active || !id) return;
       try {
-        const result = await d1Request<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=100`);
+        const result = await supabaseApiRequest<{ data: any[] }>(`/api/chat/threads/${encodeURIComponent(id)}/messages?limit=100`);
         if (!active) return;
         const incoming = (result.data || []).map(normalizeMessage);
         setMessages(prev => {
@@ -143,7 +143,7 @@ export function useChatThread(id: string | undefined) {
     setLoadingOlder(true);
     try {
       const oldest = messages[0].created_at;
-      const result = await d1Request<{ data: any[] }>(
+      const result = await supabaseApiRequest<{ data: any[] }>(
         `/api/chat/threads/${encodeURIComponent(id)}/messages?limit=${PAGE_SIZE}&before=${encodeURIComponent(oldest)}`
       );
       const older = (result.data || []).map(normalizeMessage);
@@ -166,7 +166,7 @@ export function useChatThread(id: string | undefined) {
     setInput('');
     play('message_sent');
     try {
-      const result = await d1Request<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id)}/messages`, {
+      const result = await supabaseApiRequest<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id)}/messages`, {
         method: 'POST', body: JSON.stringify({ message_text: body }),
       });
       setMessages(prev => prev.map(m => m.id === tempId ? { ...m, id: result.id, status: 'sent' } : m));
@@ -197,7 +197,7 @@ export function useChatThread(id: string | undefined) {
     try {
       const ext = (blob.type || '').includes('mp4') ? 'm4a' : (blob.type || '').includes('ogg') ? 'ogg' : 'webm';
       const url = await uploadChatMedia(blob, `chat/${id}/voice`, ext);
-      const result = await d1Request<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id)}/messages`, {
+      const result = await supabaseApiRequest<{ id: string }>(`/api/chat/threads/${encodeURIComponent(id)}/messages`, {
         method: 'POST',
         body: JSON.stringify({ message_text: '', media_url: url, media_duration_seconds: duration, message_type: 'voice_note' }),
       });
@@ -224,7 +224,7 @@ export function useChatThread(id: string | undefined) {
   const applyTheme = useCallback(async (key: string): Promise<void> => {
     setThemeKey(key);
     if (!id) return;
-    await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/settings`, {
+    await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/settings`, {
       method: 'PATCH', body: JSON.stringify({ chat_theme: key }),
     });
   }, [id]);
@@ -232,7 +232,7 @@ export function useChatThread(id: string | undefined) {
   const setDisappearingSeconds = useCallback(async (seconds: number | null): Promise<void> => {
     if (!id) return;
     try {
-      await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/settings`, {
+      await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/settings`, {
         method: 'PATCH', body: JSON.stringify({ disappearing_seconds: seconds }),
       });
       setDisappearing(seconds);
@@ -243,7 +243,7 @@ export function useChatThread(id: string | undefined) {
   const deleteMsg = useCallback(async (): Promise<void> => {
     if (!actionMessage || !id || !window.confirm('Delete this message?')) return;
     try {
-      await d1Request(`/api/chat/threads/${encodeURIComponent(id)}/messages/${encodeURIComponent(actionMessage.id)}`, { method: 'DELETE' });
+      await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}/messages/${encodeURIComponent(actionMessage.id)}`, { method: 'DELETE' });
       setMessages(prev => prev.filter(message => message.id !== actionMessage.id));
       setActionMessage(null);
     } catch (error: any) { alert(error.message || 'Could not delete message'); }
@@ -252,7 +252,7 @@ export function useChatThread(id: string | undefined) {
   const openForward = useCallback(async (): Promise<void> => {
     if (!actionMessage || !id) return;
     try {
-      const result = await d1Request<{ data: ForwardTarget[] }>(`/api/chat/threads/${encodeURIComponent(id)}/forward-targets`);
+      const result = await supabaseApiRequest<{ data: ForwardTarget[] }>(`/api/chat/threads/${encodeURIComponent(id)}/forward-targets`);
       setForwardTargets(result.data || []);
       setShowForward(actionMessage);
       setActionMessage(null);
@@ -262,7 +262,7 @@ export function useChatThread(id: string | undefined) {
   const doForward = useCallback(async (channelId: string): Promise<void> => {
     if (!showForward) return;
     try {
-      await d1Request(`/api/chat/messages/${encodeURIComponent(showForward.id)}/forward`, {
+      await supabaseApiRequest(`/api/chat/messages/${encodeURIComponent(showForward.id)}/forward`, {
         method: 'POST', body: JSON.stringify({ thread_id: channelId }),
       });
       setShowForward(null);
@@ -273,7 +273,7 @@ export function useChatThread(id: string | undefined) {
   const deleteConversation = useCallback(async (): Promise<void> => {
     if (!id || !window.confirm('Delete this conversation for you? The other person keeps their copy.')) return;
     try {
-      await d1Request(`/api/chat/threads/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(id)}`, { method: 'DELETE' });
       navigate('/chat');
     } catch (error: any) { alert(error.message || 'Could not delete conversation'); }
   }, [id, navigate]);
@@ -281,7 +281,7 @@ export function useChatThread(id: string | undefined) {
   const blockUser = useCallback(async (): Promise<void> => {
     if (!otherUser?.id || !window.confirm(`Block @${otherUser.username}?`)) return;
     try {
-      await d1Request('/api/me/blocked-users', {
+      await supabaseApiRequest('/api/me/blocked-users', {
         method: 'POST', body: JSON.stringify({ user_id: otherUser.id }),
       });
       alert(`@${otherUser.username} blocked`);
