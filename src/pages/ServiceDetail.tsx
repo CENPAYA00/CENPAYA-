@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, Star, Clock, RefreshCw, Check, MessageCircle, Shield, FileText, ShoppingCart, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import DocumentCard from '../components/DocumentCard';
@@ -27,8 +27,8 @@ export default function ServiceDetail() {
       try {
         const me = await getCachedUser();
         const [serviceResult, packageResult] = await Promise.all([
-          d1Request<{ data: any }>(`/api/market/listings/${encodeURIComponent(id)}`),
-          d1Request<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(id)}/packages`).catch(() => ({ data: [] })),
+          supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(id)}`),
+          supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(id)}/packages`).catch(() => ({ data: [] })),
         ]);
         const row = serviceResult.data;
         setService(row);
@@ -37,7 +37,7 @@ export default function ServiceDetail() {
         if (pkgs.length) setSelectedPkg(pkgs[0]);
         if (me && row?.seller_id === me.id) setIsOwn(true);
         if (row?.seller_id) {
-          const profile = await d1Request<{ data: any }>(`/api/profiles/${encodeURIComponent(row.seller_id)}`);
+          const profile = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(row.seller_id)}`);
           setSeller(profile.data);
         }
       } catch (error: any) { alert(error.message || 'Could not load service'); }
@@ -61,7 +61,7 @@ export default function ServiceDetail() {
 
     setStartingChat(true);
     try {
-      const result = await d1Request<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: service.seller_id }) });
+      const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: service.seller_id }) });
       navigate(`/chat/${result.id}`);
     } catch (error: any) { alert(error.message || 'Could not start chat'); }
     finally { setStartingChat(false); }
