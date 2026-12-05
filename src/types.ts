@@ -23,6 +23,8 @@ export interface Env {
   AI_ASSISTANT_MODEL?: string;
   AI_ASSISTANT_GATEWAY?: string;
   GEMINI_API_KEY?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM?: string;
   GEMINI_PROJECT_NUMBER?: string;
   SUPABASE_AI_READ_URL?: string;
   CACHE?: KVNamespace;
