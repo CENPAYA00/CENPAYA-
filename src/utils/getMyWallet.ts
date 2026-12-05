@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { d1Me } from "../lib/d1Api";
+import { supabaseGetCurrentUser } from "../lib/supabaseApi";
 
 type Wallet = {
   user_id: string;
@@ -17,7 +17,7 @@ type Wallet = {
 export async function getMyWallet(
   supabase: SupabaseClient
 ): Promise<Wallet | null> {
-  const { user } = await d1Me();
+  const { user } = await supabaseGetCurrentUser();
   if (!user) return null;
 
   const { data, error } = await supabase
