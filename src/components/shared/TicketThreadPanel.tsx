@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { d1Request } from '../../lib/d1Api';
+import { supabaseApiRequest } from '../../lib/supabaseApi';
 import { ArrowLeft, Send, Check } from 'lucide-react';
 
 export type TicketThreadVariant = 'staff' | 'admin';
@@ -19,7 +19,7 @@ export default function TicketThreadPanel({ variant, backTo }: { variant: Ticket
   const load = async () => {
     if (!id) return;
     try {
-      const result = await d1Request<{ data: { ticket: any; messages: any[] } }>(`/api/staff/tickets/${encodeURIComponent(id)}`);
+      const result = await supabaseApiRequest<{ data: { ticket: any; messages: any[] } }>(`/api/staff/tickets/${encodeURIComponent(id)}`);
       setTicket(result.data?.ticket || null);
       setMessages(result.data?.messages || []);
     } catch (error) {
@@ -43,7 +43,7 @@ export default function TicketThreadPanel({ variant, backTo }: { variant: Ticket
     if (!input.trim() || !id) return;
     setSending(true);
     try {
-      await d1Request(`/api/staff/tickets/${encodeURIComponent(id)}/messages`, {
+      await supabaseApiRequest(`/api/staff/tickets/${encodeURIComponent(id)}/messages`, {
         method: 'POST',
         body: JSON.stringify({ body: input.trim() }),
       });
@@ -58,7 +58,7 @@ export default function TicketThreadPanel({ variant, backTo }: { variant: Ticket
 
   const setStatus = async (status: 'open' | 'in_progress' | 'resolved' | 'closed') => {
     try {
-      await d1Request(`/api/staff/tickets/${encodeURIComponent(id || '')}`, {
+      await supabaseApiRequest(`/api/staff/tickets/${encodeURIComponent(id || '')}`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
