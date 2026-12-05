@@ -15,7 +15,7 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 - `Api-worker`: general Cloudflare API Worker source for `cenpaya-api`, including Cron, KV, R2, AI, media, staff/support APIs and provider integrations.
 - `migration/supabase-worker-api`: existing financial Worker source, being converted to direct Supabase Auth and PostgreSQL. This existing branch is intended to become `supabase-worker`; no new working branch is required.
 
-The current Wrangler slug in the financial Worker config is `cenpaya-supabase`. Confirm the Cloudflare dashboard slug before deployment.
+The financial Worker Wrangler slug is `cenpaya-supabase-worker`. The existing GitHub branch still needs to be renamed to `supabase-worker` in repository settings.
 
 ## Provider ownership
 
