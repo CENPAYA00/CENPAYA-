@@ -23,7 +23,7 @@ binding = "AI"
 #
 # Secrets (dashboard only, never in this file):
 #   SUPABASE_SERVICE_ROLE_KEY   SUPABASE_ANON_KEY
-#   D1_INTERNAL_CALL_SECRET     (legacy name retained only where existing Supabase Edge Function integrations require it)
+#   INTERNAL_CALL_SECRET        SUPABASE_AI_HMAC_SECRET
 #   MEDIA_URL_SIGNING_SECRET    GEMINI_API_KEY
 #   VIDEO_PROCESSOR_TOKEN       UPSTASH_REDIS_REST_TOKEN (optional)
 # Optional vars: AI_SEARCH_NAME, AI_ASSISTANT_MODEL, AI_ASSISTANT_GATEWAY, SUPABASE_AI_READ_URL,
