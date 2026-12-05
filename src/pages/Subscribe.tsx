@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
   MobileMoneyMethod,
@@ -40,7 +40,7 @@ export default function Subscribe() {
       const [userRes, walletRes, profileRes, optionsRes] = await Promise.all([
         supabaseWorkerRequest<{ data: { is_subscribed: boolean } }>('/api/v1/me/profile'),
         supabaseWorkerRequest<{ data: { available_funds: number } | null }>('/api/v1/wallet'),
-        d1Request<{ data: { phone?: string; momo_number?: string } }>('/api/me/personal-details'),
+        supabaseApiRequest<{ data: { phone?: string; momo_number?: string } }>('/api/me/personal-details'),
         supabaseWorkerRequest<{ data: { plan_price?: number; options?: Array<{ payment_method: string }> } }>('/api/v1/subscriptions/options').catch(() => ({ data: { plan_price: 3000, options: [] } })),
       ]);
 
