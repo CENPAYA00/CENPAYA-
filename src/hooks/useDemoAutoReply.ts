@@ -1,6 +1,6 @@
 /* src/hooks/useDemoAutoReply.ts */
 import { useEffect, useRef } from 'react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 const DEMO_REPLIES = [
   "Yes, it's still available 👍",
@@ -87,7 +87,7 @@ export function useDemoAutoReply({
         const pool = Math.random() < 0.9 ? DEMO_REPLIES : DEMO_REPLIES_FR;
         const body = pool[Math.floor(Math.random() * pool.length)];
 
-        await d1Request(`/api/chat/threads/${encodeURIComponent(channelId)}/demo-reply`, {
+        await supabaseApiRequest(`/api/chat/threads/${encodeURIComponent(channelId)}/demo-reply`, {
           method: 'POST',
           body: JSON.stringify({ message_text: body }),
         });
