@@ -43,7 +43,7 @@ export function constantTimeEqual(left:string,right:string):boolean{
 export function base64Url(bytes:Uint8Array):string{
   return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 }
-export async function signD1IdentityAssertion(userId:string,secret:string):Promise<string>{
+export async function signSupabaseAiReadAssertion(userId:string,secret:string):Promise<string>{
   if(secret.length<32)throw new Error("Identity signing secret is not configured securely");
   const now=Math.floor(Date.now()/1000);
   const header=base64Url(new TextEncoder().encode(JSON.stringify({alg:"HS256",typ:"JWT"})));
@@ -66,5 +66,5 @@ export async function cacheGet(env:Env,key:string):Promise<unknown|null>{
 }
 export async function cachePut(env:Env,key:string,value:unknown,ttl=300):Promise<void>{
   if(!env.CACHE)return;
-  try{await env.CACHE.put(key,JSON.stringify(value),{expirationTtl:ttl});}catch{/* cache failures never block D1 reads */}
+  try{await env.CACHE.put(key,JSON.stringify(value),{expirationTtl:ttl});}catch{/* cache failures never block Supabase reads */}
 }
