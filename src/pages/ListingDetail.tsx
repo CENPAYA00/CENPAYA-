@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, Shield, MessageCircle, ShoppingCart, MapPin, Package, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import ImageViewer from '../components/ImageViewer';
@@ -26,11 +26,11 @@ export default function ListingDetail() {
       try {
         const me = await getCachedUser();
         setMeId(me?.id || null);
-        const result = await d1Request<{ data: any }>(`/api/market/listings/${encodeURIComponent(id)}`);
+        const result = await supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(id)}`);
         const row = result.data;
         setListing(row);
         if (row?.seller_id) {
-          const profile = await d1Request<{ data: any }>(`/api/profiles/${encodeURIComponent(row.seller_id)}`);
+          const profile = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(row.seller_id)}`);
           setSeller(profile.data);
         }
       } catch (error: any) { alert(error.message || 'Could not load listing'); }
@@ -52,7 +52,7 @@ export default function ListingDetail() {
 
     setStartingChat(true);
     try {
-      const result = await d1Request<{ id: string }>('/api/chat/direct', {
+      const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', {
         method: 'POST', body: JSON.stringify({ user_id: listing.seller_id }),
       });
       if (!result.id) throw new Error('Conversation was not created');
