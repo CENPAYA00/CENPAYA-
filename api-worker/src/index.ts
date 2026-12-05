@@ -58,8 +58,6 @@ async function handle(request:Request,env:Env):Promise<Response>{
     try{await env.DB.prepare("SELECT 1").first();return json({success:true,service:"cenpaya-api",database:"supabase"});}
     catch{return fail("Database unavailable",503);}
   }
-  const internalResponse=await handleInternalRoutes(request,env,url,path,method);
-  if(internalResponse)return internalResponse;
   const user=await auth(request,env);
   const aiAssistantResponse=await handleAiAssistantRoutes(request,env,path,method,user);
   if(aiAssistantResponse)return aiAssistantResponse;
