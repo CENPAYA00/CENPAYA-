@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, Store, FileText, Check, Sparkles } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
@@ -61,8 +61,8 @@ export default function Boosted() {
       const [tiersRes, eligRes, listingsRes, postsRes] = await Promise.all([
         supabaseWorkerRequest<{ data: Tier[] }>('/api/v1/boosts/tiers'),
         supabaseWorkerRequest<{ data: any }>('/api/v1/boosts/eligibility'),
-        d1Request<{ data: any[] }>('/api/market/my-listings?limit=50'),
-        d1Request<{ data: any[] }>('/api/posts/mine?limit=50'),
+        supabaseApiRequest<{ data: any[] }>('/api/market/my-listings?limit=50'),
+        supabaseApiRequest<{ data: any[] }>('/api/posts/mine?limit=50'),
       ]);
 
       setTiers(tiersRes.data || []);
@@ -124,7 +124,7 @@ export default function Boosted() {
     try {
       const me = await getCachedUser();
       if (me) {
-        await d1Request('/api/notifications', { method: 'POST', body: JSON.stringify({
+        await supabaseApiRequest('/api/notifications', { method: 'POST', body: JSON.stringify({
           kind: 'system', title: 'Boost activated',
           body: `${selectedTier.label} — ${selected.type} boosted until ${new Date(data.expires_at || data.until).toLocaleDateString()}`,
           link_url: `/${selected.type}/${selected.id}`,
