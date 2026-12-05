@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Mail, Phone, Shield, Check, AlertTriangle } from 'lucide-react';
-import { d1Logout, d1Me } from '../lib/d1Api';
+import { supabaseLogout, supabaseGetCurrentUser } from '../lib/supabaseApi';
 
 export default function SettingsSecurity() {
   const navigate = useNavigate();
@@ -9,14 +9,14 @@ export default function SettingsSecurity() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    d1Me().then(({ user }) => setDetails(user))
+    supabaseGetCurrentUser().then(({ user }) => setDetails(user))
       .catch(() => navigate('/login', { replace: true }))
       .finally(() => setLoading(false));
   }, [navigate]);
 
   const signOutThisDevice = async () => {
     if (!window.confirm('Sign out of this device?')) return;
-    await d1Logout();
+    await supabaseLogout();
     navigate('/login', { replace: true });
   };
 
