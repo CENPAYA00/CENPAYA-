@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search as SearchIcon, X, Clock, User as UserIcon, Store, Briefcase, FileText } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import DemoBadge from '../components/DemoBadge';
 
@@ -50,7 +50,7 @@ export default function Search() {
       setMeId(me?.id || null);
 
       try {
-        const { data } = await d1Request<{ data: any[] }>('/api/profiles/suggestions');
+        const { data } = await supabaseApiRequest<{ data: any[] }>('/api/profiles/suggestions');
         setPeople((data || []).filter((u: any) => u.id !== me?.id).slice(0, 8));
       } catch (error) {
         console.warn('Could not load D1 profile suggestions:', error);
@@ -77,7 +77,7 @@ export default function Search() {
       setSearchError('');
       try {
         const type = context === 'home' ? 'home' : context === 'market' ? 'market' : 'services';
-        const { data } = await d1Request<{ data: Result[] }>(
+        const { data } = await supabaseApiRequest<{ data: Result[] }>(
           `/api/search?q=${encodeURIComponent(debounced)}&type=${type}&limit=40`
         );
         const list: Result[] = data || [];
