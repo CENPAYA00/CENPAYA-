@@ -35,9 +35,14 @@ Snapshot taken 2026-12-05 from the live project. Supabase Postgres is the only d
 - **Teams:** team_*, staff_*, engineering_* workspaces, tasks, escalations, audit logs.
 - **Config:** app_settings, feature_flags, supported_countries, regional_market_configurations, legal documents.
 
-## Findings to act on later
-1. Data volume is small: most user-facing tables (posts, chat, community) are empty, and `listings` has 1 row. Confirm the D1 import brought everything you expect before launch.
-2. `sync_outbox` (21 rows), `sync_alerts` (1 row) and the cron `sync_outbox_health_check` belong to the retired D1-sync design. Safe to drop once you confirm nothing reads them.
-3. `legacy_function_archive`, `legacy_users_archive` and `archive_policy_backup_20261127` are archives only. Export and drop when no longer needed.
-4. Turn on leaked-password protection in Supabase Auth (dashboard, may need a paid plan).
-5. Only the first 80 or so SQL statements of the API Worker were validated against this schema. Watch Worker logs after deploy.
+## Cleanup done (2026-12-05)
+- Retired the D1 sync machinery: removed the 5 outbox triggers, the 5 `cp_enqueue_*` functions, `d1_claim_events`, `d1_ack_event`, `check_sync_outbox_health`, two health views, the `sync_alerts` table and the `sync_outbox_health_check` cron job.
+- `sync_outbox` stays only because a few money RPCs still insert into it; it is emptied daily by the cron job `sync_outbox_purge` (03:50). Remove those inserts later and drop the table.
+- Verified the D1 import: every non-empty D1 table matched Supabase (users 13 in D1, 14 in Supabase = one newer sign-up; listings 1; categories 28; other tables empty on both sides). The empty tables are genuinely empty.
+- Fixed the two functions `api_exec` and `api_exec_batch` that had no fixed search_path, and limited them to the service role.
+
+## Still open
+1. Turn on leaked-password protection in Supabase Auth (dashboard setting, may need a paid plan).
+2. Archive tables (`legacy_function_archive`, `legacy_users_archive`, `archive_policy_backup_20261127`) can be exported and dropped when you no longer need them.
+3. Only the first batch of API Worker SQL was validated against this schema; watch Worker logs after deploy.
+4. About 195 SECURITY DEFINER functions are callable by signed-in users by design; an audit found each is guarded or read-only.

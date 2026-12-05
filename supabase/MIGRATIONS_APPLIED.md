@@ -1,4 +1,4 @@
-# Applied migrations (live project, 126 total)
+# Applied migrations (live project, 128 total)
 
 The live project is the source of truth. Versions are `YYYYMMDDHHMMSS`.
 
@@ -14,5 +14,6 @@ The live project is the source of truth. Versions are `YYYYMMDDHHMMSS`.
 | 20261130-1201 | D1 import (tables, indexes, triggers, views) and move of social/community/marketplace |
 | 20261203 | Chat at scale (seq, realtime, RLS), disappearing messages, groups, media/cache queues, RLS for social tables, `api_worker_compat_layer`, `api_sql_checker` |
 | 20261203150947 | `notification_devices_push_endpoint_unique` |
+| 20261205 | `remove_retired_d1_sync_machinery`, `api_exec_fixed_search_path` |
 
 Export exact SQL with `supabase db pull` (CLI) before relying on this folder for rebuilds.
