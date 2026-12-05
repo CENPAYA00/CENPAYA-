@@ -6,7 +6,7 @@ import {
   MessageCircle, HeadphonesIcon, Globe, Link2, Crown, FileText, Briefcase, PlusCircle, Zap, Ticket
 } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Me } from '../lib/d1Api';
+import { supabaseGetCurrentUser } from '../lib/supabaseApi';
 
 export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   useEffect(() => {
     const load = async () => {
       try {
-        const { user } = await d1Me();
+        const { user } = await supabaseGetCurrentUser();
         setUsername(user.username || 'User');
         const profile = await supabaseWorkerRequest<{ data: { is_subscribed?: boolean } }>('/api/v1/me/profile');
         setIsSubscribed(profile.data?.is_subscribed === true);
