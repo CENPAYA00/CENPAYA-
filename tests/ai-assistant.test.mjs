@@ -26,7 +26,7 @@ function makeEnv(enabled = 1, aiAvailable = true, supabaseAvailable = false) {
   return {
     DB,
     AI: aiAvailable ? { async run() { return { response: "Hello from CenPaya Assistant." }; } } : undefined,
-    ...(supabaseAvailable ? { SUPABASE_AI_READ_URL: "https://project.supabase.co/functions/v1/cenpaya-ai-read", D1_TO_SUPABASE_HMAC_SECRET: "a".repeat(48) } : {}),
+    ...(supabaseAvailable ? { SUPABASE_AI_READ_URL: "https://project.supabase.co/functions/v1/cenpaya-ai-read", SUPABASE_AI_HMAC_SECRET: "a".repeat(48) } : {}),
   };
 }
 
@@ -36,7 +36,7 @@ void describe("CenPaya AI assistant routes", () => {
     assert.equal(response.status, 401);
   });
 
-  void it("reports D1 AI and Supabase read availability separately", async () => {
+  void it("reports AI search and Supabase read availability separately", async () => {
     const disabled = await handleAiAssistantRoutes(new Request("https://worker.test/api/ai/assistant/status"), makeEnv(0), "/api/ai/assistant/status", "GET", user);
     assert.deepEqual((await disabled.json()).data, { enabled: false, available: false, supabase_read_available: false });
     const enabled = await handleAiAssistantRoutes(new Request("https://worker.test/api/ai/assistant/status"), makeEnv(1, true, true), "/api/ai/assistant/status", "GET", user);
