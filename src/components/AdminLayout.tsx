@@ -5,7 +5,7 @@ import {
   LogOut, FileText, Key, Globe, MessageSquare, CreditCard, Shield, Flag, UserPlus, Home
 } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Me, d1Logout } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseLogout } from '../lib/d1Api';
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ export default function AdminLayout() {
     const check = async () => {
       let user = null;
       try {
-        ({ user } = await d1Me());
+        ({ user } = await supabaseGetCurrentUser());
       } catch {
         if (!cancelled) navigate('/');
         return;
@@ -32,21 +32,7 @@ export default function AdminLayout() {
       if (cancelled) return;
       if (!user) { navigate('/'); return; }
 
-      // Engineering management is served by the D1 Worker control plane.
-      // Authorize this route from the authenticated D1 session, without requiring the legacy Supabase Worker.
-      if (window.location.pathname === '/admin/engineering') {
-        if (!['owner','super_admin'].includes(user.role)) {
-          navigate('/home');
-          return;
-        }
-        setAdminRole(user.role);
-        setAuthorized(true);
-        setChecking(false);
-        return;
-      }
-
-      // D1 is the active account authority for this branch. Do not make panel access
-      // depend on the legacy staff-profile RPC.
+      // Supabase Auth and the Supabase users profile are the account authority.
       const role = user.role || '';
       if (!['owner', 'super_admin'].includes(role)) {
         if (!cancelled) navigate('/home');
@@ -90,7 +76,7 @@ export default function AdminLayout() {
   };
 
   const handleLogout = async () => {
-    await d1Logout();
+    await supabaseLogout();
     navigate('/');
   };
 
@@ -175,7 +161,6 @@ export default function AdminLayout() {
     { path: '/admin/features',        icon: <ToggleLeft size={16} />,      label: 'Features' },
     { path: '/admin/users',           icon: <Users size={16} />,           label: 'Users' },
     { path: '/admin/staff',           icon: <UserPlus size={16} />,        label: 'Staff' },
-    { path: '/admin/engineering',     icon: <Users size={16} />,            label: 'Engineering' },
     { path: '/staff/team',             icon: <MessageSquare size={16} />,    label: 'Team Chat' },
     { path: '/admin/permissions',     icon: <Key size={16} />,             label: 'Permissions' },
     { path: '/admin/security',        icon: <Lock size={16} />,            label: 'Security' },
