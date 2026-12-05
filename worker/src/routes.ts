@@ -257,7 +257,7 @@ export async function handleAuthenticatedApi(
     if (!isUuid(listingId)) return failure("invalid_checkout_quote_request", 400, headers);
     try {
       const listing = await readListingQuote(supabase, listingId);
-      if (listingUnavailable(listing)) return failure("listing_quote_unavailable", 404, headers);
+      if (!listing || listingUnavailable(listing)) return failure("listing_quote_unavailable", 404, headers);
       if (listing!.price_is_range === true) return failure("negotiable_price_requires_seller_agreement", 409, headers);
       const amount = Math.round(Number(listing!.price));
       const currency = String(listing!.currency_code || "XAF").toUpperCase();
