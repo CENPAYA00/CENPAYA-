@@ -1,5 +1,6 @@
 import type { Env, User } from "./types.js";
 import { uuid, constantTimeEqual } from "./security.js";
+import type { SupabasePreparedStatement } from "./supabase-db.js";
 import { extractMediaKey, signMediaUrl } from "./media.js";
 import { enqueueVideoCleanup } from "./video-lifecycle.js";
 
@@ -10,7 +11,7 @@ const fail=(message:string,status=400)=>json({success:false,error:message},statu
 const str=(v:unknown,max=1000)=>typeof v==="string"?v.trim().slice(0,max):"";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function readBody(req:Request):Promise<Record<string,unknown>|null>{try{if(req.headers.get("Content-Type")?.split(";")[0]!=="application/json")return null;const raw=await req.text();if(raw.length>64000)return null;const v=JSON.parse(raw);return v&&typeof v==="object"&&!Array.isArray(v)?v:null;}catch{return null;}}
-async function internal(req:Request,env:Env){const secret=env.D1_INTERNAL_CALL_SECRET||"",given=req.headers.get("X-CenPaya-Internal-Secret")||"";return !!secret&&secret.length>=32&&constantTimeEqual(secret,given);}
+async function internal(req:Request,env:Env){const secret=env.INTERNAL_CALL_SECRET||"",given=req.headers.get("X-CenPaya-Internal-Secret")||"";return !!secret&&secret.length>=32&&constantTimeEqual(secret,given);}
 async function orderFor(env:Env,id:string,user:User){return env.DB.prepare("SELECT * FROM marketplace_order_workflows WHERE order_id=? AND (buyer_id=? OR seller_id=?)").bind(id,user.id,user.id).first<Record<string,unknown>>();}
 async function scheduleDeliveryVideoDeletion(env:Env,orderId:string){
  const order=await env.DB.prepare("SELECT financial_status,workflow_status FROM marketplace_order_workflows WHERE order_id=?").bind(orderId).first<{financial_status:string;workflow_status:string}>();
@@ -86,7 +87,7 @@ export async function handleOrderWorkflowRoutes(req:Request,env:Env,ctx:Ctx):Pro
   if(!note&&!urls.length&&!links.length&&!videoIds.length)return fail("Add delivery notes, files, videos or links");
   if(!["human_created","ai_assisted","primarily_ai_generated","unknown"].includes(disclosure))return fail("Invalid AI disclosure");
   const current=await env.DB.prepare("SELECT COALESCE(MAX(version),0) AS version FROM marketplace_order_deliveries WHERE order_id=?").bind(orderId).first<{version:number}>();
-  const version=Number(current?.version||0)+1,id=uuid(),statements:D1PreparedStatement[]=[];
+  const version=Number(current?.version||0)+1,id=uuid(),statements:SupabasePreparedStatement[]=[];
   const fileData:Array<{key:string;name:string;mime:string;size:number}>=[];
   for(const value of urls){
    const key=await extractMediaKey(value,env,url);if(!key||!key.startsWith("marketplace/"+user.id+"/"))return fail("A delivery attachment is invalid or expired");
@@ -126,7 +127,7 @@ export async function handleOrderWorkflowRoutes(req:Request,env:Env,ctx:Ctx):Pro
   if(!isBuyer)return fail("Only the buyer can accept delivery",403);
   const latest=await env.DB.prepare("SELECT id FROM marketplace_order_deliveries WHERE order_id=? AND status='submitted' ORDER BY version DESC LIMIT 1").bind(orderId).first<{id:string}>();
   if(!latest)return fail("There is no delivery awaiting acceptance",409);
-  // Acceptance is recorded in D1 only. The financial worker remains solely responsible for releasing escrow.
+  // Acceptance is recorded in Supabase; the financial Worker remains solely responsible for releasing escrow.
   await env.DB.batch([
    env.DB.prepare("UPDATE marketplace_order_deliveries SET status='accepted' WHERE id=?").bind(latest.id),
    env.DB.prepare("UPDATE marketplace_order_workflows SET workflow_status='accepted',updated_at="+NOW+" WHERE order_id=?").bind(orderId)
