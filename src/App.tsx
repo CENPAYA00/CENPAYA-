@@ -78,6 +78,7 @@ const AdminFinance = lazy(() => import('./pages/admin/AdminFinance'));
 const AdminFeatures = lazy(() => import('./pages/admin/AdminFeatures'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
+const AdminModeration = lazy(() => import('./pages/admin/AdminModeration'));
 const AdminSecurity = lazy(() => import('./pages/admin/AdminSecurity'));
 const AdminAuditLogViewer = lazy(() => import('./pages/admin/AdminAuditLog'));
 const AdminPermissions = lazy(() => import('./pages/admin/AdminPermissions'));
@@ -190,6 +191,7 @@ export default function App() {
             <Route path="/admin/features" element={<AdminFeatures />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/reports" element={<AdminReports />} />
+            <Route path="/admin/moderation" element={<AdminModeration />} />
             <Route path="/admin/security" element={<AdminSecurity />} />
             <Route path="/admin/audit" element={<AdminAuditLogViewer />} />
             <Route path="/admin/permissions" element={<AdminPermissions />} />

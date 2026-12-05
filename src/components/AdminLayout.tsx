@@ -152,6 +152,7 @@ export default function AdminLayout() {
     { path: '/admin',                 icon: <LayoutDashboard size={16} />, label: 'Overview' },
     { path: '/admin/inbox',           icon: <MessageSquare size={16} />,   label: 'Inbox' },
     { path: '/admin/reports',         icon: <Flag size={16} />,            label: 'Reports' },
+    { path: '/admin/moderation',      icon: <Shield size={16} />,           label: 'Moderation' },
     { path: '/admin/ledger',          icon: <FileText size={16} />,        label: 'Ledger' },
     { path: '/admin/payment-methods', icon: <CreditCard size={16} />,      label: 'Methods' },
     { path: '/admin/escrow',          icon: <Shield size={16} />,          label: 'Escrow' },

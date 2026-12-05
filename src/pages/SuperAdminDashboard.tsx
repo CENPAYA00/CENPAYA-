@@ -95,6 +95,7 @@ export default function SuperAdminDashboard() {
           <button onClick={() => navigate('/admin/inbox')} className="bg-[#12935a] text-white text-[13px] font-semibold py-2.5 rounded-[12px] flex items-center justify-center gap-2">
             Open inbox <ArrowRight size={14} />
           </button>
+          <button onClick={() => navigate('/admin/moderation')} className="bg-[#12935a] text-white text-[13px] font-semibold py-2.5 rounded-[12px] flex items-center justify-center gap-2">Review moderation <ArrowRight size={14} /></button>
           <button onClick={() => navigate('/admin/ledger')} className="bg-[#0a3d2b] text-white text-[13px] font-semibold py-2.5 rounded-[12px] flex items-center justify-center gap-2">
             View ledger <ArrowRight size={14} />
           </button>
