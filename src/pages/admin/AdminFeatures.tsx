@@ -56,7 +56,7 @@ export default function AdminFeatures() {
     }
 
     // Voice/video controls use the separate Supabase Worker. Their availability
-    // must not prevent Owner/Super Admin from managing D1-backed feature flags.
+    // must not prevent Owner/Super Admin from managing Supabase-backed feature flags.
     try {
       const [callsResult, videoResult] = await Promise.all([
         supabaseWorkerRequest<{ data: AssistanceStatus }>('/api/v1/admin/rpc/admin_call_status', {
@@ -247,7 +247,7 @@ export default function AdminFeatures() {
       {renderAssistance('call')}
       {renderAssistance('video')}
 
-      <p className="text-[10px] text-gray-500 px-1">Video publishing can be enabled once its processor is configured. AI assistance is controlled centrally by the Owner and Super Admin. Changes take effect immediately and are enforced by the D1 Worker. Live voice and video assistance require an active provider and credentials.</p>
+      <p className="text-[10px] text-gray-500 px-1">Video publishing can be enabled once its processor is configured. AI assistance is controlled centrally by the Owner and Super Admin. Changes take effect immediately and are enforced by the Supabase API Worker. Live voice and video assistance require an active provider and credentials.</p>
     </div>
   );
 }
