@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, MessageCircle, Trash2, ArrowLeft, Plus, Archive } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 export default function MyPosts() {
   const navigate = useNavigate();
@@ -13,7 +13,7 @@ export default function MyPosts() {
 
   const load = async () => {
     try {
-      const result = await d1Request<{ data: any[] }>('/api/posts/mine');
+      const result = await supabaseApiRequest<{ data: any[] }>('/api/posts/mine');
       setPosts(result.data || []);
     } catch (error: any) { alert(error.message || 'Could not load posts'); }
     finally { setLoading(false); }
@@ -24,7 +24,7 @@ export default function MyPosts() {
     if (!window.confirm('Delete this post permanently?')) return;
     setDeleting(postId);
     try {
-      await d1Request('/api/posts/' + encodeURIComponent(postId), { method: 'DELETE' });
+      await supabaseApiRequest('/api/posts/' + encodeURIComponent(postId), { method: 'DELETE' });
       setPosts(prev => prev.filter(p => p.id !== postId));
     } catch (error: any) { alert('Could not delete: ' + error.message); }
     finally { setDeleting(null); }
@@ -33,7 +33,7 @@ export default function MyPosts() {
   const handleArchive = async (postId: string) => {
     if (!window.confirm('Archive this post? You can restore it later.')) return;
     try {
-      await d1Request('/api/posts/' + encodeURIComponent(postId) + '/archive', { method: 'POST' });
+      await supabaseApiRequest('/api/posts/' + encodeURIComponent(postId) + '/archive', { method: 'POST' });
       setPosts(prev => prev.filter(p => p.id !== postId));
     } catch (error: any) { alert(error.message || 'Could not archive post'); }
   };
