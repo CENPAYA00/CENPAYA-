@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, User, Mail, Phone, MapPin, Info, Crown, Calendar } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import Select from '../components/Select';
 import DobPicker from '../components/DobPicker';
 import PhoneInput from '../components/PhoneInput';
@@ -42,8 +42,8 @@ export default function SettingsPersonal() {
     const load = async () => {
       try {
         const [profileResult, countryResult] = await Promise.all([
-          d1Request<{ data: any }>('/api/me/personal-details'),
-          d1Request<{ data: any[] }>('/api/countries'),
+          supabaseApiRequest<{ data: any }>('/api/me/personal-details'),
+          supabaseApiRequest<{ data: any[] }>('/api/countries'),
         ]);
         const countryData = (countryResult.data || []).map((c: any) => ({
           ...c, code: c.country_code || c.code, phone_prefix: c.phone_prefix || '',
@@ -103,7 +103,7 @@ export default function SettingsPersonal() {
     setSuccessMsg('');
     const fullPhone = phoneNumber.trim() ? `${phonePrefix} ${phoneNumber.trim()}` : null;
     try {
-      await d1Request('/api/me/personal-details', {
+      await supabaseApiRequest('/api/me/personal-details', {
         method: 'PATCH',
         body: JSON.stringify({
           username: username !== details?.username ? username : undefined,
