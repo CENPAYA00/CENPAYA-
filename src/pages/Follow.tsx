@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users, UserPlus, Sparkles, UserCheck, UserRoundPlus } from 'lucide-react';
 import FollowRow from '../components/FollowRow';
-import { d1Me, d1Request } from '../lib/d1Api';
+import { supabaseGetCurrentUser, supabaseApiRequest } from '../lib/supabaseApi';
 
 type Tab = 'following' | 'followers' | 'friends' | 'requests' | 'suggestions';
 export default function Follow() {
@@ -17,14 +17,14 @@ export default function Follow() {
 
   const load = async () => {
     try {
-      const me = await d1Me();
+      const me = await supabaseGetCurrentUser();
       const userId = me.user.id;
       const [followingResult, followersResult, friendsResult, requestsResult, suggestionsResult] = await Promise.all([
-        d1Request<{data:any[]}>(`/api/profiles/${encodeURIComponent(userId)}/following`),
-        d1Request<{data:any[]}>(`/api/profiles/${encodeURIComponent(userId)}/followers`),
-        d1Request<{data:any[]}>('/api/me/friends'),
-        d1Request<{data:any[]}>('/api/me/follow-requests'),
-        d1Request<{data:any[]}>('/api/profiles/suggestions'),
+        supabaseApiRequest<{data:any[]}>(`/api/profiles/${encodeURIComponent(userId)}/following`),
+        supabaseApiRequest<{data:any[]}>(`/api/profiles/${encodeURIComponent(userId)}/followers`),
+        supabaseApiRequest<{data:any[]}>('/api/me/friends'),
+        supabaseApiRequest<{data:any[]}>('/api/me/follow-requests'),
+        supabaseApiRequest<{data:any[]}>('/api/profiles/suggestions'),
       ]);
       setFollowing(followingResult.data || []);
       setFollowers(followersResult.data || []);
@@ -38,7 +38,7 @@ export default function Follow() {
 
   const acceptRequest = async (userId: string) => {
     try {
-      await d1Request('/api/me/follow-requests/' + encodeURIComponent(userId) + '/accept', { method: 'POST' });
+      await supabaseApiRequest('/api/me/follow-requests/' + encodeURIComponent(userId) + '/accept', { method: 'POST' });
       const accepted = requests.find(row => row.id === userId);
       setRequests(current => current.filter(row => row.id !== userId));
       if (accepted) {
@@ -49,7 +49,7 @@ export default function Follow() {
   };
   const ignoreRequest = async (userId: string) => {
     try {
-      await d1Request('/api/me/follow-requests/' + encodeURIComponent(userId), { method: 'DELETE' });
+      await supabaseApiRequest('/api/me/follow-requests/' + encodeURIComponent(userId), { method: 'DELETE' });
       setRequests(current => current.filter(row => row.id !== userId));
     } catch (error: any) { alert(error.message || 'Could not ignore request'); }
   };
