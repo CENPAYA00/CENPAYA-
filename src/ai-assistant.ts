@@ -1,7 +1,7 @@
 import type { Env, User } from "./types.js";
 import { rateLimit } from "./auth.js";
 import { handleSearchRoute } from "./search.js";
-import { signD1IdentityAssertion } from "./security.js";
+import { signSupabaseAiReadAssertion } from "./security.js";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type CatalogResult = { id: string; kind: string; title: string; subtitle: string; meta: string; snippet: string; cover: string | null };
@@ -67,13 +67,13 @@ function detectSupabaseReadIntent(query: string): SupabaseReadIntent | null {
 async function readSupabaseContext(env: Env, user: User, query: string): Promise<{ intent: SupabaseReadIntent; records: unknown } | { intent: SupabaseReadIntent; unavailable: true } | null> {
   const intent = detectSupabaseReadIntent(query);
   if (!intent) return null;
-  if (!env.SUPABASE_AI_READ_URL || !env.D1_TO_SUPABASE_HMAC_SECRET || env.D1_TO_SUPABASE_HMAC_SECRET.length < 32) {
+  if (!env.SUPABASE_AI_READ_URL || !env.SUPABASE_AI_HMAC_SECRET || env.SUPABASE_AI_HMAC_SECRET.length < 32) {
     return { intent, unavailable: true };
   }
   try {
     const endpoint = new URL(env.SUPABASE_AI_READ_URL);
     if (endpoint.protocol !== "https:") return { intent, unavailable: true };
-    const assertion = await signD1IdentityAssertion(user.id, env.D1_TO_SUPABASE_HMAC_SECRET);
+    const assertion = await signSupabaseAiReadAssertion(user.id, env.SUPABASE_AI_HMAC_SECRET);
     const response = await fetch(endpoint.toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + assertion },
@@ -138,7 +138,7 @@ export async function handleAiAssistantRoutes(
     return json({ success: true, data: {
       enabled,
       available: enabled && !!env.AI?.run,
-      supabase_read_available: !!env.SUPABASE_AI_READ_URL && !!env.D1_TO_SUPABASE_HMAC_SECRET && env.D1_TO_SUPABASE_HMAC_SECRET.length >= 32,
+      supabase_read_available: !!env.SUPABASE_AI_READ_URL && !!env.SUPABASE_AI_HMAC_SECRET && env.SUPABASE_AI_HMAC_SECRET.length >= 32,
     } });
   }
   if (path === "/api/ai/assistant/chat" && method === "POST") {
