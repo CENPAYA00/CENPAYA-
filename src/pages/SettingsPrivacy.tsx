@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
 import { usePostPrivacy } from '../hooks/usePostPrivacy';
 import PrivacySelector from '../components/PrivacySelector';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 export default function SettingsPrivacy() {
   const navigate = useNavigate();
@@ -13,14 +13,14 @@ export default function SettingsPrivacy() {
   const [saving, setSaving] = useState(false);
   const { privacy, setPrivacy } = usePostPrivacy();
   useEffect(() => {
-    d1Request<{ data?: { profile_visibility?: 'public' | 'followers' | 'nobody'; allow_tagging?: 'everyone' | 'friends' | 'nobody'; default_post_visibility?: any } }>('/api/me/privacy')
+    supabaseApiRequest<{ data?: { profile_visibility?: 'public' | 'followers' | 'nobody'; allow_tagging?: 'everyone' | 'friends' | 'nobody'; default_post_visibility?: any } }>('/api/me/privacy')
       .then(r => { if (r.data?.profile_visibility) setVisibility(r.data.profile_visibility); if (r.data?.allow_tagging) setTagging(r.data.allow_tagging); if (r.data?.default_post_visibility) setPrivacy(r.data.default_post_visibility); })
       .catch((e: any) => alert(e.message || 'Could not load privacy settings'))
       .finally(() => setLoading(false));
   }, [setPrivacy]);
   const save = async () => {
     setSaving(true);
-    try { await d1Request('/api/me/privacy', { method: 'PATCH', body: JSON.stringify({ profile_visibility: visibility, allow_tagging: tagging, default_post_visibility: privacy }) }); alert('Saved'); navigate(-1); }
+    try { await supabaseApiRequest('/api/me/privacy', { method: 'PATCH', body: JSON.stringify({ profile_visibility: visibility, allow_tagging: tagging, default_post_visibility: privacy }) }); alert('Saved'); navigate(-1); }
     catch (e: any) { alert(e.message || 'Could not save privacy settings'); }
     finally { setSaving(false); }
   };
