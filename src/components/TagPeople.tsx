@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Search, X, AtSign, Check } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type Props = {
   selected: any[];
@@ -16,7 +16,7 @@ export default function TagPeople({ selected, onChange }: Props) {
     setQuery(q);
     if (q.trim().length < 2) { setResults([]); return; }
     setSearching(true);
-    try { const result = await d1Request<{ data: any[] }>(`/api/profiles/search?q=${encodeURIComponent(q.trim())}`); setResults((result.data || []).slice(0, 15)); }
+    try { const result = await supabaseApiRequest<{ data: any[] }>(`/api/profiles/search?q=${encodeURIComponent(q.trim())}`); setResults((result.data || []).slice(0, 15)); }
     catch { setResults([]); }
     setSearching(false);
   };
