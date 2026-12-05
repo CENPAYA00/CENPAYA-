@@ -52,7 +52,7 @@ export async function handleVideoLifecycleRoutes(req:Request,env:Env,ctx:Context
   if(!["chat","delivery","listing"].includes(purpose)||!MIME.has(mime))return fail("Invalid video purpose or format");
   if(!Number.isSafeInteger(size)||size<1||size>MAX_BYTES)return fail("Video must not exceed 500 MB",413);
   if(!UUID.test(relatedId))return fail("A valid related record is required");
-  let maxDuration=300;
+  let maxDuration=180;
   if(purpose==="chat"){
    const member=await env.DB.prepare("SELECT 1 FROM chat_thread_members WHERE thread_id=? AND user_id=? AND left_at IS NULL").bind(relatedId,user.id).first();
    if(!member)return fail("Conversation not found",404);
