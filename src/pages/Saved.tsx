@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bookmark, FolderPlus, Folder, Pencil, Play, Trash2, Video } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
 import FeedPostCard from '../components/FeedPostCard';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type SavedFolder = { id: string; name: string; item_count: number };
 export default function Saved() {
@@ -15,13 +15,13 @@ export default function Saved() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const loadFolders = useCallback(async () => {
-    const r = await d1Request<{data:SavedFolder[]}>('/api/saved/folders');
+    const r = await supabaseApiRequest<{data:SavedFolder[]}>('/api/saved/folders');
     setFolders(r.data || []);
   }, []);
   const loadPosts = useCallback(async (folderId: string | null) => {
     setLoading(true); setError('');
     try {
-      const r = await d1Request<{data:any[]}>(folderId ? `/api/saved/folders/${encodeURIComponent(folderId)}/posts` : '/api/posts/saved');
+      const r = await supabaseApiRequest<{data:any[]}>(folderId ? `/api/saved/folders/${encodeURIComponent(folderId)}/posts` : '/api/posts/saved');
       setPosts(r.data || []);
     } catch (e:any) { setError(e.message || 'Could not load saved posts'); }
     finally { setLoading(false); }
@@ -31,28 +31,28 @@ export default function Saved() {
   const createFolder = async () => {
     const name = window.prompt('Name your saved folder');
     if (!name?.trim()) return;
-    try { const r=await d1Request<{data:SavedFolder}>('/api/saved/folders',{method:'POST',body:JSON.stringify({name:name.trim()})}); await loadFolders(); selectFolder(r.data.id); }
+    try { const r=await supabaseApiRequest<{data:SavedFolder}>('/api/saved/folders',{method:'POST',body:JSON.stringify({name:name.trim()})}); await loadFolders(); selectFolder(r.data.id); }
     catch(e:any){setError(e.message || 'Could not create folder');}
   };
   const renameFolder = async () => {
     const folder=folders.find(f=>f.id===activeFolder); if(!folder)return;
     const name=window.prompt('Rename folder',folder.name); if(!name?.trim())return;
-    try{await d1Request('/api/saved/folders/'+encodeURIComponent(folder.id),{method:'PATCH',body:JSON.stringify({name:name.trim()})});await loadFolders();}
+    try{await supabaseApiRequest('/api/saved/folders/'+encodeURIComponent(folder.id),{method:'PATCH',body:JSON.stringify({name:name.trim()})});await loadFolders();}
     catch(e:any){setError(e.message || 'Could not rename folder');}
   };
   const deleteFolder = async () => {
     const folder=folders.find(f=>f.id===activeFolder); if(!folder)return;
     if(!window.confirm(`Delete "${folder.name}"? The posts and videos will remain in All saved.`))return;
-    try{await d1Request('/api/saved/folders/'+encodeURIComponent(folder.id),{method:'DELETE'});setActiveFolder(null);await Promise.all([loadFolders(),loadPosts(null)]);}
+    try{await supabaseApiRequest('/api/saved/folders/'+encodeURIComponent(folder.id),{method:'DELETE'});setActiveFolder(null);await Promise.all([loadFolders(),loadPosts(null)]);}
     catch(e:any){setError(e.message || 'Could not delete folder');}
   };
   const addToFolder = async (postId:string,folderId:string) => {
-    try{await d1Request('/api/posts/'+encodeURIComponent(postId)+'/save',{method:'POST',body:JSON.stringify({folder_id:folderId})});await loadFolders();if(activeFolder)await loadPosts(activeFolder);}
+    try{await supabaseApiRequest('/api/posts/'+encodeURIComponent(postId)+'/save',{method:'POST',body:JSON.stringify({folder_id:folderId})});await loadFolders();if(activeFolder)await loadPosts(activeFolder);}
     catch(e:any){setError(e.message || 'Could not add to folder');}
   };
   const removeFromFolder = async (postId:string) => {
     if(!activeFolder)return;
-    try{await d1Request('/api/posts/'+encodeURIComponent(postId)+'/save',{method:'DELETE',body:JSON.stringify({folder_id:activeFolder})});await Promise.all([loadFolders(),loadPosts(activeFolder)]);}
+    try{await supabaseApiRequest('/api/posts/'+encodeURIComponent(postId)+'/save',{method:'DELETE',body:JSON.stringify({folder_id:activeFolder})});await Promise.all([loadFolders(),loadPosts(activeFolder)]);}
     catch(e:any){setError(e.message || 'Could not remove from folder');}
   };
   if (loading && !posts.length) return <div className="p-4 text-center text-xs">Loading saved content...</div>;
