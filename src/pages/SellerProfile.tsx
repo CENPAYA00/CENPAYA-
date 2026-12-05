@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, UserPlus, MessageCircle, Star, BadgeCheck, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
 import FeedPostCard from '../components/FeedPostCard';
@@ -21,10 +21,10 @@ export default function SellerProfile() {
       if (!id) return;
       try {
         const [meResult, profileResult, postsResult, followResult] = await Promise.all([
-          d1Request<{ user: any }>('/api/me').catch(() => ({ user: null })),
-          d1Request<{ data: any }>(`/api/profiles/${encodeURIComponent(id)}`),
-          d1Request<{ data: any[] }>(`/api/profiles/${encodeURIComponent(id)}/posts`),
-          d1Request<{ following: boolean }>(`/api/profiles/${encodeURIComponent(id)}/follow-status`).catch(() => ({ following: false })),
+          supabaseApiRequest<{ user: any }>('/api/me').catch(() => ({ user: null })),
+          supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(id)}`),
+          supabaseApiRequest<{ data: any[] }>(`/api/profiles/${encodeURIComponent(id)}/posts`),
+          supabaseApiRequest<{ following: boolean }>(`/api/profiles/${encodeURIComponent(id)}/follow-status`).catch(() => ({ following: false })),
         ]);
         setCurrentUserId(meResult.user?.id || null);
         setProfile(profileResult.data);
@@ -41,7 +41,7 @@ export default function SellerProfile() {
     if (currentUserId === id) return alert("You can't follow yourself.");
     const next = !isFollowing;
     try {
-      await d1Request(`/api/profiles/${encodeURIComponent(id)}/follow`, { method: next ? 'POST' : 'DELETE' });
+      await supabaseApiRequest(`/api/profiles/${encodeURIComponent(id)}/follow`, { method: next ? 'POST' : 'DELETE' });
       setIsFollowing(next);
       setProfile((p: any) => p ? { ...p, followers_count: Math.max(0, (p.followers_count || 0) + (next ? 1 : -1)) } : p);
     } catch (error: any) { alert(error.message || 'Could not update follow'); }
@@ -52,7 +52,7 @@ export default function SellerProfile() {
     if (currentUserId === id) return alert("You can't chat with yourself.");
     setStartingChat(true);
     try {
-      const result = await d1Request<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: id }) });
+      const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: id }) });
       navigate(`/chat/${result.id}`);
     } catch (error: any) { alert(error.message || 'Could not start chat'); }
     finally { setStartingChat(false); }
