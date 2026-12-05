@@ -47,7 +47,7 @@ test("rejects a token Supabase does not accept", async () => {
   assert.equal((await exchange(FAKE_JWT + "1", baseEnv(makeDb()))).status, 401);
 });
 
-test("issues a short D1 session for an existing user with the same id", async () => {
+test("issues a short API session for an existing user with the same id", async () => {
   withSupabase({ id: USER_ID, email: "s@x.com", email_confirmed_at: "2026-01-01T00:00:00Z", user_metadata: {} });
   const db = makeDb({ existing: activeUser });
   const response = await exchange(FAKE_JWT + "2", baseEnv(db));
@@ -60,7 +60,7 @@ test("issues a short D1 session for an existing user with the same id", async ()
   assert.equal(db.inserted.length, 1);
 });
 
-test("refuses to merge a D1 profile that has the same email but a different id", async () => {
+test("refuses to merge a Supabase profile that has the same email but a different id", async () => {
   withSupabase({ id: USER_ID, email: "s@x.com", email_confirmed_at: "2026-01-01T00:00:00Z", user_metadata: {} });
   const db = makeDb({ existing: null, sameEmail: { id: "11111111-1111-4111-8111-111111111111" } });
   const response = await exchange(FAKE_JWT + "3", baseEnv(db));
