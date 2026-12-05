@@ -1,7 +1,7 @@
 -- Durable, per-user idempotency for wallet marketplace checkout.
 -- The key is reserved before the order insert so concurrent retries cannot create duplicate orders.
 create table if not exists public.marketplace_checkout_idempotency (
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
   idempotency_key text not null check (char_length(idempotency_key) between 16 and 128),
   status text not null default 'pending' check (status in ('pending','completed')),
   order_id uuid references public.orders(id) on delete set null,
