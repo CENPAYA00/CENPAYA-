@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, HeadphonesIcon, Flag } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import { useI18n } from '../contexts/i18n';
 
@@ -21,7 +21,7 @@ export default function SupportDashboard() {
 
       try {
         const [ticketsResult, disputesRes] = await Promise.all([
-          d1Request<{ data: any[] }>('/api/support/tickets'),
+          supabaseApiRequest<{ data: any[] }>('/api/support/tickets'),
           supabaseWorkerRequest<{ data: { count: number } }>('/api/v1/me/disputes/active-count'),
         ]);
 
