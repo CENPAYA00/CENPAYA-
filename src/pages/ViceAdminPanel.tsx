@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { Shield, Users, ClipboardList, AlertTriangle, MessageSquare, CheckCircle2, Clock } from 'lucide-react';
 
 export default function ViceAdminPanel() {
@@ -16,7 +16,7 @@ export default function ViceAdminPanel() {
     try {
       let workspaceProfile: any = null;
       try {
-        const d1Profile = await d1Request<{ data: any }>('/api/team/workspace/profile');
+        const d1Profile = await supabaseApiRequest<{ data: any }>('/api/team/workspace/profile');
         if (d1Profile.data?.ok) workspaceProfile = d1Profile.data;
       } catch { /* Legacy appointments may still be served by the existing team service. */ }
       if (!workspaceProfile) {
@@ -33,9 +33,9 @@ export default function ViceAdminPanel() {
       const canSeeMetrics = ['owner','super_admin'].includes(role) || permissions.includes('can_view_team_metrics');
       const canManageEscalations = ['owner','super_admin'].includes(role) || permissions.includes('can_manage_escalations');
       const [d1Overview, summary, queue] = await Promise.all([
-        canSeeMetrics ? d1Request<{data:any}>('/api/team/workspace/overview').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:false}}),
+        canSeeMetrics ? supabaseApiRequest<{data:any}>('/api/team/workspace/overview').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:false}}),
         canSeeMetrics ? supabaseWorkerRequest<{ data: any }>('/api/v1/admin/rpc/team_admin_overview', { method: 'POST', body: JSON.stringify({ args: {} }) }).catch(() => ({ data: { ok: false } })) : Promise.resolve({ data: { ok: true, overview: null } }),
-        canManageEscalations ? d1Request<{data:any}>('/api/team/escalations').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:true,escalations:[]}}),
+        canManageEscalations ? supabaseApiRequest<{data:any}>('/api/team/escalations').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:true,escalations:[]}}),
       ]);
       setOverview(d1Overview.data?.ok ? d1Overview.data.overview : summary.data?.ok ? summary.data.overview || null : null);
       setEscalations(queue.data?.ok ? queue.data.escalations || [] : []);
@@ -50,7 +50,7 @@ export default function ViceAdminPanel() {
     const note = status === 'resolved' ? window.prompt('Resolution note (required):') : null;
     if (status === 'resolved' && !note?.trim()) return;
     try {
-      await d1Request(`/api/team/escalations/${id}`, {
+      await supabaseApiRequest(`/api/team/escalations/${id}`, {
         method: 'PATCH', body: JSON.stringify({ status, resolution_note: note }),
       });
       await load();
