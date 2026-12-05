@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Ban, UserX } from 'lucide-react';
-import { d1Request } from '../lib/d1Api';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 
 export default function SettingsBlocking() {
   const navigate = useNavigate();
   const [blocked, setBlocked] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const load = async () => {
-    try { const r = await d1Request<{ data: any[] }>('/api/me/blocked-users'); setBlocked(r.data || []); }
+    try { const r = await supabaseApiRequest<{ data: any[] }>('/api/me/blocked-users'); setBlocked(r.data || []); }
     catch (e: any) { alert(e.message || 'Could not load blocked users'); }
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
   const unblock = async (id: string) => {
-    try { await d1Request('/api/me/blocked-users/' + encodeURIComponent(id), { method: 'DELETE' }); setBlocked(prev => prev.filter(b => b.id !== id)); }
+    try { await supabaseApiRequest('/api/me/blocked-users/' + encodeURIComponent(id), { method: 'DELETE' }); setBlocked(prev => prev.filter(b => b.id !== id)); }
     catch (e: any) { alert(e.message || 'Could not unblock user'); }
   };
   if (loading) return <div className="p-4 text-center text-xs">Loading...</div>;
