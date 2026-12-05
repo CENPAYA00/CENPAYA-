@@ -1,11 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { constantTimeEqual, signD1IdentityAssertion } from "../.test-build/security.js";
+import { constantTimeEqual, signSupabaseAiReadAssertion } from "../.test-build/security.js";
 
 globalThis.crypto ??= webcrypto;
 
-const secret = "test-only-d1-to-supabase-hmac-secret-with-more-than-32-bytes";
+const secret = "test-only-supabase-ai-hmac-secret-with-more-than-32-bytes";
 const userId = "8d4c4d42-5b92-4bd3-9f9d-8f3e8f9e5c11";
 
 function decode(value) {
@@ -13,9 +13,9 @@ function decode(value) {
   return Buffer.from(base64 + "=".repeat((4 - base64.length % 4) % 4), "base64");
 }
 
-void describe("D1 identity assertion signing", () => {
+void describe("Supabase AI-read assertion signing", () => {
   void it("signs a 120-second assertion with the expected issuer, audience, subject and unique jti", async () => {
-    const token = await signD1IdentityAssertion(userId, secret);
+    const token = await signSupabaseAiReadAssertion(userId, secret);
     const [headerPart, payloadPart, signaturePart] = token.split(".");
     const header = JSON.parse(decode(headerPart).toString("utf8"));
     const claims = JSON.parse(decode(payloadPart).toString("utf8"));
