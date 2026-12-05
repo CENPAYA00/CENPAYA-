@@ -113,24 +113,24 @@ export async function handleSearchRoute(request:Request,env:Env,viewerId:string|
   const cached=await cacheGet(env,cacheKey);
   if(cached)return json({success:true,data:cached,source:"cache"});
   // AutoRAG does not provide a guaranteed cross-entity authorization contract.
-  // Verify both posts and marketplace records directly in D1 for "all" searches.
+  // Verify both posts and marketplace records directly in Supabase for "all" searches.
   if(kind==="all"){
     const fallback=await fallbackSearch(env,url,q,kind,limit,viewerId);
     await cachePut(env,cacheKey,fallback,60);
-    return json({success:true,data:fallback,source:"d1-verified-all"});
+    return json({success:true,data:fallback,source:"supabase-verified-all"});
   }
   const ai=env.AI,aiSearchName=env.AI_SEARCH_NAME;
   if(!ai||!aiSearchName){
     const fallback=await fallbackSearch(env,url,q,kind,limit,viewerId);
     await cachePut(env,cacheKey,fallback,60);
-    return json({success:true,data:fallback,source:"d1-fallback"});
+    return json({success:true,data:fallback,source:"supabase-fallback"});
   }
   let raw:unknown;
   try{raw=await ai.autorag(aiSearchName).search({query:q,rewrite_query:true,max_num_results:limit});}
   catch{
     const fallback=await fallbackSearch(env,url,q,kind,limit,viewerId);
     await cachePut(env,cacheKey,fallback,60);
-    return json({success:true,data:fallback,source:"d1-fallback"});
+    return json({success:true,data:fallback,source:"supabase-fallback"});
   }
   const root=asRecord(raw),hits=asRecord(root.hits);
   const rawResults=Array.isArray(root.data)?root.data:Array.isArray(root.results)?root.results:Array.isArray(hits.hits)?hits.hits:[];
@@ -153,7 +153,7 @@ export async function handleSearchRoute(request:Request,env:Env,viewerId:string|
     (kind==="services"&&item.kind==="service")
   ));
   const ids=[...new Set(normalized.map(item=>item.id))].slice(0,limit);
-  if(!ids.length){const fallback=await fallbackSearch(env,url,q,kind,limit,viewerId);await cachePut(env,cacheKey,fallback,60);return json({success:true,data:fallback,source:"d1-fallback"});}
+  if(!ids.length){const fallback=await fallbackSearch(env,url,q,kind,limit,viewerId);await cachePut(env,cacheKey,fallback,60);return json({success:true,data:fallback,source:"supabase-fallback"});}
   const placeholders=ids.map(()=>"?").join(",");
   let verified:SearchHit[]=[];
   const hitMap=new Map(normalized.map(item=>[item.id,item]));
@@ -197,8 +197,8 @@ export async function handleSearchRoute(request:Request,env:Env,viewerId:string|
     }).filter(item=>kind==="all"||kind==="market"||(kind==="services"&&item.kind==="service")||
       (kind==="listing"&&item.kind==="listing")||(kind==="service"&&item.kind==="service"));
   }
-  if(!verified.length){const fallback=await fallbackSearch(env,url,q,kind,limit,viewerId);await cachePut(env,cacheKey,fallback,60);return json({success:true,data:fallback,source:"d1-fallback"});}
-  // D1 does not guarantee the same row order as AutoRAG. Restore semantic
+  if(!verified.length){const fallback=await fallbackSearch(env,url,q,kind,limit,viewerId);await cachePut(env,cacheKey,fallback,60);return json({success:true,data:fallback,source:"supabase-fallback"});}
+  // Supabase does not guarantee the same row order as AutoRAG. Restore semantic
   // relevance order after authorization and visibility checks.
   const relevanceOrder=new Map(ids.map((id,index)=>[id,index]));
   verified.sort((a,b)=>(relevanceOrder.get(a.id)??Number.MAX_SAFE_INTEGER)-(relevanceOrder.get(b.id)??Number.MAX_SAFE_INTEGER));
