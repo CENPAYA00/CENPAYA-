@@ -124,7 +124,7 @@ export default function CreateService() {
           method: 'POST',
           body: JSON.stringify({ title: packageTitle.trim(), description: packageDescription.trim(), price: Number(packagePrice), delivery_days: Number(packageDays) || Number(deliveryDays) || 3, revisions: Number(packageRevisions) || 0, features: [] }),
         });
-      } catch (packageError: unknown) {
+      } catch {
         alert('Your service was published, but its package could not be saved. Open the service page and contact support before trying to publish it again.');
         navigate(`/service/${result.id}`);
         return;
