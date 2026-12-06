@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { ArrowLeft, Upload, FileText, X, Image as ImageIcon, Zap } from 'lucide-react';
@@ -7,13 +7,6 @@ import { compressImage } from '../utils/compressImage';
 import { useI18n } from '../contexts/i18n';
 import Select from '../components/Select';
 
-const CATEGORIES = [
-  'Writing', 'Design', 'Business', 'Software', 'Translation',
-  'Freelance Design', 'Web Development', 'App Development',
-  'Graphic Design', 'Content Writing', 'Tutoring', 'Repairs',
-  'Event Planning', 'Photography', 'Ebooks', 'Poems',
-];
-
 export default function CreateService() {
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -21,7 +14,14 @@ export default function CreateService() {
   const docRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Writing');
+  const [category, setCategory] = useState('');
+  const [categories, setCategories] = useState<Array<{id:string;name:string}>>([]);
+  const [categoryLoading, setCategoryLoading] = useState(true);
+  const [packageTitle, setPackageTitle] = useState('Standard');
+  const [packageDescription, setPackageDescription] = useState('');
+  const [packagePrice, setPackagePrice] = useState('');
+  const [packageDays, setPackageDays] = useState('3');
+  const [packageRevisions, setPackageRevisions] = useState('1');
   const [description, setDescription] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -34,6 +34,22 @@ export default function CreateService() {
   const [loading, setLoading] = useState(false);
   const [boostAfterPublish, setBoostAfterPublish] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    supabaseApiRequest<{data:Array<{id:string;name:string;category_type:string}>}>('/api/market/categories')
+      .then(({data}) => {
+        if (!active) return;
+        const available = (data || []).filter(row => row.category_type === 'service' || row.category_type === 'both');
+        setCategories(available);
+        setCategory(current => current || available[0]?.id || '');
+      })
+      .catch((error: unknown) => {
+        if (active) setErrorMsg(error instanceof Error ? error.message : 'Could not load service categories');
+      })
+      .finally(() => { if (active) setCategoryLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const handleImagePick = (files: FileList) => {
     const arr = Array.from(files);
@@ -52,6 +68,8 @@ export default function CreateService() {
     setErrorMsg('');
     if (!title.trim() || title.trim().length < 3) return setErrorMsg('Title must be at least 3 characters.');
     if (!description.trim()) return setErrorMsg('Description is required.');
+    if (!category) return setErrorMsg('Choose a service category.');
+    if (!packageTitle.trim() || !packagePrice || Number(packagePrice) <= 0) return setErrorMsg('Enter a valid service package title and price.');
 
     if (!usePriceRange && (!price || Number(price) <= 0)) return setErrorMsg('Enter a valid starting price.');
     if (usePriceRange && (!priceMin || Number(priceMin) <= 0)) return setErrorMsg('Enter a valid minimum price.');
@@ -101,7 +119,11 @@ export default function CreateService() {
 
       const indicator = result.ai_indicator;
       const indicatorNote = indicator ? ` AI Indicator: text ${indicator.text?.classification || 'pending'}, media ${indicator.media?.classification || 'pending'}.` : '';
-      alert('Service published!' + indicatorNote);
+      await supabaseApiRequest(`/api/market/listings/${encodeURIComponent(result.id)}/packages`, {
+        method: 'POST',
+        body: JSON.stringify({ title: packageTitle.trim(), description: packageDescription.trim(), price: Number(packagePrice), delivery_days: Number(packageDays) || Number(deliveryDays) || 3, revisions: Number(packageRevisions) || 0, features: [] }),
+      });
+      alert('Service and package published!' + indicatorNote);
       navigate(boostAfterPublish ? `/boosted?type=listing&id=${encodeURIComponent(result.id)}` : `/service/${result.id}`);
     } catch (e: any) {
       setErrorMsg(e.message || 'Could not publish service.');
@@ -136,8 +158,9 @@ export default function CreateService() {
             label={t('category')}
             value={category}
             onChange={setCategory}
-            options={CATEGORIES.map(c => ({ value: c, label: c }))}
-            placeholder={t('choose_category')}
+            options={categories.map(c => ({ value: c.id, label: c.name }))}
+            placeholder={categoryLoading ? 'Loading categories…' : t('choose_category')}
+            disabled={categoryLoading || categories.length === 0}
           />
         </div>
 
@@ -261,6 +284,20 @@ export default function CreateService() {
           placeholder="3"
           className="w-full p-2.5 border border-gray-200 dark:border-darkline rounded-lg text-xs bg-gray-50 dark:bg-darkbg"
         />
+      </div>
+
+      <div className="bg-white dark:bg-darkcard p-3 rounded-2xl shadow-sm mb-3">
+        <h2 className="text-[11px] font-bold text-navy dark:text-white mb-2">Service package</h2>
+        <label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-1">Package name</label>
+        <input value={packageTitle} onChange={e => setPackageTitle(e.target.value)} placeholder="Standard" className="w-full p-2.5 border border-gray-200 dark:border-darkline rounded-lg text-xs bg-gray-50 dark:bg-darkbg mb-2" />
+        <label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-1">What is included?</label>
+        <textarea value={packageDescription} onChange={e => setPackageDescription(e.target.value)} rows={2} placeholder="Describe exactly what the buyer receives" className="w-full p-2.5 border border-gray-200 dark:border-darkline rounded-lg text-xs bg-gray-50 dark:bg-darkbg mb-2 resize-none" />
+        <label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-1">Package price (XAF)</label>
+        <input type="number" min="1" value={packagePrice} onChange={e => setPackagePrice(e.target.value)} placeholder="5000" className="w-full p-2.5 border border-gray-200 dark:border-darkline rounded-lg text-xs bg-gray-50 dark:bg-darkbg mb-2" />
+        <div className="grid grid-cols-2 gap-2">
+          <div><label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-1">Delivery days</label><input type="number" min="1" max="365" value={packageDays} onChange={e => setPackageDays(e.target.value)} className="w-full p-2.5 border border-gray-200 dark:border-darkline rounded-lg text-xs bg-gray-50 dark:bg-darkbg" /></div>
+          <div><label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-1">Revisions</label><input type="number" min="0" max="50" value={packageRevisions} onChange={e => setPackageRevisions(e.target.value)} className="w-full p-2.5 border border-gray-200 dark:border-darkline rounded-lg text-xs bg-gray-50 dark:bg-darkbg" /></div>
+        </div>
       </div>
 
       {errorMsg && (
