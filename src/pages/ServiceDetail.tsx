@@ -49,8 +49,8 @@ export default function ServiceDetail() {
   const handleOrder = () => {
     if (!service) return;
     if (isOwn) return;
-    const pkgParam = selectedPkg ? `&package=${selectedPkg.id}` : '';
-    navigate(`/checkout?service=${service.id}${pkgParam}`);
+    if (!selectedPkg) { navigate(`/checkout?service=${service.id}`); return; }
+    navigate(`/service-order/new?service=${encodeURIComponent(service.id)}&package=${encodeURIComponent(selectedPkg.id)}`);
   };
 
   const handleChat = async () => {
