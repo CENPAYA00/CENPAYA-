@@ -24,7 +24,9 @@ The following escrow migration source has now been recorded on `main`:
 - [`20261206010522_repair_escrow_disputes_pricing_and_grants.sql`](../migrations/20261206010522_repair_escrow_disputes_pricing_and_grants.sql)
 - [`20261206115533_escrow_hardening_state_machine_insert_sanitize_reconcile.sql`](../migrations/20261206115533_escrow_hardening_state_machine_insert_sanitize_reconcile.sql)
 
-The live Supabase migration registry reports the second migration as applied. The current live database also reports a later migration named `escrow_sanitize_insert_drop_order_type_rule` (version `20261206115604`); its original SQL body has not yet been recovered into this repository. Do not assume the two files above represent every later escrow change.
+The live Supabase migration registry reports the second migration as applied. The current live database also reports a later migration named `escrow_sanitize_insert_drop_order_type_rule` (version `20261206115604`); its original SQL body has not yet been recovered into this repository. Do not assume the two files above represent every later live escrow change.
+
+A separate repository-only follow-up, [`20261206120500_fix_escrow_reconcile_product_dispute_scope.sql`](../migrations/20261206120500_fix_escrow_reconcile_product_dispute_scope.sql), tightens the reconciliation query so a service dispute with a coincidentally matching UUID cannot mask a missing product dispute. This follow-up has **not** been applied to production.
 
 ## Important limitations
 
@@ -32,7 +34,7 @@ The snapshot is **not a complete database restore** and must not be treated as t
 
 The snapshot is intentionally stored outside `supabase/migrations/` so that Supabase CLI does not automatically treat it as a pending production migration. It has not been executed against production.
 
-The escrow migration files are repository source recovery for migrations already recorded as applied remotely. They were committed to GitHub only; they were not executed against production as part of this repository update.
+The escrow migration files are repository source recovery for migrations already recorded as applied remotely, except for the explicitly identified reconciliation follow-up. They were committed to GitHub only; they were not executed against production as part of this repository update.
 
 ## Recovery plan
 
