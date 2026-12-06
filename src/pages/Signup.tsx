@@ -73,6 +73,7 @@ export default function Signup() {
             gender,
             date_of_birth: dob,
             preferred_language: lang === 'fr' ? 'fr' : 'en',
+            referral_code: new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase() || null,
           },
         },
       });
