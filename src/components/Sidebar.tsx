@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState, useRef } from 'react';
 import {
-  X, User, Wallet, Store, ShoppingBag, Sparkles, Users,
+  X, User, Wallet, Store, ShoppingBag, Sparkles, Users, Bot,
   Video, Bookmark, Settings, Shield, ChevronRight,
   MessageCircle, HeadphonesIcon, Globe, Link2, Crown, FileText, Briefcase, PlusCircle, Zap, Ticket
 } from 'lucide-react';
@@ -170,6 +170,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           </Section>
 
           <Section label="Social">
+            <Item icon={<Bot size={18} />} label="CenPaya Assistant" onClick={() => go('/ai-assistant')} />
             <Item icon={<Users size={18} />} label="Follow" onClick={() => go('/follow')} />
             <Item icon={<Video size={18} />} label="Reels" onClick={() => go('/reels')} />
             <Item icon={<Bookmark size={18} />} label="Saved" onClick={() => go('/saved')} />
