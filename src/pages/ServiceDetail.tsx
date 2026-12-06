@@ -61,7 +61,7 @@ export default function ServiceDetail() {
 
     setStartingChat(true);
     try {
-      const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: service.seller_id }) });
+      const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', { method: 'POST', body: JSON.stringify({ user_id: service.seller_id, listing_id: service.id }) });
       navigate(`/chat/${result.id}`);
     } catch (error: any) { alert(error.message || 'Could not start chat'); }
     finally { setStartingChat(false); }
