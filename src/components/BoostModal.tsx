@@ -16,10 +16,12 @@ export default function BoostModal({
   const [selectedTier, setSelectedTier] = useState<Tier | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       supabaseWorkerRequest<{ data: Tier[] }>('/api/v1/boosts/tiers'),
       supabaseWorkerRequest<{ data: any }>('/api/v1/boosts/eligibility')
@@ -32,7 +34,7 @@ export default function BoostModal({
         if (match) setSelectedTier(match);
       }
     }).catch((error: unknown) => {
-      alert(error instanceof Error ? error.message : 'Could not load boost options.');
+      setLoadError(error instanceof Error ? error.message : 'Could not load boost options.');
     }).finally(() => setLoading(false));
   }, [isOpen, initialPlanId]);
 
@@ -93,6 +95,9 @@ export default function BoostModal({
         </div>
 
         <div className="p-4 overflow-y-auto flex-1">
+          {loading && <p className="text-[12px] text-mute py-6 text-center">Loading boost plans…</p>}
+          {loadError && <p role="alert" className="text-[12px] text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 mb-4">{loadError}</p>}
+          {!loading && !loadError && tiers.length === 0 && <p className="text-[12px] text-mute py-6 text-center">No boost plans are available right now.</p>}
           {elig?.is_member && (
             <div className="bg-[#eaf6ef] dark:bg-[#12935a]/10 border border-[#12935a]/20 rounded-[16px] p-4 mb-5 flex items-start gap-3">
               <Sparkles size={20} className="text-[#12935a] mt-0.5 shrink-0" />
