@@ -24,7 +24,7 @@ The following escrow migration source has now been recorded on `main`:
 - [`20261206010522_repair_escrow_disputes_pricing_and_grants.sql`](../migrations/20261206010522_repair_escrow_disputes_pricing_and_grants.sql)
 - [`20261206115533_escrow_hardening_state_machine_insert_sanitize_reconcile.sql`](../migrations/20261206115533_escrow_hardening_state_machine_insert_sanitize_reconcile.sql)
 
-The live Supabase migration registry reports the second migration as applied. The current live database also reports a later migration named `escrow_sanitize_insert_drop_order_type_rule` (version `20261206115604`); its original SQL body has not yet been recovered into this repository. Do not assume the two files above represent every later live escrow change.
+The live Supabase migration registry reports the second migration as applied. It also reports a later migration named `escrow_sanitize_insert_drop_order_type_rule` (version `20261206115604`). The registry does not retain that migration's SQL body, and a repository search found no copy of it. The current live `public.orders_sanitize_insert()` definition has therefore been captured in the production reconciliation snapshot as a verified end-state definition. This is **not** the original historical migration body, so the missing migration remains unrecovered and must not be recreated by guessing.
 
 A separate repository-only follow-up, [`20261206120500_fix_escrow_reconcile_product_dispute_scope.sql`](../migrations/20261206120500_fix_escrow_reconcile_product_dispute_scope.sql), tightens the reconciliation query so a service dispute with a coincidentally matching UUID cannot mask a missing product dispute. This follow-up has **not** been applied to production.
 
