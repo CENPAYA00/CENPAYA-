@@ -76,7 +76,7 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
   }
   if(path==="/api/chat/threads"&&method==="GET"){
     if(!user)return fail("Unauthorized",401);
-    const rows=await env.DB.prepare(`SELECT t.id,t.thread_type,t.title,t.created_by,t.last_message_at,t.created_at,
+    const rows=await env.DB.prepare(`SELECT t.id,t.thread_type,t.title,t.created_by,t.last_message_at,t.created_at,t.listing_id,t.listing_snapshot,
       otherUser.id AS other_user_id,otherUser.username AS other_username,otherUser.avatar_url AS other_avatar,otherUser.is_demo AS is_demo,otherUser.last_active_at AS other_last_active_at,
       (SELECT m.message_text FROM chat_messages m WHERE m.thread_id=t.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
        (SELECT m.sender_id FROM chat_messages m WHERE m.thread_id=t.id ORDER BY m.created_at DESC LIMIT 1) AS last_sender_id,
@@ -92,25 +92,33 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
   if(path==="/api/chat/direct"&&method==="POST"){
     if(!user)return fail("Unauthorized",401);
     const b=await body(request);if(!b)return fail("Valid JSON body required");
-    const other=str(b.user_id,64);
+    const other=str(b.user_id,64),listingId=str(b.listing_id,64);
     if(!UUID.test(other)||other===user.id)return fail("A valid other user is required");
     const target=await env.DB.prepare("SELECT id FROM users WHERE id=? AND account_status='active' AND banned=0 AND deleted_at IS NULL").bind(other).first();
     if(!target)return fail("User not found",404);
     const blocked=await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,other,other,user.id).first();
     if(blocked)return fail("Messaging is unavailable for this user",403);
-    const directKey=[user.id,other].sort().join(":");
+    let listingSnapshot:Record<string,unknown>|null=null;
+    if(listingId){
+      if(!UUID.test(listingId))return fail("Invalid marketplace listing");
+      const listing=await env.DB.prepare("SELECT id,seller_id,title,price_amount,currency_code,listing_type,images_json FROM marketplace_listings WHERE id=? AND status='active' AND moderation_status='approved' AND deleted_at IS NULL").bind(listingId).first<Record<string,unknown>>();
+      if(!listing||listing.seller_id!==other)return fail("Marketplace listing not found",404);
+      listingSnapshot={id:listing.id,title:listing.title,price:listing.price_amount,currency_code:listing.currency_code,listing_type:listing.listing_type,images:listing.images_json};
+    }
+    const pairKey=[user.id,other].sort().join(":");
+    const directKey=listingId?pairKey+":listing:"+listingId:pairKey;
     const existing=await env.DB.prepare("SELECT id FROM chat_threads WHERE direct_key=?").bind(directKey).first<{id:string}>();
-    if(existing){await env.DB.prepare("UPDATE chat_thread_members SET left_at=NULL WHERE thread_id=? AND user_id IN (?,?)").bind(existing.id,user.id,other).run();return json({success:true,id:existing.id,existing:true});}
+    if(existing){await env.DB.prepare("UPDATE chat_thread_members SET left_at=NULL WHERE thread_id=? AND user_id IN (?,?)").bind(existing.id,user.id,other).run();return json({success:true,id:existing.id,existing:true,listing_id:listingId||null});}
     const id=uuid();
     try{
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO chat_threads(id,thread_type,direct_key,created_by) VALUES(?,'direct',?,?)").bind(id,directKey,user.id),
+        env.DB.prepare("INSERT INTO chat_threads(id,thread_type,direct_key,created_by,listing_id,listing_snapshot) VALUES(?,'direct',?,?,?,?)").bind(id,directKey,user.id,listingId||null,listingSnapshot?JSON.stringify(listingSnapshot):null),
         env.DB.prepare("INSERT INTO chat_thread_members(thread_id,user_id,role) VALUES(?,?, 'member'),(?,?, 'member')").bind(id,user.id,id,other)
       ]);
-      return json({success:true,id},201);
+      return json({success:true,id,listing_id:listingId||null},201);
     }catch{
       const raced=await env.DB.prepare("SELECT id FROM chat_threads WHERE direct_key=?").bind(directKey).first<{id:string}>();
-      return raced?json({success:true,id:raced.id,existing:true}):fail("Unable to create conversation",409);
+      return raced?json({success:true,id:raced.id,existing:true,listing_id:listingId||null}):fail("Unable to create conversation",409);
     }
   }
   const chatMessageAction=path.match(/^\/api\/chat\/threads\/([^/]+)\/messages\/([^/]+)$/);
