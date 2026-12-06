@@ -52,10 +52,10 @@ export default function Profile() {
         });
 
         const [postsResult, listingsResult, servicesResult, socialResult] = await Promise.all([
-          supabaseApiRequest<{ data: any[] }>('/api/posts/mine').catch(() => ({ data: [] })),
-          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings').catch(() => ({ data: [] })),
-          supabaseApiRequest<{ data: any[] }>('/api/market/my-services').catch(() => ({ data: [] })),
-          supabaseApiRequest<{ data: { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } }>('/api/me/social-summary').catch(() => ({ data: {} })),
+          supabaseApiRequest<{ data: any[] }>('/api/posts/mine').catch(() => ({ data: [] as any[] })),
+          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings').catch(() => ({ data: [] as any[] })),
+          supabaseApiRequest<{ data: any[] }>('/api/market/my-services').catch(() => ({ data: [] as any[] })),
+          supabaseApiRequest<{ data: { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } }>('/api/me/social-summary').catch(() => ({ data: {} as { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } })),
         ]);
         const postRows = (postsResult.data || []).map((post: any) => ({
           ...post,
