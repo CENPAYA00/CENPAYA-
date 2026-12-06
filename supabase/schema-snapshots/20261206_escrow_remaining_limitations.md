@@ -20,7 +20,7 @@ This is a read-only audit record. It does not apply database changes or change d
 - The three legacy trigger helper functions named `release_escrow_on_status_change()`, `require_delivery_before_release()`, and `set_auto_release_deadline()` are absent from the live function catalog.
 - The separate legacy function `auto_release_service_orders()` still exists. It has no catalog dependency references, is not called by the active cron job, and no call site was found in the accessible `main` or `Api-worker` repository sources. Its historical payout logic differs from the current milestone settlement path. It is a removal candidate, but external deployed callers have not been ruled out, so it was not dropped.
 
-## Remaining issues requiring implementation
+## Staff dispute-record repair prepared (repository-only)\n\nMigration [`20261206123000_fix_staff_escrow_dispute_records.sql`](../migrations/20261206123000_fix_staff_escrow_dispute_records.sql) now prepares the staff dispute-record repair. It adds an explicit `raised_by_type` (`party` or `staff`), updates the dispute validation trigger to authorize staff-raised records only for owners/super-admins, and changes `admin_escrow_action(..., 'dispute', ...)` to create a typed `order_disputes` row before marking the product/service escrow disputed. It also preserves the staff actor in `raised_by` and the admin audit log, locks the target order row, and avoids duplicate cases under the current unique-index rules. This migration is committed to GitHub only; it has **not** been applied to production or tested against live rows.\n\n## Remaining issues requiring implementation
 
 ### 1. Staff dispute actions can bypass case creation
 
