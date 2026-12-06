@@ -98,7 +98,8 @@ export default function Market() {
             const aiMedia = l.ai_media_classification;
             const aiVideo = l.ai_video_classification;
             return (
-              <div key={l.id} className="bg-white dark:bg-darkcard rounded-[20px] shadow-sm overflow-hidden flex flex-col border border-gray-100 dark:border-darkline">
+              <div key={l.id} className="flex flex-col gap-2">
+                <div className="bg-white dark:bg-darkcard rounded-[20px] shadow-sm overflow-hidden flex flex-col border border-gray-100 dark:border-darkline">
                 <button onClick={() => navigate(`/listing/${l.id}`)} className="w-full aspect-square bg-gray-100 dark:bg-darkline relative">
                   {cover ? (
                     <img src={cover} alt="" className="w-full h-full object-cover" loading="lazy" />
@@ -118,7 +119,10 @@ export default function Market() {
                   {(aiText === 'possible_ai_generated' || aiText === 'possible_ai_assisted' || aiMedia === 'possible_ai_generated') && <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-1">AI indicator: possible AI signals · not proof</p>}
                   {l.location_city && <p className="text-[11px] text-mute mt-0.5">{l.location_city}</p>}
                   
-                  <InlineBoostBar 
+                  
+                </div>
+              </div>
+              <InlineBoostBar 
                     itemId={l.id} 
                     kind="listing" 
                     isOwner={meId === l.seller_id} 
@@ -127,8 +131,7 @@ export default function Market() {
                       setSelectedPlanId(plan.id); 
                     }} 
                   />
-                </div>
-              </div>
+            </div>
             );
           })}
         </div>
