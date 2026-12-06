@@ -18,6 +18,7 @@ import { handleAdminRoutes } from "./admin.js";
 import { handleTeamWorkspaceRoutes } from "./team-workspace.js";
 import { handleAiAssistantRoutes } from "./ai-assistant.js";
 import { handleAiIndicatorRoutes } from "./ai-indicator.js";
+import { handleReferralRoutes } from "./referrals.js";
 /** Bind the Supabase-backed database for this invocation (service-role key stays server-side). */
 function withDb(env: Env): Env {
   return { ...env, DB: createDb(env) as SupabaseDatabase };
@@ -60,6 +61,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
     catch{return fail("Database unavailable",503);}
   }
   const user=await auth(request,env);
+  const referralResponse=await handleReferralRoutes(env,{path,method,user});
+  if(referralResponse)return referralResponse;
   const aiAssistantResponse=await handleAiAssistantRoutes(request,env,path,method,user);
   if(aiAssistantResponse)return aiAssistantResponse;
   const aiIndicatorResponse=await handleAiIndicatorRoutes(request,env,path,method,user);
