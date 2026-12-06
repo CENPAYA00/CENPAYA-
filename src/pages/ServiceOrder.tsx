@@ -68,7 +68,7 @@ export default function ServiceOrder() {
           existingOrder = result.data;
           setOrder(existingOrder);
         } catch (error: unknown) {
-          setErrorMsg(error instanceof Error ? error.message : 'Service orders are unavailable until the financial schema is migrated.');
+          setErrorMsg(error instanceof Error ? error.message : 'Service orders are unavailable from the configured financial Worker.');
           setLoading(false);
           return;
         }
@@ -270,7 +270,7 @@ export default function ServiceOrder() {
         </div>
 
         <div className="bg-amber-50 border border-amber-200 text-amber-800 text-[11px] p-3 rounded-xl mb-3">
-          Service-order checkout is paused. Its financial tables and atomic payment settlement are not present in the current Supabase schema; fees will not be estimated or charged in the browser.
+          Service-order checkout is paused because the configured financial Worker does not yet expose the atomic service-order payment and escrow-hold route. Database tables alone are not enough to safely accept payment; no fees or wallet debits are attempted here.
         </div>
 
         {errorMsg && (
