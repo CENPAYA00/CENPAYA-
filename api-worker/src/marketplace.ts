@@ -49,7 +49,7 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
     if(!listing||listing.deleted_at||String(listing.listing_type)!=="service"||(listing.status!=="active"&&listing.seller_id!==user?.id))return fail("Service not found",404);
     if(method==="GET"){
       const rows=await env.DB.prepare("SELECT id,title,description,price_amount AS price,currency_code,delivery_days,revisions,features_json,sort_order FROM marketplace_listing_packages WHERE listing_id=? AND (is_active=1 OR ?=1) ORDER BY sort_order,title").bind(listingId,listing.seller_id===user?.id?1:0).all<Record<string,unknown>>();
-      return json({success:true,data:rows.results});
+      return json({success:true,data:rows.results.map(row=>({...row,features:jsonArray(row.features_json)}))});
     }
     if(!user)return fail("Unauthorized",401);
     if(listing.seller_id!==user.id)return fail("Only the service owner can manage packages",403);
