@@ -573,3 +573,29 @@ COMMIT;
 --   * the full checkout RPC/function body and its authorization contract
 --   * publication membership and any cron/extension configuration
 --   * complete schema for all 134 migration versions
+
+-- ---------------------------------------------------------------------------
+-- Verified live escrow insert sanitizer (captured 2026-12-06)
+-- This is the current production function definition, NOT the recovered
+-- historical SQL body of migration 20261206115604.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.orders_sanitize_insert()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  if not public.is_payment_worker() then
+    new.escrow_status := 'hold';
+    new.dispute_hold := false;
+    new.buyer_confirmed_received := false;   new.buyer_confirmed_received_at := null;
+    new.seller_confirmed_delivered := false; new.seller_confirmed_delivered_at := null;
+    new.delivery_proof_verified := false;    new.delivery_verified_at := null;
+    new.auto_release_deadline_at := null;
+    new.photo_proof_url := null;             new.photo_proof_hash := null;
+    new.delivery_method := null;             new.tracking_number := null;
+    new.estimated_delivery_at := null;
+  end if;
+  return new;
+end $function$;
