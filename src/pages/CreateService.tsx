@@ -119,10 +119,16 @@ export default function CreateService() {
 
       const indicator = result.ai_indicator;
       const indicatorNote = indicator ? ` AI Indicator: text ${indicator.text?.classification || 'pending'}, media ${indicator.media?.classification || 'pending'}.` : '';
-      await supabaseApiRequest(`/api/market/listings/${encodeURIComponent(result.id)}/packages`, {
-        method: 'POST',
-        body: JSON.stringify({ title: packageTitle.trim(), description: packageDescription.trim(), price: Number(packagePrice), delivery_days: Number(packageDays) || Number(deliveryDays) || 3, revisions: Number(packageRevisions) || 0, features: [] }),
-      });
+      try {
+        await supabaseApiRequest(`/api/market/listings/${encodeURIComponent(result.id)}/packages`, {
+          method: 'POST',
+          body: JSON.stringify({ title: packageTitle.trim(), description: packageDescription.trim(), price: Number(packagePrice), delivery_days: Number(packageDays) || Number(deliveryDays) || 3, revisions: Number(packageRevisions) || 0, features: [] }),
+        });
+      } catch (packageError: unknown) {
+        alert('Your service was published, but its package could not be saved. Open the service page and contact support before trying to publish it again.');
+        navigate(`/service/${result.id}`);
+        return;
+      }
       alert('Service and package published!' + indicatorNote);
       navigate(boostAfterPublish ? `/boosted?type=listing&id=${encodeURIComponent(result.id)}` : `/service/${result.id}`);
     } catch (e: any) {
