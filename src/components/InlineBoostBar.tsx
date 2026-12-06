@@ -12,7 +12,7 @@ export function InlineBoostBar({
   isOwner: boolean; 
   onSelectPlan: (plan: Tier) => void; 
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [plans, setPlans] = useState<Tier[]>([]);
   const [elig, setElig] = useState<any>(null);
   const [loading, setLoading] = useState(false);
