@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, Store, FileText, Check, Sparkles } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { supabaseApiRequest } from '../lib/supabaseApi';
-import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
 type Target = { 
@@ -46,6 +45,7 @@ export default function Boosted() {
   const [selectedTier, setSelectedTier] = useState<Tier | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: 'error' | 'success'; message: string } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -55,40 +55,43 @@ export default function Boosted() {
 
   useEffect(() => {
     const load = async () => {
-      const me = await getCachedUser();
-      if (!me) { setLoading(false); return; }
-
-      const [tiersRes, eligRes, listingsRes, postsRes] = await Promise.all([
-        supabaseWorkerRequest<{ data: Tier[] }>('/api/v1/boosts/tiers'),
-        supabaseWorkerRequest<{ data: any }>('/api/v1/boosts/eligibility'),
-        supabaseApiRequest<{ data: any[] }>('/api/market/my-listings?limit=50'),
-        supabaseApiRequest<{ data: any[] }>('/api/posts/mine?limit=50'),
-      ]);
-
-      setTiers(tiersRes.data || []);
-      setElig(eligRes.data);
-
-      setListings((listingsRes.data || []).filter((l: any) => l.moderation_status === 'approved').map((l: any) => {
-        let rawImg = Array.isArray(l.images) ? l.images[0] : (typeof l.images === 'string' ? l.images.split(',')[0] : null);
-        return { type: 'listing', id: l.id, title: l.title, image: rawImg ? resolveUrl(rawImg) : null, boosted_until: l.boosted_until };
-      }));
-
-      setPosts((postsRes.data || []).filter((p: any) => p.moderation_status === 'approved').map((p: any) => {
-        let rawImg = p.image_url ? p.image_url.split(',')[0].trim() : null;
-        return { 
-          type: 'post', 
-          id: p.id, 
-          title: p.content || (p.post_type === 'colored' ? 'Colored Post' : 'Media Post'), 
-          image: rawImg ? resolveUrl(rawImg) : null, 
-          boosted_until: p.boosted_until,
-          post_type: p.post_type,
-          bg_color: p.bg_color
-        };
-      }));
-
-      setLoading(false);
+      setLoadError(null);
+      try {
+        // Load each source independently so one unavailable feed cannot hold
+        // the entire boost screen on its loading state.
+        const [tiersRes, eligRes, listingsRes, postsRes] = await Promise.all([
+          supabaseWorkerRequest<{ data: Tier[] }>('/api/v1/boosts/tiers').catch(() => ({ data: [] as Tier[] })),
+          supabaseWorkerRequest<{ data: any }>('/api/v1/boosts/eligibility').catch(() => ({ data: null })),
+          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings?limit=50').catch(() => ({ data: [] })),
+          supabaseApiRequest<{ data: any[] }>('/api/posts/mine?limit=50').catch(() => ({ data: [] })),
+        ]);
+        setTiers(tiersRes.data || []);
+        setElig(eligRes.data || null);
+        setListings((listingsRes.data || []).filter((l: any) => l.moderation_status === 'approved').map((l: any) => {
+          const rawImg = Array.isArray(l.images) ? l.images[0] : (typeof l.images === 'string' ? l.images.split(',')[0] : null);
+          return { type: 'listing' as const, id: l.id, title: l.title, image: rawImg ? resolveUrl(rawImg) : null, boosted_until: l.boosted_until };
+        }));
+        setPosts((postsRes.data || []).filter((post: any) => post.moderation_status === 'approved').map((post: any) => {
+          const rawImg = post.image_url ? post.image_url.split(',')[0].trim() : null;
+          return {
+            type: 'post' as const,
+            id: post.id,
+            title: post.content || (post.post_type === 'colored' ? 'Colored Post' : 'Media Post'),
+            image: rawImg ? resolveUrl(rawImg) : null,
+            boosted_until: post.boosted_until,
+            post_type: post.post_type,
+            bg_color: post.bg_color,
+          };
+        }));
+        if (!tiersRes.data?.length) setLoadError('Boost plans could not be loaded. Please try again shortly.');
+      } catch (error) {
+        console.error('[CenPaya] Boost screen load failed:', error);
+        setLoadError(error instanceof Error ? error.message : 'Could not load boost options.');
+      } finally {
+        setLoading(false);
+      }
     };
-    load();
+    void load();
   }, []);
 
   const purchase = async (useFree: boolean) => {
@@ -242,9 +245,11 @@ export default function Boosted() {
         </div>
       )}
 
+      {loadError && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 mb-4 text-[12px]">{loadError}</div>}
+
       <p className="text-[12px] font-bold text-mute uppercase tracking-widest mb-3">Boost plans</p>
       <div className="grid grid-cols-2 gap-3 mb-6">
-        {tiers.map(t => {
+        {tiers.length === 0 ? <p className="col-span-2 text-[12px] text-mute bg-white dark:bg-darkcard rounded-xl p-4">No boost plans are available right now.</p> : tiers.map(t => {
           const isFree = t.id === 1 && canUseFree;
           const isSel = selectedTier?.id === t.id;
           return (
