@@ -178,7 +178,13 @@ export default function ServiceOrder() {
     setBusy(true);
     try {
       await supabaseWorkerRequest(`/api/v1/service-orders/${encodeURIComponent(order.id)}/approve`, { method: 'POST', body: JSON.stringify({}) });
-      await supabaseApiRequest(`/api/market/orders/${encodeURIComponent(order.id)}/accept`, { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
+      try {
+        await supabaseApiRequest(`/api/market/orders/${encodeURIComponent(order.id)}/accept`, { method: 'POST', body: JSON.stringify({}) });
+      } catch {
+        setErrorMsg('Funds were released by the payment service, but the marketplace workflow did not synchronize. Do not pay again; contact support with this order ID.');
+        setBusy(false);
+        return;
+      }
     } catch (error: unknown) {
       setErrorMsg(error instanceof Error ? error.message : 'Service order approval is unavailable.');
       setBusy(false);
