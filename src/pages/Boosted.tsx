@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, Store, FileText, Check, Sparkles } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
 type Target = { 
