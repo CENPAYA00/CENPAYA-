@@ -53,7 +53,7 @@ export default function ListingDetail() {
     setStartingChat(true);
     try {
       const result = await supabaseApiRequest<{ id: string }>('/api/chat/direct', {
-        method: 'POST', body: JSON.stringify({ user_id: listing.seller_id }),
+        method: 'POST', body: JSON.stringify({ user_id: listing.seller_id, listing_id: listing.id }),
       });
       if (!result.id) throw new Error('Conversation was not created');
       navigate(`/chat/${result.id}`);
