@@ -32,19 +32,36 @@ export default function Profile() {
 
   useEffect(() => {
     const load = async () => {
-      const cached = await getCachedUser();
-      if (!cached) { setLoading(false); return; }
       try {
-        const [meResult, postsResult, listingsResult, servicesResult, socialResult] = await Promise.all([
-          supabaseApiRequest<{ user: any }>('/api/me'),
-          supabaseApiRequest<{ data: any[] }>('/api/posts/mine'),
-          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings'),
-          supabaseApiRequest<{ data: any[] }>('/api/market/my-services'),
-          supabaseApiRequest<{ data: { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } }>('/api/me/social-summary'),
+        // Load the authenticated profile first. A failure in posts, listings, or
+        // social counters must not blank the whole profile screen.
+        const cached = await getCachedUser();
+        let current = cached;
+        try {
+          const meResult = await supabaseApiRequest<{ user: any }>('/api/me');
+          current = meResult.user || current;
+        } catch (error) {
+          if (!current) throw error;
+        }
+        if (!current) throw new Error('Your profile could not be loaded. Please sign in again.');
+        setUser({
+          ...current,
+          country_iso: current.country_code || current.country_iso,
+          city: current.location_city || current.city,
+          region: current.location_region || current.region,
+        });
+
+        const [postsResult, listingsResult, servicesResult, socialResult] = await Promise.all([
+          supabaseApiRequest<{ data: any[] }>('/api/posts/mine').catch(() => ({ data: [] })),
+          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings').catch(() => ({ data: [] })),
+          supabaseApiRequest<{ data: any[] }>('/api/market/my-services').catch(() => ({ data: [] })),
+          supabaseApiRequest<{ data: { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } }>('/api/me/social-summary').catch(() => ({ data: {} })),
         ]);
-        const current = meResult.user || cached;
-        setUser({ ...current, country_iso: current.country_code || current.country_iso, city: current.location_city || current.city, region: current.location_region || current.region });
-        const postRows = (postsResult.data || []).map((p: any) => ({ ...p, user_id: p.author_id || p.user_id, username: current.username }));
+        const postRows = (postsResult.data || []).map((post: any) => ({
+          ...post,
+          user_id: post.author_id || post.user_id,
+          username: current.username,
+        }));
         setPosts(postRows);
         setListings(listingsResult.data || []);
         setServices(servicesResult.data || []);
@@ -52,8 +69,12 @@ export default function Profile() {
         setFollowingCount(socialResult.data?.following_count || 0);
         setLikedPosts(new Set(socialResult.data?.liked_post_ids || []));
         setSavedPosts(new Set(socialResult.data?.saved_post_ids || []));
-      } catch (error: any) { alert(error.message || 'Could not load profile'); }
-      finally { setLoading(false); }
+      } catch (error: any) {
+        console.error('[CenPaya] Profile load failed:', error);
+        alert(error.message || 'Could not load profile');
+      } finally {
+        setLoading(false);
+      }
     };
     void load();
   }, []);
