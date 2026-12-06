@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
+import { cenpayaApiRequest, supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Check, TrendingUp, Sparkles, Users, Gift, Link2, ArrowDownToLine, Smartphone } from 'lucide-react';
@@ -51,7 +51,7 @@ export default function Referrals() {
         if (!user) throw new Error('Please sign in to view referrals.');
         // Keep the invitation link/dashboard available even if wallet or payout preferences fail.
         const [refRes, walletRes, prefsRes] = await Promise.all([
-          supabaseWorkerRequest<{ data: Dashboard & { referral_code?: string } }>('/api/v1/referrals')
+          cenpayaApiRequest<{ data: Dashboard & { referral_code?: string; available_earnings?: number } }>('/api/v1/referrals')
             .catch(() => ({ data: null as (Dashboard & { referral_code?: string }) | null })),
           supabaseWorkerRequest<{ data: { referral_earnings_available?: number } }>('/api/v1/wallet')
             .catch(() => ({ data: null })),
