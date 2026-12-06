@@ -15,7 +15,7 @@ export default function ContactForm({ target }: { target: ContactTarget }) {
   const [showNew, setShowNew] = useState(false);
   const load = async () => {
     setLoading(true);
-    try { const result = await supabaseApiRequest<{ data: any[] }>('/api/support/tickets'); setTickets(result.data || []); }
+    try { const result = await supabaseApiRequest<{ data: any[] }>(`/api/support/tickets?queue_type=${isAdmin ? 'admin' : 'support'}`); setTickets(result.data || []); }
     catch (error: any) { if (isAdmin) alert(error.message || 'Could not load admin messages'); else { console.error('Could not load support tickets:', error); setTickets([]); } }
     finally { setLoading(false); }
   };
@@ -81,7 +81,7 @@ function NewContactSheet({ target, onClose, onSent }: { target: ContactTarget; o
           return 'other';
         })();
     try {
-      await supabaseApiRequest('/api/support/tickets', { method: 'POST', body: JSON.stringify({ category: normalizedCategory, subject: subject.trim(), description: message.trim() }) });
+      await supabaseApiRequest('/api/support/tickets', { method: 'POST', body: JSON.stringify({ category: normalizedCategory, subject: subject.trim(), description: message.trim(), queue_type: isAdmin ? 'admin' : 'support' }) });
       onSent();
     } catch (error) { setErr(error instanceof Error ? error.message : (isAdmin ? 'Could not send message' : 'Could not send your support request.')); }
     finally { setBusy(false); }
