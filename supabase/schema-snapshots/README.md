@@ -5,9 +5,9 @@ These files preserve verified definitions read from the live CenPaya Supabase pr
 ## 2026-12-06 snapshot
 
 - Source project: `vtfwglrjjznxxujrlcnb`
-- Supabase migration history observed: **134 versions**
-- Files in `supabase/migrations/` on `main` at inspection: **10**
-- Historical migration SQL bodies not represented in that folder: **124**
+- Supabase migration history observed at snapshot time: **134 versions**
+- Files in `supabase/migrations/` on `main` at snapshot time: **10**
+- Historical migration SQL bodies not represented in that folder at snapshot time: **124**
 - Snapshot: [`20261206_production_reconciliation.sql`](./20261206_production_reconciliation.sql)
 
 The SQL snapshot contains verified definitions for selected production features:
@@ -17,11 +17,22 @@ The SQL snapshot contains verified definitions for selected production features:
 - moderation review, appeal, queue, scan, and resolution functions;
 - the marketplace chat inbox/start-chat functions and idempotent chat send function.
 
+## Escrow migration recovery
+
+The following escrow migration source has now been recorded on `main`:
+
+- [`20261206010522_repair_escrow_disputes_pricing_and_grants.sql`](../migrations/20261206010522_repair_escrow_disputes_pricing_and_grants.sql)
+- [`20261206115533_escrow_hardening_state_machine_insert_sanitize_reconcile.sql`](../migrations/20261206115533_escrow_hardening_state_machine_insert_sanitize_reconcile.sql)
+
+The live Supabase migration registry reports the second migration as applied. The current live database also reports a later migration named `escrow_sanitize_insert_drop_order_type_rule` (version `20261206115604`); its original SQL body has not yet been recovered into this repository. Do not assume the two files above represent every later escrow change.
+
 ## Important limitations
 
 The snapshot is **not a complete database restore** and must not be treated as the original 124 missing migration files. It does not yet include every table constraint, trigger, RLS policy, grant, extension, publication, cron job, or every function body. Those require a full schema/catalog export and validation against a clean database.
 
 The snapshot is intentionally stored outside `supabase/migrations/` so that Supabase CLI does not automatically treat it as a pending production migration. It has not been executed against production.
+
+The escrow migration files are repository source recovery for migrations already recorded as applied remotely. They were committed to GitHub only; they were not executed against production as part of this repository update.
 
 ## Recovery plan
 
