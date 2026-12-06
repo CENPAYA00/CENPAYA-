@@ -75,7 +75,7 @@ export default function Referrals() {
           direct_referrals_count: Number(refRes.data?.direct_referrals_count || 0),
           subscribed_referrals_count: Number(refRes.data?.subscribed_referrals_count || 0),
           total_points: Number(refRes.data?.total_points || 0),
-          available_earnings: Number(walletRes.data?.referral_earnings_available || 0),
+          available_earnings: Number(walletRes.data?.referral_earnings_available ?? refRes.data?.available_earnings ?? 0),
           referrals: Array.isArray(refRes.data?.referrals) ? refRes.data.referrals : [],
         });
       } catch (error:any) {
