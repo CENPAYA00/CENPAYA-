@@ -72,3 +72,25 @@ At the time of verification, production contained one product order and it was a
 ## Dual-control remains intentionally unimplemented
 
 The live `admin_resolve_dispute(uuid,text,text)` function still allows one authorized staff member to resolve and settle a dispute. A safe two-person approval workflow needs an explicit operational policy (which roles may request and approve, whether owner/super-admin is required, approval expiry, cancellation/rejection behavior, and whether the same two-person rule applies to refunds/releases as well as dispute rulings). No settlement path was changed without that policy. The next implementation should store immutable requester/approver identities and the exact proposed outcome/amount, reject self-approval, lock the dispute/order, and settle atomically only after independent approval.
+
+
+## Follow-up hardening: frontend fail-closed and service reconciliation
+
+The frontend checkout was rechecked against the actual `Api-worker` source. The financial Worker does not implement `/api/v1/checkout/service-orders`. The main checkout page previously marked a service package as quote-ready and attempted that missing endpoint. This could present an apparently payable checkout despite the missing server transaction.
+
+The main branch now fails closed for service checkout: service quotes are not marked ready, the payment handler rejects service orders before any request, and the page explains that no payment is taken because the configured financial Worker lacks the atomic service-order checkout route. The service-order page's warning was corrected: service-order tables and settlement routines do exist in Supabase; the missing piece is the deployed financial Worker integration. Existing product checkout behavior is unchanged.
+
+A repository-only migration, `20261206150000_extend_escrow_reconcile_to_service_orders.sql`, extends `escrow_reconcile()` to:
+- scope product dispute checks to `order_type = 'product'`;
+- detect service orders missing an escrow-hold ledger entry;
+- compare service-order released totals with aggregate `ESCROW_PAYOUT` ledger entries;
+- detect closed service refunds without a reversal ledger entry; and
+- detect service orders in disputed state without an active service dispute.
+
+The replacement function was executed inside a transaction and rolled back successfully for PostgreSQL syntax/dependency validation. The migration has **not** been applied to production. Production currently has zero service orders, so service reconciliation cannot yet be validated against real service financial activity.
+
+## Remaining deployment/policy gates
+
+- Service checkout is now safely disabled in the frontend rather than presenting an unavailable payment path. Completing service checkout requires implementing and testing the actual financial Worker transaction: server-side package/price validation, idempotency, atomic wallet debit and escrow hold, service-order and milestone creation, and reliable event synchronization. This cannot be safely substituted with a marketplace workflow-only route.
+- Two-person staff approval remains unimplemented. It must cover a defined set of actions and role rules, with explicit expiry and rejection/cancellation behavior. The code must not silently choose whether dual control applies only to dispute rulings or also staff refunds/releases/cancellations. No settlement behavior or live database permissions were changed for this policy-dependent feature.
+- The reconciliation migration is repository-only until staged against real service-order ledger examples.
