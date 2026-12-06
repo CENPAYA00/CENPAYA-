@@ -62,3 +62,13 @@ The live migration registry records `20261206115604_escrow_sanitize_insert_drop_
 ## Change boundary
 
 This audit only records findings. No production schema, data, cron job, or deployed Worker was changed during this audit. Existing escrow migrations and the pending reconciliation follow-up remain as previously recorded.
+
+## Follow-up verification: staff dispute repair
+
+The staff dispute migration was fetched from GitHub and executed inside a database transaction that was explicitly rolled back. PostgreSQL accepted the DDL and function replacements; no schema or data changes were committed by this syntax/dependency check. This is not equivalent to applying the migration or exercising the RPC end to end.
+
+At the time of verification, production contained one product order and it was already `released`; there were zero service orders and zero active disputes. Therefore there was no eligible live order on which to run a realistic staff-dispute test without creating artificial financial data. The migration remains repository-only and must be applied and tested in staging before production rollout.
+
+## Dual-control remains intentionally unimplemented
+
+The live `admin_resolve_dispute(uuid,text,text)` function still allows one authorized staff member to resolve and settle a dispute. A safe two-person approval workflow needs an explicit operational policy (which roles may request and approve, whether owner/super-admin is required, approval expiry, cancellation/rejection behavior, and whether the same two-person rule applies to refunds/releases as well as dispute rulings). No settlement path was changed without that policy. The next implementation should store immutable requester/approver identities and the exact proposed outcome/amount, reject self-approval, lock the dispute/order, and settle atomically only after independent approval.
