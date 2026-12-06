@@ -43,11 +43,24 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
     return result.meta.changes?json({success:true}):fail("Listing not found",404);
   }
   const listingPackages=path.match(/^\/api\/market\/listings\/([^/]+)\/packages$/);
-  if(listingPackages&&method==="GET"){
-    const row=await env.DB.prepare("SELECT id FROM marketplace_listings WHERE id=? AND deleted_at IS NULL AND (status='active' OR seller_id=?)").bind(decodeURIComponent(listingPackages[1]),user?.id||"").first();
-    if(!row)return fail("Listing not found",404);
-    // The current Supabase schema has no service-package table. Never fabricate package rows.
-    return json({success:true,data:[]});
+  if(listingPackages&&(method==="GET"||method==="POST")){
+    const listingId=decodeURIComponent(listingPackages[1]);
+    const listing=await env.DB.prepare("SELECT id,seller_id,listing_type,currency_code,status,deleted_at FROM marketplace_listings WHERE id=?").bind(listingId).first<Record<string,unknown>>();
+    if(!listing||listing.deleted_at||String(listing.listing_type)!=="service"||(listing.status!=="active"&&listing.seller_id!==user?.id))return fail("Service not found",404);
+    if(method==="GET"){
+      const rows=await env.DB.prepare("SELECT id,title,description,price_amount AS price,currency_code,delivery_days,revisions,features_json,sort_order FROM marketplace_listing_packages WHERE listing_id=? AND (is_active=1 OR ?=1) ORDER BY sort_order,title").bind(listingId,listing.seller_id===user?.id?1:0).all<Record<string,unknown>>();
+      return json({success:true,data:rows.results});
+    }
+    if(!user)return fail("Unauthorized",401);
+    if(listing.seller_id!==user.id)return fail("Only the service owner can manage packages",403);
+    const b=await body(request);if(!b)return fail("Valid JSON body required");
+    const title=str(b.title,80),description=str(b.description,1000),price=Number(b.price),deliveryDays=Number(b.delivery_days),revisions=Number(b.revisions??0);
+    if(!title||!Number.isSafeInteger(price)||price<1||!Number.isInteger(deliveryDays)||deliveryDays<1||deliveryDays>365||!Number.isInteger(revisions)||revisions<0||revisions>50)return fail("A package needs a title, positive whole-number price, delivery time (1–365 days), and valid revisions");
+    const features=Array.isArray(b.features)?b.features.filter((v):v is string=>typeof v==="string").map(v=>v.trim().slice(0,120)).filter(Boolean).slice(0,12):[];
+    const id=uuid();
+    await env.DB.prepare("INSERT INTO marketplace_listing_packages(id,listing_id,title,description,price_amount,currency_code,delivery_days,revisions,features_json,sort_order,is_active) VALUES(?,?,?,?,?,?,?,?,?,?,true)")
+      .bind(id,listingId,title,description,price,String(listing.currency_code||"XAF"),deliveryDays,revisions,JSON.stringify(features),Number(b.sort_order)||0).run();
+    return json({success:true,data:{id,title,description,price,currency_code:listing.currency_code||"XAF",delivery_days:deliveryDays,revisions,features}},201);
   }
   if((path==="/api/market/my-listings"||path==="/api/market/my-services")&&method==="GET"){
     if(!user)return fail("Unauthorized",401);
