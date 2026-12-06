@@ -28,7 +28,7 @@ The live Supabase migration registry reports the second migration as applied. It
 
 A separate repository-only follow-up, [`20261206120500_fix_escrow_reconcile_product_dispute_scope.sql`](../migrations/20261206120500_fix_escrow_reconcile_product_dispute_scope.sql), tightens the reconciliation query so a service dispute with a coincidentally matching UUID cannot mask a missing product dispute. This follow-up has **not** been applied to production.
 
-## Important limitations
+## Remaining escrow audit\n\nSee [2026-12-06 escrow remaining limitations](./20261206_escrow_remaining_limitations.md) for the verified service scheduler, staff dispute-control gaps, Worker checkout mismatch, reconciliation scope, and unrecovered migration details.\n\n## Important limitations
 
 The snapshot is **not a complete database restore** and must not be treated as the original 124 missing migration files. It does not yet include every table constraint, trigger, RLS policy, grant, extension, publication, cron job, or every function body. Those require a full schema/catalog export and validation against a clean database.
 
