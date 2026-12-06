@@ -99,11 +99,13 @@ export default function Checkout() {
           setQuoteReady(true);
         } catch { setQuoteReady(false); }
       } else if (serviceId) {
+        // Service checkout must remain fail-closed until the financial Worker
+        // implements the atomic service-order hold and settlement contract.
         setFeePct(0);
         setFeeFixed(0);
         setServerPlatformFee(0);
         if (!packageId) setServerTotal(Number(loadedItem?.starting_price || 0));
-        setQuoteReady(true);
+        setQuoteReady(false);
       } else {
         setQuoteReady(false);
       }
@@ -158,6 +160,7 @@ export default function Checkout() {
   const handleConfirmOrder = async () => {
     setErr('');
     if (!item) return setErr('Item not found.');
+    if (item._kind === 'service') return setErr('Service checkout is temporarily unavailable until the financial Worker supports atomic service-order payments. No payment has been taken.');
 
     if (method === 'wallet' && walletFunds < total) {
       return setErr(`Insufficient wallet balance. You need ${total.toLocaleString()} XAF. Top up first.`);
@@ -356,6 +359,14 @@ export default function Checkout() {
         </div>
       </div>
 
+      {item._kind === 'service' && (
+        <div className="px-3 mb-3">
+          <div className="bg-amber-50 border border-amber-200 text-amber-800 text-[11px] p-3 rounded-xl">
+            Service checkout is temporarily paused. The current financial Worker does not expose the service-order checkout transaction, so no wallet debit or escrow hold can be safely created yet.
+          </div>
+        </div>
+      )}
+
       {err && (
         <div className="px-3 mb-3">
           <div className="bg-red-50 border border-red-200 text-red-600 text-[11px] p-3 rounded-xl">{err}</div>
@@ -369,7 +380,7 @@ export default function Checkout() {
             disabled={processing || !quoteReady}
             className="w-full bg-accent text-white font-bold py-3 rounded-xl text-[13px] disabled:opacity-50 cursor-pointer"
           >
-            {processing ? 'Processing…' : !quoteReady ? 'Checkout quote unavailable' : `Pay ${total.toLocaleString()} XAF`}
+            {processing ? 'Processing…' : item._kind === 'service' ? 'Service checkout unavailable' : !quoteReady ? 'Checkout quote unavailable' : `Pay ${total.toLocaleString()} XAF`}
           </button>
         </div>
       </div>
