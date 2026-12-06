@@ -172,31 +172,20 @@ export default function Checkout() {
     if (!me) { setProcessing(false); return; }
 
     try {
-      if (item._kind === 'service') {
-        if (method !== 'wallet') throw new Error('Mobile Money service checkout is not yet supported by the configured financial Worker.');
-        const response = await supabaseWorkerRequest<{ data: { order_id?: string; id?: string; ok?: boolean; error?: string } }>('/api/v1/checkout/service-orders', {
-          method: 'POST',
-          body: JSON.stringify({ service_id: item.id, package_id: packageId, requirements: requirements.trim() || null, payment_method: 'wallet' }),
-        });
-        const orderId = response.data.order_id || response.data.id;
-        if (!orderId) throw new Error(response.data.error || 'Service order was not created.');
-        navigate(`/service-order/${orderId}`);
-      } else {
-        const response = await supabaseWorkerRequest<{ data: { id: string } }>('/api/v1/checkout/orders', {
-          method: 'POST',
-          body: JSON.stringify({
-            listing_id: item.id,
-            idempotency_key: checkoutIdempotencyKey.current || (checkoutIdempotencyKey.current = crypto.randomUUID()),
-            payment_method: method,
-            payment_phone: method === 'momo' ? payPhone : null,
-            shipping_country: country,
-            shipping_region: region,
-            shipping_city: city,
-            shipping_address: address.trim() || null,
-          }),
-        });
-        navigate(`/order/${response.data.id}`);
-      }
+      const response = await supabaseWorkerRequest<{ data: { id: string } }>('/api/v1/checkout/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          listing_id: item.id,
+          idempotency_key: checkoutIdempotencyKey.current || (checkoutIdempotencyKey.current = crypto.randomUUID()),
+          payment_method: method,
+          payment_phone: method === 'momo' ? payPhone : null,
+          shipping_country: country,
+          shipping_region: region,
+          shipping_city: city,
+          shipping_address: address.trim() || null,
+        }),
+      });
+      navigate(`/order/${response.data.id}`);
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Payment failed';
       if (/insufficient/i.test(message)) setErr('Insufficient wallet balance. Top up first.');
