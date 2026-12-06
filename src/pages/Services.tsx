@@ -97,7 +97,8 @@ export default function Services() {
             const aiMedia = s.ai_media_classification;
             const aiVideo = s.ai_video_classification;
             return (
-              <div key={s.id} className="bg-white dark:bg-darkcard rounded-[20px] shadow-sm overflow-hidden flex flex-col border border-gray-100 dark:border-darkline">
+              <div key={s.id} className="flex flex-col gap-2">
+                <div className="bg-white dark:bg-darkcard rounded-[20px] shadow-sm overflow-hidden flex flex-col border border-gray-100 dark:border-darkline">
                 <button onClick={() => navigate(`/service/${s.id}`)} className="w-full aspect-square bg-gray-100 dark:bg-darkline relative">
                   {cover ? (
                     <img src={cover} alt="" className="w-full h-full object-cover" loading="lazy" />
@@ -116,7 +117,10 @@ export default function Services() {
                   {(aiText === 'possible_ai_generated' || aiText === 'possible_ai_assisted' || aiMedia === 'possible_ai_generated') && <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-1">AI indicator: possible AI signals · not proof</p>}
                   <p className="text-[15px] font-black text-[#12935a] mt-1">From {Number(s.starting_price || 0).toLocaleString()} XAF</p>
                   
-                  <InlineBoostBar 
+                  
+                </div>
+              </div>
+              <InlineBoostBar 
                     itemId={s.id} 
                     kind="service" 
                     isOwner={meId === s.seller_id} 
@@ -125,8 +129,7 @@ export default function Services() {
                       setSelectedPlanId(plan.id); 
                     }} 
                   />
-                </div>
-              </div>
+            </div>
             );
           })}
         </div>
