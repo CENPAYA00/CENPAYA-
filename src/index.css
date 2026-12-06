@@ -179,13 +179,13 @@ html.dark input, html.dark select {
 
 /* CenPaya reference UI palette: navy surfaces, crisp blue actions. */
 :root {
-  --cenpaya-bg: #f3f6fc;
-  --cenpaya-surface: #ffffff;
-  --cenpaya-ink: #101c32;
-  --cenpaya-muted: #6c7890;
-  --cenpaya-line: #e3eaf5;
-  --cenpaya-primary: #2864f0;
-  --cenpaya-primary-strong: #1748c7;
+  --cenpaya-bg: #edf4ef;
+  --cenpaya-surface: #fbfdfb;
+  --cenpaya-ink: #10251b;
+  --cenpaya-muted: #53665b;
+  --cenpaya-line: #d8e5dc;
+  --cenpaya-primary: #12935a;
+  --cenpaya-primary-strong: #0a3d2b;
 }
 html, body { background-color: var(--cenpaya-bg); color: var(--cenpaya-ink); }
 html.dark {
@@ -200,3 +200,12 @@ html.dark {
 }
 html.dark body { background-color: var(--cenpaya-bg); color: var(--cenpaya-ink); }
 html:not(.dark) body { background-color: var(--cenpaya-bg); color: var(--cenpaya-ink); }
+
+
+/* Accessible light surfaces: soften pure-white panels and strengthen their edges. */
+html:not(.dark) .bg-white { background-color: var(--cenpaya-surface); }
+html:not(.dark) .border-gray-100,
+html:not(.dark) .border-gray-200 { border-color: #dce7df; }
+html:not(.dark) .text-navy { color: #10251b; }
+html:not(.dark) .text-gray-400,
+html:not(.dark) .text-gray-500 { color: #53665b; }
