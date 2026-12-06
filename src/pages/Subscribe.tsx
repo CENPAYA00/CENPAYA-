@@ -132,7 +132,7 @@ export default function Subscribe() {
         <div className="bg-white dark:bg-darkcard p-3 rounded-xl shadow-sm mt-3">
           <p className="text-xs font-bold text-navy dark:text-white mb-2">Your Benefits</p>
           {[
-            'Reduced marketplace fees (3% + 25 XAF)',
+            'Marketplace fees are calculated using the current platform fee settings.',
             'Verified seller badge on your profile',
             'Earn 1,000 XAF per referred subscriber (vs 500 XAF for free members)',
             'Free monthly listing boosts',
@@ -176,7 +176,7 @@ export default function Subscribe() {
         <div className="p-2.5 border-b border-gray-100 dark:border-darkline">
           <p className="text-xs font-bold text-navy dark:text-white">What you unlock</p>
         </div>
-        <BenefitItem icon={<Store size={14} />} title="Reduced marketplace fees" desc="3% + 25 XAF instead of 5% + 50 XAF." />
+        <BenefitItem icon={<Store size={14} />} title="Marketplace fee information" desc="Current applicable fees are shown during checkout." />
         <BenefitItem icon={<Shield size={14} />} title="Verified seller badge" desc="Build buyer trust with a check mark on your profile." />
         <BenefitItem
           icon={<Link2 size={14} />}
@@ -196,7 +196,7 @@ export default function Subscribe() {
           <p className="w-12 text-center text-[9px] font-bold text-accent uppercase">Pro</p>
         </div>
         <ComparisonRow feature="List products" free={true} premium={true} />
-        <ComparisonRow feature="Reduced fees (3%+25)" free={false} premium={true} />
+
         <ComparisonRow feature="Verified badge" free={false} premium={true} />
         <ComparisonRow feature="Referral bonus" free={true} premium={true} note="500 vs 1,000 XAF" />
         <ComparisonRow feature="Free monthly boosts" free={false} premium={true} />
