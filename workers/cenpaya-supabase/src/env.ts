@@ -8,4 +8,5 @@ export interface Env {
   SUPABASE_JWT_PRIVATE_JWK?: string;
   SUPABASE_JWT_KID?: string;
   PAYMENT_ENVIRONMENT?: string;
+  ESCROW_INTERNAL_SECRET?: string;
 }
