@@ -7,14 +7,14 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 });
 const fail = (message: string, status = 400) => json({ success: false, error: message }, status);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CATEGORIES = new Set(["chat", "social", "comments", "followers", "friends", "mentions", "orders", "security", "system", "marketing"]);
+const CATEGORIES = new Set(["chat", "social", "comments", "followers", "friends", "mentions", "orders", "security", "system", "marketing", "marketplace", "financial", "growth", "admin"]);
 const PREFERENCE_COLUMNS = new Set([
   "push_enabled", "email_enabled", "sms_enabled", "social_notifications_enabled",
   "comment_notifications_enabled", "follower_notifications_enabled", "friend_notifications_enabled",
   "marketing_notifications_enabled", "order_notifications_enabled", "marketplace_notifications_enabled", "financial_notifications_enabled", "growth_notifications_enabled", "admin_notifications_enabled", "chat_notifications_enabled",
   "mention_notifications_enabled", "security_notifications_enabled", "system_notifications_enabled",
 ]);
-const PREF_SELECT = "push_enabled,email_enabled,sms_enabled,social_notifications_enabled,comment_notifications_enabled,follower_notifications_enabled,friend_notifications_enabled,marketing_notifications_enabled,order_notifications_enabled,chat_notifications_enabled,mention_notifications_enabled,security_notifications_enabled,system_notifications_enabled,updated_at";
+const PREF_SELECT = "push_enabled,email_enabled,sms_enabled,social_notifications_enabled,comment_notifications_enabled,follower_notifications_enabled,friend_notifications_enabled,marketing_notifications_enabled,order_notifications_enabled,marketplace_notifications_enabled,financial_notifications_enabled,growth_notifications_enabled,admin_notifications_enabled,chat_notifications_enabled,mention_notifications_enabled,security_notifications_enabled,system_notifications_enabled,updated_at";
 
 async function readBody(request: Request): Promise<JsonObject | null> {
   const type = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
