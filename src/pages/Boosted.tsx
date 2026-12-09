@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, Store, FileText, Check, Sparkles } from 'lucide-react';
-import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
+import { supabaseWorkerRequest, cenpayaApiRequest } from '../lib/supabaseWorkerApi';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 
@@ -67,7 +67,7 @@ export default function Boosted() {
           supabaseWorkerRequest<{ data: any }>('/api/v1/boosts/eligibility').catch(() => ({ data: null })),
           supabaseApiRequest<{ data: any[] }>('/api/market/my-listings?limit=50').catch(() => ({ data: [] })),
           supabaseApiRequest<{ data: any[] }>('/api/posts/mine?limit=50').catch(() => ({ data: [] })),
-          supabaseWorkerRequest<{ data: Campaign[] }>('/api/v1/boosts/campaigns').catch(() => ({ data: [] as Campaign[] })),
+          cenpayaApiRequest<{ data: Campaign[] }>('/api/v1/boosts/campaigns').catch(() => ({ data: [] as Campaign[] })),
         ]);
         setTiers(tiersRes.data || []);
         setElig(eligRes.data || null);
@@ -151,7 +151,7 @@ export default function Boosted() {
   const updateCampaign = async (campaign:Campaign) => {
     const next = campaign.status === 'paused' ? 'active' : 'paused';
     try {
-      await supabaseWorkerRequest('/api/v1/boosts/campaigns/'+encodeURIComponent(campaign.id), {
+      await cenpayaApiRequest('/api/v1/boosts/campaigns/'+encodeURIComponent(campaign.id), {
         method:'PATCH', body:JSON.stringify({status:next}),
       });
       setCampaigns(current => current.map(item => item.id === campaign.id ? {...item,status:next} : item));
