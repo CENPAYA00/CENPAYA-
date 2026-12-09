@@ -31,7 +31,7 @@ async function readBody(request: Request): Promise<JsonObject | null> {
 const str = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const validLink = (value: unknown) => {
   const link = str(value, 300);
-  return link.startsWith("/") && !link.startsWith("//") && !/[\\r\\n]/.test(link) ? link : null;
+  return link.startsWith("/") && !link.startsWith("//") && !/[\r\n]/.test(link) ? link : null;
 };
 
 async function ensurePreferences(env: Env, userId: string) {
