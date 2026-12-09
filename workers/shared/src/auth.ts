@@ -5,7 +5,7 @@ import { digest, hmac, uuid } from "./security.js";
 const NOW = "now()";
 
 export async function readUser(db:SupabaseDatabase,id:string):Promise<User|null>{
-  return db.prepare("SELECT id,username,display_name,email,phone,email_verified,phone_verified,is_premium,role,account_status,banned,onboarding_completed FROM users WHERE id=? AND deleted_at IS NULL").bind(id).first<User>();
+  return db.prepare("SELECT id,username,display_name,email,phone,email_verified,is_phone_verified AS phone_verified,is_premium,role,account_status,banned,onboarding_completed FROM users WHERE id=? AND deleted_at IS NULL").bind(id).first<User>();
 }
 async function userForSessionToken(token:string,env:Env):Promise<User|null>{
   if(token.length<32||token.length>256)return null;
