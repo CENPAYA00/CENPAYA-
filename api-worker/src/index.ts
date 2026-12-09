@@ -61,6 +61,14 @@ async function handle(request:Request,env:Env):Promise<Response>{
     catch{return fail("Database unavailable",503);}
   }
   const user=await auth(request,env);
+  if (path === "/api/feed/sponsored" && method === "GET") {
+    if (!env.FEED) return fail("Feed service is unavailable",503);
+    return env.FEED.fetch(request);
+  }
+  if (path.startsWith("/api/v1/boosts/campaigns") || path === "/api/v1/boosts/events") {
+    if (!env.GROWTH) return fail("Growth service is unavailable",503);
+    return env.GROWTH.fetch(request);
+  }
   const referralResponse=await handleReferralRoutes(env,{path,method,user});
   if(referralResponse)return referralResponse;
   const aiAssistantResponse=await handleAiAssistantRoutes(request,env,path,method,user);
