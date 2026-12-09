@@ -114,4 +114,10 @@ export default { async fetch(request:Request,rawEnv:Env):Promise<Response>{
   const env=withDb(rawEnv);
   try{return withCors(await handle(request,env),request,env);}
   catch(error){console.error("API Worker request failed",error instanceof Error?error.message:"unknown");return withCors(fail("Internal server error",500),request,env);}
+}, async scheduled(_event:ScheduledController,rawEnv:Env,ctx:ExecutionContext):Promise<void>{
+  const env=withDb(rawEnv);
+  ctx.waitUntil((async()=>{
+    const delivery=await processNotificationEmailQueue(env);
+    console.info("api_notification_fallback_delivery",JSON.stringify(delivery));
+  })().catch(error=>{console.error("api_scheduled_maintenance_failed",error instanceof Error?error.message:"unknown");}));
 }};
