@@ -17,3 +17,6 @@ The live project is the source of truth. Versions are `YYYYMMDDHHMMSS`.
 | 20261205 | `remove_retired_d1_sync_machinery`, `api_exec_fixed_search_path`, `drop_legacy_archive_tables_after_backup`, `chat_messages_hash_partitioned_by_thread`, `send_chat_message_no_seq_gap_on_duplicate`, `content_moderation_keyword_scanner_and_ai_queue` |
 
 Export exact SQL with `supabase db pull` (CLI) before relying on this folder for rebuilds.
+
+| 20261209 | Staff-created escrow dispute records and actor attribution |
+| 20261209 | Supabase-native marketplace compatibility views over `listings` / `listing_categories`; active boost projection; service-order and product escrow reconciliation |
