@@ -7,19 +7,19 @@ import { processVideoLifecycleCleanupQueue, processListingRetentionQueue } from 
 
 interface JobsEnv extends Env {
   ESCROW?: Fetcher;
-  INTERNAL_CALL_SECRET?: string;
+  ESCROW_INTERNAL_SECRET?: string;
 }
 function withDb(raw: JobsEnv): JobsEnv {
   return { ...raw, DB: createDb(raw) as SupabaseDatabase };
 }
 async function runEscrowReconciliation(env: JobsEnv): Promise<void> {
-  if (!env.ESCROW || !env.INTERNAL_CALL_SECRET) {
+  if (!env.ESCROW || !env.ESCROW_INTERNAL_SECRET) {
     console.error("escrow_reconciliation_not_configured");
     return;
   }
   const response = await env.ESCROW.fetch(new Request("https://escrow.internal/internal/reconcile", {
     method: "POST",
-    headers: { "x-cenpaya-internal": env.INTERNAL_CALL_SECRET },
+    headers: { "X-CenPaya-Escrow-Secret": env.ESCROW_INTERNAL_SECRET },
   }));
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
