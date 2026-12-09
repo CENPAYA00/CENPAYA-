@@ -1,4 +1,5 @@
-interface Env { FINANCIAL: Fetcher; }
+interface Env { FINANCIAL: Fetcher; ESCROW_INTERNAL_SECRET?: string; }
+function secretMatches(supplied:string,expected:string):boolean { if(!supplied||!expected||supplied.length!==expected.length)return false; let diff=0; for(let i=0;i<supplied.length;i++)diff|=supplied.charCodeAt(i)^expected.charCodeAt(i); return diff===0; }
 
 type Route = { operation: string; allowedMethods: string[]; bodyLimit?: number };
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
@@ -66,6 +67,24 @@ async function readBoundedJson(request: Request, maxBytes: number): Promise<Reco
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/internal/reconcile" && request.method === "POST") {
+      const supplied = request.headers.get("X-CenPaya-Escrow-Secret") || "";
+      if (!secretMatches(supplied, env.ESCROW_INTERNAL_SECRET || "")) {
+        return json({ success: false, error: "unauthorized_internal_request" }, 401);
+      }
+      const headers = new Headers({ "X-CenPaya-Escrow-Secret": supplied });
+      try {
+        const upstream = await env.FINANCIAL.fetch(new Request("https://financial.internal/internal/escrow/reconcile", {
+          method: "POST", headers,
+        }));
+        const responseHeaders = new Headers(upstream.headers);
+        responseHeaders.set("Cache-Control", "no-store");
+        return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+      } catch (error) {
+        console.error("escrow_reconciliation_upstream_failed", error instanceof Error ? error.message : "unknown");
+        return json({ success: false, error: "escrow_reconciliation_unavailable" }, 503);
+      }
+    }
     const path = url.pathname.replace(/\/$/, "") || "/";
     const method = request.method.toUpperCase();
     const requestId = crypto.randomUUID();
