@@ -131,9 +131,9 @@ function requireAuth() {
 }
 
 async function authVerificationRequest<T = Record<string, unknown>>(
-  path: string, body: Record<string, unknown>, authenticated = false,
+  path: string, body: Record<string, unknown> = {}, authenticated = false, method: 'GET' | 'POST' = 'POST',
 ): Promise<T> {
-  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const headers = new Headers(method === 'POST' ? { 'Content-Type': 'application/json' } : {});
   if (authenticated) {
     const jwt = await refreshSupabaseSession();
     if (!jwt) throw new Error('Please sign in again before verifying your phone number.');
@@ -142,7 +142,7 @@ async function authVerificationRequest<T = Record<string, unknown>>(
   let response: Response;
   try {
     response = await fetch(getCenPayaApiUrl(path), {
-      method: 'POST', headers, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store',
+      method, headers, ...(method === 'POST' ? { body: JSON.stringify(body) } : {}), credentials: 'omit', cache: 'no-store',
     });
   } catch {
     throw new Error('Unable to reach the CenPaya Auth Worker. Please try again.');
@@ -224,6 +224,25 @@ export async function supabaseVerifyOtp(identifier: string, code: string, purpos
   );
   await acceptAuthSession(payload);
   return startSupabaseSession();
+}
+
+export type PhoneSmsEligibility = {
+  success: boolean;
+  ok: boolean;
+  unlocked: boolean;
+  enabled: boolean;
+  available: boolean;
+  reasons?: string[];
+  membership?: { ok?: boolean };
+  marketplace_trust_rating_badge?: { ok?: boolean; sales?: number; sales_needed?: number; reviews?: number; reviews_needed?: number; avg_rating?: number; rating_needed?: number };
+  one_year_active?: { ok?: boolean; account_age_days?: number; days_needed?: number; active_recently?: boolean };
+};
+
+export async function supabaseGetPhoneVerificationEligibility() {
+  requireAuth();
+  return authVerificationRequest<PhoneSmsEligibility>(
+    '/api/auth/verification/phone/eligibility', {}, true, 'GET',
+  );
 }
 
 export async function supabaseStartPhoneVerification(phone: string) {
