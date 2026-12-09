@@ -9,6 +9,7 @@
 - Challenge RPCs and table access are service-role only. No OTP or provider secret is returned to the browser or written to logs.
 - Per-address/account send and verify throttles are applied through the shared rate limiter.
 - Email signup accounts are created through the Supabase Auth Admin API with email confirmation disabled. The Worker sends the confirmation code directly through Resend (primary) and Brevo (fallback). After a valid code, it uses the Admin API to confirm the email.
+- Password recovery codes are also generated, stored, sent and verified by this Worker; after a valid code, the Worker updates the password through the trusted Auth Admin API. Responses do not reveal whether an email has an account.
 - SMS uses SMSPro (primary) and Zomloa (fallback). After a valid code, the Worker confirms the phone in Supabase Auth and updates the public profile.
 - Email remains the primary required verification channel for signup/login. Password login is available only after the email is confirmed. Email verification returns the user to the login screen; it does not create an implicit browser session.
 - Phone verification requires an authenticated account and the database-controlled SMS eligibility/global switch. A pending phone number is not confirmed until its OTP is successfully checked.
@@ -36,6 +37,9 @@ At least one email provider and one SMS provider must be configured. For product
 - `POST /api/auth/verification/email/signup` — creates an unconfirmed Supabase Auth user and sends an independent email OTP.
 - `POST /api/auth/verification/email/resend` — invalidates the previous challenge and sends a new code.
 - `POST /api/auth/verification/email/verify` — checks the OTP and confirms the Auth email through the trusted Admin API.
+- `POST /api/auth/verification/password/reset/send` — sends an independent password recovery code without exposing account existence.
+- `POST /api/auth/verification/password/reset/resend` — invalidates the prior code and sends a replacement.
+- `POST /api/auth/verification/password/reset/verify` — checks the recovery code and changes the password through the trusted Admin API.
 - `GET /api/auth/verification/phone/eligibility` — returns the authenticated user's SMS eligibility.
 - `POST /api/auth/verification/phone/send` — checks eligibility and sends an independent SMS OTP.
 - `POST /api/auth/verification/phone/verify` — verifies the OTP, then confirms the phone through the trusted Admin API.
