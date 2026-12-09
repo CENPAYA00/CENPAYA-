@@ -5,6 +5,7 @@ import { checkDatabaseHealth, runDatabaseMaintenance } from "./database.js";
 import { createPublicSupabaseClient } from "./supabase.js";
 import { handleAuthenticatedApi } from "./routes.js";
 import { handleAuthenticatedPaymentApi } from "./payments.js";
+import { createPaymentWorkerClient } from "./supabase.js";
 
 function configuredOrigins(env: Env): string[] {
   const values = (env.CENPAYA_ORIGINS || env.CENPAYA_ORIGIN || "")
@@ -28,6 +29,21 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/internal/escrow/reconcile" && request.method === "POST") {
+      const supplied = request.headers.get("X-CenPaya-Escrow-Secret") || "";
+      if (!env.ESCROW_INTERNAL_SECRET || supplied.length !== env.ESCROW_INTERNAL_SECRET.length ||
+          !crypto.subtle || supplied !== env.ESCROW_INTERNAL_SECRET) {
+        return jsonResponse({ success: false, error: "unauthorized_internal_request" }, 401, headers);
+      }
+      try {
+        const db = await createPaymentWorkerClient(env, "00000000-0000-4000-8000-000000000001");
+        const { data, error } = await db.rpc("worker_run_escrow_reconciliation");
+        if (error) return jsonResponse({ success: false, error: "escrow_reconciliation_failed" }, 503, headers);
+        return jsonResponse({ success: true, data }, 200, headers);
+      } catch {
+        return jsonResponse({ success: false, error: "escrow_reconciliation_unavailable" }, 503, headers);
+      }
+    }
     if (url.pathname === "/healthz" && request.method === "GET") {
       return jsonResponse({ status: "ok" }, 200, headers);
     }
