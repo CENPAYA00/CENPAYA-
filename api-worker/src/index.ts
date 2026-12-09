@@ -55,6 +55,11 @@ async function handle(request:Request,env:Env):Promise<Response>{
   const url=new URL(request.url), path=url.pathname.replace(/\/$/,"")||"/", method=request.method.toUpperCase();
   const exchangeResponse=await handleSessionExchange(request,env,path,method);
   if(exchangeResponse)return exchangeResponse;
+  // SMS eligibility and Owner/Super Admin SMS controls are owned by cenpaya-auth.
+  if(path.startsWith("/api/auth/sms-admin/")){
+    if(!env.AUTH)return fail("Auth administration service is unavailable",503);
+    return env.AUTH.fetch(request);
+  }
   // Email and phone verification are owned by the same dedicated Auth Worker.
   if(path.startsWith("/api/auth/verification/")){
     if(!env.AUTH)return fail("Auth verification service is unavailable",503);
