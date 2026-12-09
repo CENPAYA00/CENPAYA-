@@ -21,7 +21,7 @@ export default function SettingsVerification() {
 
   useEffect(() => {
     Promise.all([supabaseGetCurrentUser(), supabaseApiRequest<{ data: Country[] }>('/api/countries')])
-      .then(([me, countryResult]) => {
+      .then(async ([me, countryResult]) => {
         setEmail(me.user.email || '');
         setIsEmailVerified(!!me.user.email_verified);
         setPhone(me.user.phone || '');
