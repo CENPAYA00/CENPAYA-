@@ -26,3 +26,4 @@ Export exact SQL with `supabase db pull` (CLI) before relying on this folder for
 | 20261209103630 | `boost_campaign_engine_and_reporting` |
 | 20261209103737 | `boost_campaign_targeting_and_expiration` |
 | 20261209104704 | `paused_boost_campaigns_stop_all_boost_placements` |
+| 20261209110000 | `boost_campaign_sync_handles_nullable_charge_windows` |
