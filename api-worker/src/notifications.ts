@@ -118,7 +118,7 @@ export async function handleNotificationRoutes(
     return json({ success: true, updated: result.meta.changes });
   }
 
-  const mark = path.match(/^\\/api\\/notifications\\/([^/]+)\\/read$/);
+  const mark = path.match(/^\/api\/notifications\/([^/]+)\/read$/);
   if (mark && method === "POST") {
     const result = await env.DB.prepare("UPDATE notifications SET is_read=true,read_at=now() WHERE id=? AND recipient_id=?")
       .bind(mark[1], user.id).run();
