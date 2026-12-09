@@ -277,13 +277,14 @@ export async function supabaseVerifyPhoneOtp(phone: string, code: string) {
   return supabaseGetCurrentUser();
 }
 
-export async function supabaseResendOtp(identifier: string, purpose: 'verify_email' | 'verify_phone' = 'verify_email') {
+export async function supabaseResendOtp(identifier: string, purpose: 'verify_email' | 'verify_phone' | 'verify_password_reset' = 'verify_email') {
   requireAuth();
   if (purpose === 'verify_phone') return supabaseStartPhoneVerification(identifier);
   const email = (identifier || pendingEmail()).trim().toLowerCase();
   if (!email) throw new Error('The email address is missing.');
   await authVerificationRequest<{ success: boolean }>(
-    '/api/auth/verification/email/resend', { email },
+    purpose === 'verify_password_reset' ? '/api/auth/verification/password/reset/resend' : '/api/auth/verification/email/resend',
+    { email },
   );
   return { success: true };
 }
@@ -292,19 +293,18 @@ export async function supabaseApiRequestPasswordReset(identifier: string) {
   requireAuth();
   const email = identifier.trim().toLowerCase();
   rememberEmail(email);
-  const { error } = await supabaseAuth.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/login` });
-  if (error) throw new Error(error.message);
+  await authVerificationRequest<{ success: boolean }>(
+    '/api/auth/verification/password/reset/send', { email },
+  );
   return { success: true };
 }
 
 export async function supabaseResetPassword(identifier: string, code: string, new_password: string) {
   requireAuth();
   const email = identifier.trim().toLowerCase();
-  const verified = await supabaseAuth.auth.verifyOtp({ email, token: code.trim(), type: 'recovery' });
-  if (verified.error) throw new Error('Invalid or expired reset code');
-  const updated = await supabaseAuth.auth.updateUser({ password: new_password });
-  if (updated.error) throw new Error(updated.error.message);
-  return startSupabaseSession();
+  return authVerificationRequest<{ success: boolean; password_reset: boolean; login_required: boolean }>(
+    '/api/auth/verification/password/reset/verify', { email, token: code.trim(), new_password },
+  );
 }
 
 export async function supabaseGoogleSignIn() {
