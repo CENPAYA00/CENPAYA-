@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { supabaseVerifyOtp, supabaseResendOtp, supabaseUpdateProfile } from '../lib/supabaseApi';
+import { supabaseVerifyOtp, supabaseResendOtp, supabaseUpdateProfile, supabaseResetPassword } from '../lib/supabaseApi';
 import { ArrowLeft, Mail, Phone, Loader2 } from 'lucide-react';
 
 export default function VerifyOtp() {
@@ -10,6 +10,8 @@ export default function VerifyOtp() {
   const identifier = params.get('identifier') || email;
   const purpose = params.get('purpose') || 'verify_email';
   const isPhone = purpose === 'verify_phone';
+  const isPasswordReset = purpose === 'password_reset';
+  const [newPassword, setNewPassword] = useState('');
   const next = params.get('next') || '/home';
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -19,11 +21,18 @@ export default function VerifyOtp() {
   const handleVerify = async () => {
     if (!identifier) return setErrorMsg(isPhone ? 'Phone number is missing.' : 'Email is missing. Please sign up again.');
     if (code.length !== 6) return setErrorMsg('Enter the 6-digit code');
+    if (isPasswordReset && newPassword.length < 12) return setErrorMsg('Your new password must contain at least 12 characters.');
 
     setLoading(true);
     setErrorMsg('');
 
     try {
+      if (isPasswordReset) {
+        await supabaseResetPassword(identifier, code.trim(), newPassword);
+        setSuccess(true);
+        window.setTimeout(() => navigate('/login?password_reset=1', { replace: true }), 900);
+        return;
+      }
       const result = await supabaseVerifyOtp(identifier, code.trim(), isPhone ? 'verify_phone' : 'verify_email');
       if (!isPhone && (result as { login_required?: boolean })?.login_required) {
         setSuccess(true);
@@ -46,7 +55,7 @@ export default function VerifyOtp() {
     setErrorMsg('');
 
     try {
-      await supabaseResendOtp(identifier, isPhone ? 'verify_phone' : 'verify_email');
+      await supabaseResendOtp(identifier, isPhone ? 'verify_phone' : isPasswordReset ? 'verify_password_reset' : 'verify_email');
       alert('A new verification code has been sent.');
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Resend failed');
@@ -65,7 +74,7 @@ export default function VerifyOtp() {
         <div className="w-16 h-16 bg-accent/15 rounded-full mx-auto flex items-center justify-center mb-4 text-accent">
           {isPhone ? <Phone size={28} /> : <Mail size={28} />}
         </div>
-        <h1 className="text-xl font-black text-navy dark:text-white">{isPhone ? "Verify your phone" : "Verify your email"}</h1>
+        <h1 className="text-xl font-black text-navy dark:text-white">{isPhone ? "Verify your phone" : isPasswordReset ? "Reset your password" : "Verify your email"}</h1>
         <p className="text-xs text-gray-500 mt-2">
           We sent a 6-digit code to <br />
           <strong className="text-navy dark:text-white">{identifier}</strong>
@@ -73,6 +82,16 @@ export default function VerifyOtp() {
       </div>
 
       <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm p-6 mb-4">
+        {isPasswordReset && (
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={e => setNewPassword(e.target.value)}
+            placeholder="New password (12+ characters)"
+            className="w-full text-sm p-3 mb-3 bg-gray-50 dark:bg-darkbg border border-gray-200 dark:border-darkline rounded-xl text-navy dark:text-white"
+          />
+        )}
         <input
           type="text"
           inputMode="numeric"
@@ -89,10 +108,10 @@ export default function VerifyOtp() {
 
         <button
           onClick={handleVerify}
-          disabled={loading || code.length !== 6}
+          disabled={loading || code.length !== 6 || (isPasswordReset && newPassword.length < 12)}
           className="w-full bg-accent text-white font-bold py-3.5 rounded-xl text-sm mt-4 disabled:opacity-50 flex justify-center"
         >
-          {loading ? <Loader2 className="animate-spin" size={18} /> : 'Verify Code'}
+          {loading ? <Loader2 className="animate-spin" size={18} /> : isPasswordReset ? 'Reset Password' : 'Verify Code'}
         </button>
 
         <div className="text-center mt-4">
