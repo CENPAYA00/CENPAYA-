@@ -8,17 +8,17 @@ Only `cenpaya-gateway` is intended to be public. It uses Cloudflare Service Bind
 ## Source ownership
 - `cenpaya-auth`: Supabase session exchange.
 - `cenpaya-social`: profiles, social and community handlers.
-- `cenpaya-chat`: compatibility facade to the legacy API until chat-specific handlers are separated.
+- `cenpaya-chat`: dedicated chat route facade using the established Supabase-backed chat handlers and Realtime transport.
 - `cenpaya-marketplace`: marketplace and order workflow handlers.
 - `cenpaya-storage`: media, video and video lifecycle handlers.
 - `cenpaya-ai`: AI assistant, AI indicators and search handlers.
 - `cenpaya-admin`: admin, moderation and team workspace handlers.
 - `cenpaya-control`: admin/financial control-plane facade.
 - `cenpaya-supabase`: existing financial Worker moved intact from `worker/`.
-- `cenpaya-growth`: referrals; boost/subscription paths fall through to the existing financial Worker until their campaign logic is extracted.
-- `cenpaya-escrow`: facade to the existing financial Worker because escrow lifecycle logic remains mixed into its existing payment/order routes.
-- `cenpaya-jobs`: scheduled processing functions; no new cron is enabled yet.
-- `cenpaya-feed`: compatibility facade until a dedicated feed-ranking implementation is available.
+- `cenpaya-growth`: referrals and Boosting Engine campaign lifecycle, targeting, activation/expiration and performance reporting. Payment authorization and charging remain in Financial.
+- `cenpaya-escrow`: validated product and freelance escrow request orchestration, delivery/dispute routing and protected reconciliation coordination. Financial Worker and Supabase remain the sole settlement authority.
+- `cenpaya-jobs`: scheduled video, moderation, retention, cache/media queue and escrow reconciliation processing. The repository schedule is assigned here; live Cloudflare cutover remains a separate deployment step.
+- `cenpaya-feed`: dedicated Feed Engine entry point, preserving organic ranking, visibility checks, engagement events and interest signals; also selects clearly labelled sponsored placements from Growth.
 - `cenpaya-cache`: private KV cache interface; KV remains non-authoritative.
 - `cenpaya-gateway`: public router, CORS and service binding dispatch.
 
