@@ -20,6 +20,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'posts' | 'videos'>('posts');
   const [activeFeed, setActiveFeed] = useState<'for_you' | 'following'>('for_you');
   const [videos, setVideos] = useState<any[]>([]);
+  const [sponsoredListings, setSponsoredListings] = useState<any[]>([]);
   const [videosLoading, setVideosLoading] = useState(false);
   const [videosLoaded, setVideosLoaded] = useState(false);
   const navigate = useNavigate();
@@ -125,6 +126,75 @@ export default function Home() {
   };
 
   const visible = posts.filter(p => showDemo || !p.is_demo);
+  useEffect(() => {
+    let cancelled = false;
+    const loadSponsored = async () => {
+      try {
+        const [result, me] = await Promise.all([
+          supabaseApiRequest<{data:any[]}>('/api/feed/sponsored?limit=3'),
+          getCachedUser(),
+        ]);
+        if (cancelled) return;
+        const items = result.data || [];
+        setSponsoredListings(items);
+        if (me) {
+          for (const item of items) {
+            void supabaseApiRequest('/api/v1/boosts/events', {
+              method: 'POST',
+              body: JSON.stringify({campaign_id:item.campaign_id,event_type:'impression',surface:'home_feed'}),
+            }).catch(() => undefined);
+          }
+        }
+      } catch (error) {
+        if (!cancelled) console.warn('Sponsored feed unavailable:', error);
+      }
+    };
+    void loadSponsored();
+    return () => { cancelled = true; };
+  }, []);
+
+  const renderFeedPost = (post:any) => (
+    <FeedPostCard
+      key={post.id}
+      post={post}
+      readOnly={false}
+      currentUserId={userId}
+      isLiked={likedPosts.has(post.id)}
+      isSaved={savedPosts.has(post.id)}
+      onLike={() => handleLike(post.id)}
+      onComment={() => setOpenPost(post.id)}
+      onShare={() => handleShare(post.id)}
+      onSave={() => handleSave(post.id)}
+      onSaveToFolder={() => setSavedPosts(prev => new Set(prev).add(post.id))}
+      onFollowToggle={(nowFollowing) => handleFollowToggle(post.user_id, nowFollowing)}
+    />
+  );
+
+  const renderSponsored = (item:any) => {
+    const image = Array.isArray(item.images) ? item.images[0] : null;
+    return (
+      <button key={item.campaign_id} onClick={() => {
+        void supabaseApiRequest('/api/v1/boosts/events', {
+          method:'POST',
+          body:JSON.stringify({campaign_id:item.campaign_id,event_type:'click',surface:'home_feed'}),
+        }).catch(() => undefined);
+        navigate('/listing/'+encodeURIComponent(item.id));
+      }} className="w-full text-left rounded-2xl overflow-hidden border border-amber-300/60 bg-white dark:bg-darkcard shadow-sm mb-3">
+        <div className="flex items-center justify-between px-3 py-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Sponsored</span>
+          <span className="text-[10px] text-mute">Promoted listing</span>
+        </div>
+        {image ? <img src={image} alt="" className="w-full h-40 object-cover bg-gray-100" /> : null}
+        <div className="p-3">
+          <p className="text-[14px] font-bold text-navy dark:text-white">{item.title}</p>
+          <p className="text-[12px] text-mute mt-1 line-clamp-2">{item.description || ''}</p>
+          <p className="text-[13px] font-bold text-[#12935a] mt-2">{Number(item.price || 0).toLocaleString()} {item.currency_code || 'XAF'}</p>
+          <p className="text-[10px] text-mute mt-1">{item.username ? '@'+item.username : item.display_name || 'CenPaya seller'} · {item.location_city || item.location_country || 'Cameroon'}</p>
+        </div>
+      </button>
+    );
+  };
+
 
   if (loading) {
     return (
@@ -179,22 +249,9 @@ export default function Home() {
           </div>
         )}
 
-        {activeTab === 'posts' && visible.map(post => (
-          <FeedPostCard
-            key={post.id}
-            post={post}
-            readOnly={false}
-            currentUserId={userId}
-            isLiked={likedPosts.has(post.id)}
-            isSaved={savedPosts.has(post.id)}
-            onLike={() => handleLike(post.id)}
-            onComment={() => setOpenPost(post.id)}
-            onShare={() => handleShare(post.id)}
-            onSave={() => handleSave(post.id)}
-            onSaveToFolder={() => setSavedPosts(prev => new Set(prev).add(post.id))}
-            onFollowToggle={(nowFollowing) => handleFollowToggle(post.user_id, nowFollowing)}
-          />
-        ))}
+        {activeTab === 'posts' && visible.slice(0,4).map(renderFeedPost)}
+        {activeTab === 'posts' && sponsoredListings.map(renderSponsored)}
+        {activeTab === 'posts' && visible.slice(4).map(renderFeedPost)}
 
         {activeTab === 'videos' && (videosLoading ? (
           <div className="py-10 text-center text-xs text-gray-500">Loading videos…</div>
