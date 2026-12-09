@@ -354,20 +354,18 @@ drop trigger if exists service_orders_create_notification on public.service_orde
 create trigger service_orders_create_notification after insert or update of escrow_status on public.service_orders
 for each row execute function private.notify_order_change();
 
+
 create or replace function private.notify_marketplace_favorite()
 returns trigger language plpgsql security definer set search_path=''
 as $$
 declare v_seller uuid; v_title text; v_actor text;
 begin
-  select seller_id,title into v_seller,v_title from public.marketplace_listings
-  where id=new.listing_id and deleted_at is null;
-  select coalesce(nullif(display_name,''),'@'||username,'Someone') into v_actor
-  from public.users where id=new.user_id;
+  select seller_id,title into v_seller,v_title from public.marketplace_listings where id=new.listing_id and deleted_at is null;
+  select coalesce(nullif(display_name,''),'@'||username,'Someone') into v_actor from public.users where id=new.user_id;
   perform private.emit_notification(v_seller,new.user_id,'listing_favorite','marketplace','Your listing was saved',
     coalesce(v_actor,'Someone')||' saved your listing "'||left(coalesce(v_title,'listing'),100)||'"',
     'listing',new.listing_id::text,'/listing/'||new.listing_id::text,
-    'listing_favorite:'||new.listing_id::text||':'||new.user_id::text,
-    jsonb_build_object('listing_id',new.listing_id));
+    'listing_favorite:'||new.listing_id::text||':'||new.user_id::text,jsonb_build_object('listing_id',new.listing_id));
   return new;
 end;
 $$;
@@ -383,8 +381,7 @@ begin
   if new.available_funds is not distinct from old.available_funds then return new; end if;
   perform private.emit_notification(new.user_id,null,'wallet_balance_changed','financial','Wallet balance updated',
     'Your available wallet balance has changed. Open your wallet for details.',
-    'wallet',new.user_id::text,'/wallet',
-    'wallet_balance:'||new.user_id::text||':'||new.updated_at::text,
+    'wallet',new.user_id::text,'/wallet','wallet_balance:'||new.user_id::text||':'||new.updated_at::text,
     jsonb_build_object('updated_at',new.updated_at));
   return new;
 end;
@@ -393,29 +390,3 @@ revoke all on function private.notify_wallet_balance_change() from public,anon,a
 drop trigger if exists wallets_create_notification on public.wallets;
 create trigger wallets_create_notification after update of available_funds on public.wallets
 for each row execute function private.notify_wallet_balance_change();
-
-create or replace function private.notify_listing_moderation_change()
-returns trigger language plpgsql security definer set search_path=''
-as $$
-declare v_title text; v_body text; v_status text;
-begin
-  if new.moderation_status is not distinct from old.moderation_status then return new; end if;
-  v_status:=coalesce(new.moderation_status,'updated');
-  if v_status='approved' then
-    v_title:='Your listing is approved'; v_body:='Your marketplace listing is now approved and can be shown to buyers.';
-  elsif v_status in ('rejected','blocked','removed') then
-    v_title:='Your listing needs attention'; v_body:='Your marketplace listing was not approved. Review the listing details and moderation feedback.';
-  else
-    v_title:='Listing status updated'; v_body:='Your marketplace listing status is now '||v_status||'.';
-  end if;
-  perform private.emit_notification(new.seller_id,null,'listing_moderation_status','marketplace',v_title,v_body,
-    'listing',new.id::text,'/listing/'||new.id::text,
-    'listing_moderation:'||new.id::text||':'||v_status,
-    jsonb_build_object('listing_id',new.id,'moderation_status',v_status));
-  return new;
-end;
-$$;
-revoke all on function private.notify_listing_moderation_change() from public,anon,authenticated;
-drop trigger if exists marketplace_listings_moderation_notification on public.marketplace_listings;
-create trigger marketplace_listings_moderation_notification after update of moderation_status on public.marketplace_listings
-for each row execute function private.notify_listing_moderation_change();
