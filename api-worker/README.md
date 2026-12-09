@@ -6,10 +6,12 @@ Cloudflare Worker `cenpaya-api` is the general application API and backend-for-f
 
 - Validates Supabase Auth sessions and exchanges them for short-lived API sessions stored in Supabase.
 - Profiles, social, community, marketplace, order-workflow, support, admin, staff/team workspace, search, AI assistant and AI-indicator APIs.
-- App-wide notification center API: inbox, unread counts, read state, user preferences, push-device registration and private worker event ingress. Notification events are persisted in Supabase; the UI receives instant updates through Supabase Realtime.
+- App-wide notification center API: inbox, unread counts, read state, category preferences, push-device registration and private worker event ingress. Notification events are persisted in Supabase; the UI receives instant updates through Supabase Realtime.
+- Private email notification delivery endpoint, invoked by `cenpaya-jobs`; Resend credentials stay on this Worker.
+- For direct API URL compatibility, verification routes are forwarded to `cenpaya-auth`.
 - Private media uploads and signed playback URLs using Cloudflare R2.
 - Video queue processing, lifecycle cleanup, retention, and cache invalidation.
-- Request handling only; background queue processing and maintenance are owned by `cenpaya-jobs`. Notification delivery records are queued in Supabase; provider dispatch still requires its delivery worker/provider configuration.
+- `cenpaya-jobs` drains the email outbox every minute through a private service binding. This Worker also retains the existing four-hour cron as a fallback delivery sweep. Push and general-purpose SMS notification delivery remain queued until their delivery adapters/providers are configured.
 - KV for rebuildable cache; Upstash Redis where configured; Workers AI and Gemini for AI features.
 
 General staff, support, team chat, and admin operations are handled through the Supabase-backed workspace.
@@ -21,7 +23,7 @@ General staff, support, team chat, and admin operations are handled through the 
 ## Cloudflare configuration
 
 - Worker name: `cenpaya-api`.
-- Private service bindings: `GROWTH` → `cenpaya-growth`; `FEED` → `cenpaya-feed` for campaign and sponsored-feed endpoints.
+- Private service bindings: `AUTH` → `cenpaya-auth`; `GROWTH` → `cenpaya-growth`; `FEED` → `cenpaya-feed`.
 - Main entry: `src/index.ts`.
 - Required bindings: KV namespace `CACHE`, private R2 bucket `MEDIA_BUCKET`, Workers AI binding `AI`.
 - Required secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `MEDIA_URL_SIGNING_SECRET`, `GEMINI_API_KEY`.
