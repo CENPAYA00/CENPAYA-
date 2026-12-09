@@ -18,5 +18,7 @@ The live project is the source of truth. Versions are `YYYYMMDDHHMMSS`.
 
 Export exact SQL with `supabase db pull` (CLI) before relying on this folder for rebuilds.
 
-| 20261209 | Staff-created escrow dispute records and actor attribution |
-| 20261209 | Supabase-native marketplace compatibility views over `listings` / `listing_categories`; active boost projection; service-order and product escrow reconciliation |
+| 20261209102529 | `fix_staff_escrow_dispute_records` |
+| 20261209102538 | `supabase_marketplace_listing_compatibility_views` |
+| 20261209102659 | `extend_escrow_reconcile_to_service_orders` |
+| 20261209102933 | `marketplace_view_exposes_active_boost_state` |
