@@ -1,0 +1,50 @@
+name: workers-verify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/**'
+      - '.github/workflows/workers-verify.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'workers/**'
+      - '.github/workflows/workers-verify.yml'
+  workflow_dispatch:
+
+jobs:
+  worker-checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        worker:
+          - cenpaya-auth
+          - cenpaya-social
+          - cenpaya-chat
+          - cenpaya-marketplace
+          - cenpaya-storage
+          - cenpaya-ai
+          - cenpaya-admin
+          - cenpaya-control
+          - cenpaya-growth
+          - cenpaya-escrow
+          - cenpaya-jobs
+          - cenpaya-feed
+          - cenpaya-cache
+          - cenpaya-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - name: Install worker dependencies
+        working-directory: workers/${{ matrix.worker }}
+        run: npm install --no-audit --no-fund
+      - name: Type-check worker
+        working-directory: workers/${{ matrix.worker }}
+        run: npm run typecheck
+      - name: Build without deploying
+        working-directory: workers/${{ matrix.worker }}
+        run: npm run build

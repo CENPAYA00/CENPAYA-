@@ -13,6 +13,8 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
 # INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
 # Set ALLOWED_ORIGINS to exact frontend origins in Cloudflare Worker variables.
+# Bind RATE_LIMITER using a Cloudflare Workers Rate Limiting binding before production cutover.
+# Also configure Cloudflare zone-level WAF rate-limiting rules for volumetric/API abuse protection.
 
 [[services]]
 binding = "API_CORE"
