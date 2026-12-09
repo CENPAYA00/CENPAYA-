@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, Check, MessageCircle, Heart, Users, ShoppingBag, ShieldCheck, AtSign } from 'lucide-react';
+import { ArrowLeft, Bell, Check, MessageCircle, Heart, Users, ShoppingBag, ShieldCheck } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useI18n } from '../contexts/i18n';
 
