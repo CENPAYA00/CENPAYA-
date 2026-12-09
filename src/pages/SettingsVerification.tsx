@@ -76,7 +76,7 @@ export default function SettingsVerification() {
           <p className={smsEligibility?.marketplace_trust_rating_badge?.ok ? 'text-green-600' : ''}>{smsEligibility?.marketplace_trust_rating_badge?.ok ? '✓' : '•'} Marketplace Trust Rating Badge</p>
           <div className={smsEligibility?.one_year_active?.ok ? 'text-green-600' : ''}>
             <p>{smsEligibility?.one_year_active?.ok ? '✓' : '•'} 52 consecutive weeks of meaningful activity</p>
-            {smsEligibility?.one_year_active && <p className="pl-4 mt-1 text-[9px] text-gray-500">{smsEligibility.one_year_active.weeks_with_activity || 0} of 52 completed weeks have qualifying activity. A missed week resets this qualification.</p>}
+            {smsEligibility?.one_year_active && <p className="pl-4 mt-1 text-[9px] text-gray-500">{smsEligibility.one_year_active.account_age_days || 0} of 365 account days · {smsEligibility.one_year_active.weeks_with_activity || 0} of 52 completed weeks have qualifying activity. Every week must contain a meaningful action.</p>}
           </div>
           {eligibilityError && <p className="text-red-500">{eligibilityError}</p>}
           {!eligibilityError && smsEligibility && !smsEligibility.enabled && <p className="text-amber-600">SMS verification is temporarily disabled globally by the Owner or Super Admin.</p>}
