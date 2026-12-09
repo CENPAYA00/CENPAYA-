@@ -19,6 +19,7 @@ export interface Env {
   FRONTEND_URL?: string;
   AI_SEARCH_NAME?: string;
   CENPAYA_API?: Fetcher;
+  AUTH?: Fetcher;
   GROWTH?: Fetcher;
   FEED?: Fetcher;
   AI?: { autorag: (name: string) => { search: (options: Record<string, unknown>) => Promise<unknown> }; run?: (model: string, input: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown> };
