@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabaseWorkerRequest } from '../../lib/supabaseWorkerApi';
-import { supabaseApiRequest } from '../../lib/supabaseApi';
+import { supabaseApiRequest, supabaseGetSmsAdminSetting, supabaseSetSmsAdminSetting } from '../../lib/supabaseApi';
 import { TrendingUp, Wallet, Settings as Cog, Globe } from 'lucide-react';
 import AdminFinanceGains from './AdminFinanceGains';
 import AdminFinanceExtras from './AdminFinanceExtras';
@@ -24,6 +24,9 @@ export default function AdminFinance() {
   const [wdProvider, setWdProvider] = useState<'mtn_momo'|'orange_money'|'airtel_money'|'moov_money'>('mtn_momo');
   const [wdBusy, setWdBusy] = useState(false);
   const [wdMsg, setWdMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+  const [smsAdminVisible, setSmsAdminVisible] = useState(false);
+  const [smsAdminEnabled, setSmsAdminEnabled] = useState(true);
+  const [smsAdminSaving, setSmsAdminSaving] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -52,7 +55,26 @@ export default function AdminFinance() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    supabaseGetSmsAdminSetting().then(result => {
+      setSmsAdminVisible(true);
+      setSmsAdminEnabled(result.enabled);
+    }).catch(() => setSmsAdminVisible(false));
+  }, []);
+
+  const toggleSmsVerification = async () => {
+    const next = !smsAdminEnabled;
+    if (!window.confirm(next ? 'Enable SMS verification globally?' : 'Disable SMS verification globally for all users?')) return;
+    setSmsAdminSaving(true);
+    try {
+      const result = await supabaseSetSmsAdminSetting(next);
+      setSmsAdminEnabled(result.enabled ?? next);
+      alert(next ? 'SMS verification is now enabled globally.' : 'SMS verification is now disabled globally.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not update SMS verification setting.');
+    } finally { setSmsAdminSaving(false); }
+  };
 
   const setSetting = (key: string, value: string) => setSettings(prev => ({ ...prev, [key]: value }));
 
@@ -115,6 +137,22 @@ export default function AdminFinance() {
     <div>
       <h2 className="text-2xl font-bold text-navy dark:text-white mb-2">Platform Finance</h2>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Gains, fees, regions, and wallet.</p>
+
+      {smsAdminVisible && (
+        <div className="bg-white dark:bg-darkcard rounded-xl shadow-sm p-4 mb-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] font-bold text-navy dark:text-white">Global SMS verification</p>
+              <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Controls SMS verification availability for the entire platform. Owner and Super Admin only.</p>
+              <p className={smsAdminEnabled ? 'text-[10px] font-bold text-green-600 mt-1' : 'text-[10px] font-bold text-red-500 mt-1'}>{smsAdminEnabled ? 'Enabled globally' : 'Disabled globally'}</p>
+            </div>
+            <button onClick={toggleSmsVerification} disabled={smsAdminSaving}
+              className={smsAdminEnabled ? 'shrink-0 px-4 py-2 rounded-lg text-[11px] font-bold bg-red-50 text-red-600 disabled:opacity-50' : 'shrink-0 px-4 py-2 rounded-lg text-[11px] font-bold bg-green-600 text-white disabled:opacity-50'}>
+              {smsAdminSaving ? 'Saving…' : smsAdminEnabled ? 'Disable SMS' : 'Enable SMS'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="bg-gradient-to-br from-brand to-brand-dark p-4 rounded-xl shadow-sm mb-4 text-white">
         <p className="text-[10px] uppercase tracking-wider opacity-80">Total Platform Gains</p>
