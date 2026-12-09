@@ -1,7 +1,14 @@
 # cenpaya-growth
 
-**Responsibility:** Referrals, subscriptions, advertising campaigns and the Boosting Engine.
+**Responsibility:** Referrals, Boosting Engine campaign controls, campaign targeting, lifecycle and performance reporting.
 
-**Existing source to extract:** `api-worker/src/referrals.ts`; boost/subscription/ad campaign routes currently split between `api-worker/src/marketplace.ts` and `worker/src/payments.ts`/ `worker/src/routes.ts`, subject to route and RPC audit.
+**Routes:** `GET /api/v1/boosts/campaigns`, `GET/PATCH /api/v1/boosts/campaigns/:id`, and `POST /api/v1/boosts/events`. The existing paid boost and monthly subscriber-claim endpoints continue through the Financial Worker; database triggers create the campaign records from the authoritative charge/claim rows.
 
-**Boosting Engine:** Own campaign creation, approval, budget/duration/targeting, activation/expiry and performance accounting. Payment verification remains with `cenpaya-supabase`; feed ranking/placement remains with `cenpaya-feed`. Sponsored content must be labelled and must not secretly replace organic ranking.
+**Ownership boundaries:**
+- Growth owns campaign status, audience targeting and campaign analytics.
+- `cenpaya-supabase` remains the only authority for wallet charges, subscriber entitlements and refunds.
+- `cenpaya-feed` selects eligible sponsored listings and labels them; organic feed ranking remains separate.
+- A campaign is only eligible for delivery while its listing is active, approved and not removed.
+- Campaign expiry is maintained by the existing scheduled maintenance owner through `expire_boost_campaigns()`; no new Cloudflare cron is enabled here.
+
+Sponsored placements must remain clearly labelled and must never silently replace organic ranking.
