@@ -8,7 +8,7 @@ Cloudflare Worker `cenpaya-api` is the general application API and backend-for-f
 - Profiles, social, community, marketplace, order-workflow, support, admin, staff/team workspace, search, AI assistant and AI-indicator APIs.
 - Private media uploads and signed playback URLs using Cloudflare R2.
 - Video queue processing, lifecycle cleanup, retention, and cache invalidation.
-- Scheduled maintenance through the existing Cloudflare Cron trigger.
+- Request handling only; background queue processing and maintenance are owned by `cenpaya-jobs`.
 - KV for rebuildable cache; Upstash Redis where configured; Workers AI and Gemini for AI features.
 
 General staff, support, team chat, and admin operations are handled through the Supabase-backed workspace.
@@ -20,6 +20,7 @@ General staff, support, team chat, and admin operations are handled through the 
 ## Cloudflare configuration
 
 - Worker name: `cenpaya-api`.
+- Private service bindings: `GROWTH` → `cenpaya-growth`; `FEED` → `cenpaya-feed` for campaign and sponsored-feed endpoints.
 - Main entry: `src/index.ts`.
 - Required bindings: KV namespace `CACHE`, private R2 bucket `MEDIA_BUCKET`, Workers AI binding `AI`.
 - Required secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `MEDIA_URL_SIGNING_SECRET`, `GEMINI_API_KEY`.
