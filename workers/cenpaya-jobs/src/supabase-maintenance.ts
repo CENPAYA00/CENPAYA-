@@ -49,6 +49,10 @@ export async function purgeMediaQueue(env: MaintenanceEnv, limit = 100): Promise
 }
 
 export async function runSupabaseMaintenance(env: MaintenanceEnv): Promise<void> {
-  const results = await Promise.allSettled([drainCacheInvalidations(env), purgeMediaQueue(env)]);
+  const expireCampaigns = async () => {
+    if (!ready(env)) return;
+    await rpc<number>(env, "expire_boost_campaigns", {});
+  };
+  const results = await Promise.allSettled([drainCacheInvalidations(env), purgeMediaQueue(env), expireCampaigns()]);
   for (const r of results) if (r.status === "rejected") console.error("supabase_maintenance_failed", String(r.reason));
 }
