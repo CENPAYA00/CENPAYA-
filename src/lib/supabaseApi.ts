@@ -219,11 +219,9 @@ export async function supabaseVerifyOtp(identifier: string, code: string, purpos
   }
   const email = (identifier || pendingEmail()).trim().toLowerCase();
   if (!email) throw new Error('The email address is missing. Please sign up or sign in again.');
-  const payload = await authVerificationRequest<{ access_token?: string; refresh_token?: string }>(
+  return authVerificationRequest<{ success: boolean; email_verified: boolean; login_required: boolean }>(
     '/api/auth/verification/email/verify', { email, token: code.trim() },
   );
-  await acceptAuthSession(payload);
-  return startSupabaseSession();
 }
 
 export type PhoneSmsEligibility = {
