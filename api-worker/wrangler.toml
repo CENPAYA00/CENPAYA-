@@ -1,7 +1,6 @@
 # CenPaya API Gateway (Cloudflare Worker "cenpaya-api")
-# Backend-for-frontend: session exchange, profiles/social/community/marketplace/search/AI/video routes,
-# R2 signed media URLs and API routing. Background cron maintenance is owned by cenpaya-jobs. ALL data lives in Supabase (via src/supabase-db.ts).
-# This Worker owns no database and no authentication (Supabase Auth does).
+# Backend-for-frontend and central notification API. It uses Supabase Postgres through src/supabase-db.ts;
+# Supabase Auth remains the identity provider. Jobs invokes its private email-delivery endpoint.
 name = "cenpaya-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"
