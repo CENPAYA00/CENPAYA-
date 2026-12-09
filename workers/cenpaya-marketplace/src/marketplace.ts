@@ -21,11 +21,11 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
   const publicListing=path.match(/^\/api\/market\/listings\/([^/]+)$/);
   if(publicListing&&method==="GET"){
     const viewerId=user?.id||null;
-    const row=await env.DB.prepare(`SELECT l.*,u.username AS merchant_name,u.display_name AS merchant_display_name,u.avatar_url AS merchant_avatar_url,u.is_premium AS merchant_is_premium,c.name AS category,
+    const row=await env.DB.prepare(`SELECT l.*,u.username AS merchant_name,u.display_name AS merchant_display_name,u.avatar_url AS merchant_avatar_url,u.is_premium AS merchant_is_premium,COALESCE(c.name,'Uncategorized') AS category,
       (SELECT AVG(r.rating) FROM marketplace_reviews r WHERE r.listing_id=l.id AND r.status='published') AS rating,
       (SELECT COUNT(*) FROM marketplace_reviews r WHERE r.listing_id=l.id AND r.status='published') AS reviews_count,
       (SELECT COUNT(*) FROM marketplace_order_workflows o WHERE o.listing_id=l.id) AS orders_count
-      FROM marketplace_listings l JOIN users u ON u.id=l.seller_id JOIN marketplace_categories c ON c.id=l.category_id
+      FROM marketplace_listings l JOIN users u ON u.id=l.seller_id LEFT JOIN marketplace_categories c ON c.id=l.category_id
       WHERE l.id=? AND l.deleted_at IS NULL AND ((l.status='active' AND l.moderation_status='approved' AND u.account_status='active' AND u.banned=0 AND u.deleted_at IS NULL
         AND (l.hide_from_friends=0 OR ? IS NULL OR NOT EXISTS(SELECT 1 FROM friendships fr WHERE (fr.user_a_id=? AND fr.user_b_id=l.seller_id) OR (fr.user_a_id=l.seller_id AND fr.user_b_id=?)))
         AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?)))) OR l.seller_id=?)`)
@@ -65,8 +65,8 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
   if((path==="/api/market/my-listings"||path==="/api/market/my-services")&&method==="GET"){
     if(!user)return fail("Unauthorized",401);
     const type=path.endsWith("my-services")?"service":"product";
-    const rows=await env.DB.prepare(`SELECT l.id,l.seller_id,l.category_id,l.title,l.description,l.listing_type,l.condition,l.price_type,l.price_amount,l.currency_code,l.country_code,l.region,l.city,l.status,l.moderation_status,l.sale_state,l.sold_at,l.purge_after,l.published_at,l.created_at,l.updated_at,l.price_is_range,l.price_min,l.price_max,l.estimated_delivery_days,l.images_json,l.documents_json,c.name AS category
-      FROM marketplace_listings l JOIN marketplace_categories c ON c.id=l.category_id
+    const rows=await env.DB.prepare(`SELECT l.id,l.seller_id,l.category_id,l.title,l.description,l.listing_type,l.condition,l.price_type,l.price_amount,l.currency_code,l.country_code,l.region,l.city,l.status,l.moderation_status,l.sale_state,l.sold_at,l.purge_after,l.published_at,l.created_at,l.updated_at,l.price_is_range,l.price_min,l.price_max,l.estimated_delivery_days,l.images_json,l.documents_json,COALESCE(c.name,'Uncategorized') AS category
+      FROM marketplace_listings l LEFT JOIN marketplace_categories c ON c.id=l.category_id
       WHERE l.seller_id=? AND l.listing_type=? AND l.deleted_at IS NULL ORDER BY l.created_at DESC LIMIT 100`).bind(user.id,type).all();
     const data=await Promise.all(rows.results.map(async(row:any)=>{
       const images=(await Promise.all(jsonArray(row.images_json).map(value=>resolveMediaUrl(value,env,url.origin)))).filter((value):value is string=>!!value);
