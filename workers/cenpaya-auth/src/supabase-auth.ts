@@ -77,11 +77,11 @@ export async function resolveSupabaseUser(token: string, env: Env): Promise<Reso
     const lang = ["en", "fr"].includes(str(meta.preferred_language, 5)) ? str(meta.preferred_language, 5) : "en";
     const now = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
     await db.prepare(
-      "INSERT OR IGNORE INTO users(id,username,display_name,email,email_verified,email_verified_at,gender,date_of_birth,preferred_language,terms_accepted_at) VALUES(?,?,?,?,?,CASE WHEN ?=1 THEN " + now + " END,?,?,?," + now + ")",
-    ).bind(identity.id, username, display, identity.email, identity.confirmed ? 1 : 0, identity.confirmed ? 1 : 0, gender, dob, lang).run();
+      "INSERT OR IGNORE INTO users(id,username,display_name,email,email_verified,is_email_verified,email_verified_at,gender,date_of_birth,preferred_language,terms_accepted_at) VALUES(?,?,?,?,?,?,CASE WHEN ?=1 THEN " + now + " END,?,?,?," + now + ")",
+    ).bind(identity.id, username, display, identity.email, identity.confirmed, identity.confirmed, identity.confirmed ? 1 : 0, gender, dob, lang).run();
     user = await readUser(db, identity.id);
-  } else if (identity.confirmed && !user.email_verified) {
-    await db.prepare("UPDATE users SET email_verified=1,email_verified_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(user.id).run();
+  } else if (identity.confirmed) {
+    await db.prepare("UPDATE users SET email_verified=true,is_email_verified=true,email_verified_at=COALESCE(email_verified_at,now()) WHERE id=? AND (email_verified IS DISTINCT FROM true OR is_email_verified IS DISTINCT FROM true OR email_verified_at IS NULL)").bind(user.id).run();
     user = { ...user, email_verified: 1 };
   }
   if (!user) return { error: "unauthorized", status: 401 };
