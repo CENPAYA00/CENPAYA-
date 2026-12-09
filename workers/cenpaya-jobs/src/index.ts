@@ -4,6 +4,7 @@ import { runSupabaseMaintenance } from "./supabase-maintenance.js";
 import { processModerationQueue } from "../../cenpaya-admin/src/moderation.js";
 import { processVideoQueue } from "../../cenpaya-storage/src/video.js";
 import { processVideoLifecycleCleanupQueue, processListingRetentionQueue } from "../../cenpaya-storage/src/video-lifecycle.js";
+import { processNotificationEmailQueue } from "./notifications.js";
 
 interface JobsEnv extends Env {
   ESCROW?: Fetcher;
@@ -43,6 +44,7 @@ export default {
       runSupabaseMaintenance(env),
       processModerationQueue(env),
       runEscrowReconciliation(env),
+      processNotificationEmailQueue(env),
     ]).then(() => undefined));
   },
 };
