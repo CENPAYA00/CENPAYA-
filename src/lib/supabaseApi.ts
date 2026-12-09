@@ -130,7 +130,7 @@ function requireAuth() {
   if (problem) throw new Error(problem);
 }
 
-async function authVerificationRequest<T extends Record<string, unknown>>(
+async function authVerificationRequest<T = Record<string, unknown>>(
   path: string, body: Record<string, unknown>, authenticated = false,
 ): Promise<T> {
   const headers = new Headers({ 'Content-Type': 'application/json' });
@@ -147,7 +147,7 @@ async function authVerificationRequest<T extends Record<string, unknown>>(
   } catch {
     throw new Error('Unable to reach the CenPaya Auth Worker. Please try again.');
   }
-  const payload = await response.json().catch(() => ({})) as T & { error?: string };
+  const payload = await response.json().catch(() => ({})) as T & { error?: string; success?: boolean };
   if (!response.ok || payload.success === false) {
     throw new Error(payload.error || `Verification request failed (${response.status})`);
   }
@@ -181,6 +181,7 @@ async function startSupabaseSession(): Promise<{ user: SupabaseUser }> {
 export async function supabaseRegister(input: {
   username: string; display_name: string; email: string; password: string;
   gender: string; date_of_birth: string; preferred_lang: 'en' | 'fr'; terms_accepted: true;
+  first_name?: string; last_name?: string; referral_code?: string | null;
 }) {
   requireAuth();
   const email = input.email.trim().toLowerCase();
@@ -188,6 +189,7 @@ export async function supabaseRegister(input: {
     '/api/auth/verification/email/signup',
     { email, password: input.password, data: {
       username: input.username, display_name: input.display_name, gender: input.gender,
+      first_name: input.first_name, last_name: input.last_name, referral_code: input.referral_code,
       date_of_birth: input.date_of_birth, preferred_language: input.preferred_lang,
     } },
   );
