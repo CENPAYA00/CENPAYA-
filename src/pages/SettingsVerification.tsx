@@ -36,7 +36,8 @@ export default function SettingsVerification() {
   const handleSendCode = async () => {
     if (!phone.trim()) return alert('Enter a phone number first.');
     const prefix = countries.find(c => c.country_code === selectedCountry)?.phone_prefix || '';
-    const fullPhone = phone.trim().startsWith('+') ? phone.trim() : `${prefix}${phone.trim().replace(/^0+/, '')}`;
+    const enteredPhone = phone.trim().replace(/[^0-9+]/g, '');
+    const fullPhone = enteredPhone.startsWith('+') ? enteredPhone : `${prefix}${enteredPhone.replace(/^0+/, '')}`;
     setSendingSms(true);
     try {
       await supabaseUpdateProfile({ phone: fullPhone, country_iso: selectedCountry });
