@@ -24,7 +24,12 @@ export default function VerifyOtp() {
     setErrorMsg('');
 
     try {
-      await supabaseVerifyOtp(identifier, code.trim(), isPhone ? 'verify_phone' : 'verify_email');
+      const result = await supabaseVerifyOtp(identifier, code.trim(), isPhone ? 'verify_phone' : 'verify_email');
+      if (!isPhone && (result as { login_required?: boolean })?.login_required) {
+        setSuccess(true);
+        window.setTimeout(() => navigate('/login?verified=1', { replace: true }), 900);
+        return;
+      }
       if (isPhone && next === '/home') await supabaseUpdateProfile({ onboarding_completed: true });
       setSuccess(true);
       window.setTimeout(() => navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/home', { replace: true }), 800);
