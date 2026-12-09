@@ -31,3 +31,4 @@ Export exact SQL with `supabase db pull` (CLI) before relying on this folder for
 | 20261209130620 | `dedicated_escrow_reconciliation_runner` |
 | 20261209174935 | `centralized_notification_center_and_event_triggers` — unified notification metadata, preferences, private outbox, and cross-app event triggers |
 | 20261209175944 | `extend_notifications_to_marketplace_and_financial_events` — marketplace favorites and wallet balance alerts, plus channel preferences |
+| 20261209182618 | `expand_cross_app_notification_event_coverage` — listing moderation, referrals, boost campaigns, order disputes and account moderation notifications |
