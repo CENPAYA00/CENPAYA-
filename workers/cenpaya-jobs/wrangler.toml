@@ -10,7 +10,8 @@ enabled = true
 SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
-# Required shared secret: ESCROW_INTERNAL_SECRET (same value on Jobs, Escrow and Financial Workers).
+# Required: ESCROW_INTERNAL_SECRET (same on Jobs, Escrow and Financial Workers).
+# Required: INTERNAL_CALL_SECRET (same on Jobs and cenpaya-api for notification delivery).
 
 [triggers]
 crons = ["* * * * *"]
@@ -23,3 +24,7 @@ service = "cenpaya-escrow"
 
 # Set ESCROW_INTERNAL_SECRET as the same Cloudflare secret on Jobs, Escrow and Supabase Workers.
 
+
+[[services]]
+binding = "API_CORE"
+service = "cenpaya-api"
