@@ -238,6 +238,22 @@ export type PhoneSmsEligibility = {
   one_year_active?: { ok?: boolean; account_age_days?: number; days_needed?: number; active_recently?: boolean };
 };
 
+export type SmsAdminSetting = { success: boolean; ok: boolean; enabled: boolean };
+
+export async function supabaseGetSmsAdminSetting() {
+  requireAuth();
+  return authVerificationRequest<SmsAdminSetting>(
+    '/api/auth/sms-admin/settings', {}, true, 'GET',
+  );
+}
+
+export async function supabaseSetSmsAdminSetting(enabled: boolean) {
+  requireAuth();
+  return authVerificationRequest<{ success: boolean; ok: boolean; enabled?: boolean; value?: string }>(
+    '/api/auth/sms-admin/settings', { enabled }, true,
+  );
+}
+
 export async function supabaseGetPhoneVerificationEligibility() {
   requireAuth();
   return authVerificationRequest<PhoneSmsEligibility>(
