@@ -17,3 +17,7 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 crons = ["* * * * *"]
 
 # Jobs Worker owns Cloudflare queue processing and maintenance. Database pg_cron jobs remain separate.
+
+[[services]]
+binding = "ESCROW"
+service = "cenpaya-escrow"
