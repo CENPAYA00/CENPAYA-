@@ -28,3 +28,4 @@ Export exact SQL with `supabase db pull` (CLI) before relying on this folder for
 | 20261209104704 | `paused_boost_campaigns_stop_all_boost_placements` |
 | 20261209110000 | `boost_campaign_sync_handles_nullable_charge_windows` |
 | 20261209111500 | `attribute_released_orders_to_boost_campaigns` |
+| 20261209130620 | `dedicated_escrow_reconciliation_runner` |
