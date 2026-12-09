@@ -34,6 +34,7 @@ jobs:
           - cenpaya-feed
           - cenpaya-cache
           - cenpaya-gateway
+          - cenpaya-supabase
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +46,8 @@ jobs:
       - name: Type-check worker
         working-directory: workers/${{ matrix.worker }}
         run: npm run typecheck
+      - name: Run worker tests
+        run: npm test
       - name: Build without deploying
         working-directory: workers/${{ matrix.worker }}
         run: npm run build
