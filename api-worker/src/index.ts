@@ -1,7 +1,6 @@
 import type { Env } from "./types.js";
 import { createDb } from "./supabase-db.js";
 import type { SupabaseDatabase } from "./supabase-db.js";
-import { runSupabaseMaintenance } from "./maintenance.js";
 import { handleModerationAdminRoutes } from "./moderation.js";
 import { handleSessionExchange } from "./supabase-auth.js";
 import { auth } from "./auth.js";
