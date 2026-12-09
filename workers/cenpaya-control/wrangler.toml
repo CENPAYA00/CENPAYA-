@@ -24,3 +24,7 @@ service = "cenpaya-supabase-worker"
 [[services]]
 binding = "ADMIN"
 service = "cenpaya-admin"
+
+[[services]]
+binding = "ESCROW"
+service = "cenpaya-escrow"
