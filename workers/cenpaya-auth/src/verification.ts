@@ -74,7 +74,7 @@ export async function handleVerificationRoutes(
       if (!EMAIL.test(email) || password.length < 8) return fail("A valid email and password of at least 8 characters are required");
       if (!await limited(env, "email-signup", email, 5, 3600)) return fail("Too many signup attempts. Try again later.", 429);
       const allowedData: Record<string, string> = {};
-      for (const key of ["username", "display_name", "gender", "date_of_birth", "preferred_language"]) {
+      for (const key of ["username", "display_name", "first_name", "last_name", "referral_code", "gender", "date_of_birth", "preferred_language"]) {
         if (typeof data[key] === "string") allowedData[key] = str(data[key], key === "display_name" ? 100 : 40);
       }
       const response = await authFetch(env, "/auth/v1/signup", {
