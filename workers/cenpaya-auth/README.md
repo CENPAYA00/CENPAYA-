@@ -1,18 +1,47 @@
 # cenpaya-auth
 
-**Responsibility:** The single CenPaya verification and identity gateway for email and phone/SMS OTP, plus Supabase Auth session exchange.
+**Responsibility:** CenPaya's identity gateway and independent email/SMS verification engine. Supabase remains the only identity database and password/session authority; Supabase Auth OTP generation, sending and verification are not used.
 
-## Verification flows
+## Independent verification design
 
-- Email signup confirmation, resend and code verification. Email remains the primary verification channel for signup and login.
-- Phone-number change verification by SMS, resend and code verification.
-- Both channels proxy Supabase Auth OTPs; this Worker never creates, stores or logs OTP codes.
-- Auth endpoints apply per-identity rate limits and require an authenticated Supabase JWT for phone changes.
-- Successful verification synchronizes the public `users` verification flags.
+- The Worker creates cryptographically random six-digit OTPs and stores only keyed hashes in the private Supabase challenge table.
+- Codes expire after 5 minutes, are single-use, and allow at most 5 failed attempts. New codes invalidate previous codes for that user and purpose.
+- Challenge RPCs and table access are service-role only. No OTP or provider secret is returned to the browser or written to logs.
+- Per-address/account send and verify throttles are applied through the shared rate limiter.
+- Email signup accounts are created through the Supabase Auth Admin API with email confirmation disabled. The Worker sends the confirmation code directly through Resend (primary) and Brevo (fallback). After a valid code, it uses the Admin API to confirm the email.
+- SMS uses SMSPro (primary) and Zomloa (fallback). After a valid code, the Worker confirms the phone in Supabase Auth and updates the public profile.
+- Email remains the primary required verification channel for signup/login. Password login is available only after the email is confirmed. Email verification returns the user to the login screen; it does not create an implicit browser session.
+- Phone verification requires an authenticated account and the database-controlled SMS eligibility/global switch. A pending phone number is not confirmed until its OTP is successfully checked.
+- Google/OAuth identity flows and password/session issuance remain with Supabase Auth. Existing CenPaya API sessions continue to be issued by this Worker after a valid Supabase session is presented.
+
+## Required Cloudflare secrets and variables
+
+Set these in the `cenpaya-auth` Worker dashboard. Do not put values in GitHub or share them in chat.
+
+| Name | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL (already in Worker vars) |
+| `SUPABASE_ANON_KEY` | Validate existing user JWTs and read caller-scoped eligibility |
+| `SUPABASE_SERVICE_ROLE_KEY` | Trusted Auth Admin API and private OTP RPC access |
+| `OTP_PEPPER` | Long random secret used to hash OTPs; keep stable and private |
+| `RESEND_API_KEY`, `RESEND_FROM` | Primary email delivery |
+| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, optional `BREVO_FROM_NAME` | Email fallback |
+| `SMSPRO_API_KEY`, `SMSPRO_SENDER_ID` | Primary SMS delivery |
+| `ZOMLOA_API_KEY`, optional `ZOMLOA_SENDER_ID` | SMS fallback |
+
+At least one email provider and one SMS provider must be configured. For production resilience, configure both providers in each channel. Sender IDs must be approved by the provider/operator. Provider failure triggers the configured fallback; a provider accepting a message is treated as successful acceptance, not proof of handset delivery.
+
+## Verification routes
+
+- `POST /api/auth/verification/email/signup` — creates an unconfirmed Supabase Auth user and sends an independent email OTP.
+- `POST /api/auth/verification/email/resend` — invalidates the previous challenge and sends a new code.
+- `POST /api/auth/verification/email/verify` — checks the OTP and confirms the Auth email through the trusted Admin API.
+- `GET /api/auth/verification/phone/eligibility` — returns the authenticated user's SMS eligibility.
+- `POST /api/auth/verification/phone/send` — checks eligibility and sends an independent SMS OTP.
+- `POST /api/auth/verification/phone/verify` — verifies the OTP, then confirms the phone through the trusted Admin API.
+- `GET/POST /api/auth/sms-admin/settings` — Owner/Super Admin-only global SMS switch.
 
 ## SMS eligibility
-
-The Worker checks the signed-in user's eligibility through the Supabase RPC `sms_unlock_status` before requesting a phone-change OTP. The database is authoritative; the client cannot supply or override eligibility.
 
 SMS is available when at least one of these conditions is met:
 
@@ -20,19 +49,16 @@ SMS is available when at least one of these conditions is met:
 2. The user qualifies for the existing marketplace Trust Rating Badge.
 3. The account is at least 365 days old and has completed 52 consecutive account-anchored weeks, with at least one recorded meaningful action in every week. Qualifying actions include publishing a post/listing, sending a substantive chat or marketplace message, commenting, placing an order, submitting a review, or sharing a post. Reactions, follows, favorites, logins, passive browsing, profile reads and page views do not count. A missed week breaks the continuous 52-week qualification. Historical qualification is only granted where verifiable event records exist.
 
-The global `sms_verification_enabled` setting is enabled by default. Only the Owner or Super Admin can change it through the Auth Worker SMS administration endpoints. The database verifies this role and audits every change. If the user is not eligible, or SMS is globally disabled, the Worker rejects the send request before calling Supabase Auth. Email signup and login verification are unaffected.
+The database is authoritative for eligibility and the global switch. Only the Owner or Super Admin can change the switch. If SMS is not eligible or globally disabled, the Worker rejects the send request before contacting either SMS provider. Email verification is unaffected.
 
-- `GET /api/auth/verification/phone/eligibility` returns the authenticated user's current eligibility, including the completed-week count and missing weeks.
-- `GET /api/auth/sms-admin/settings` returns the global SMS switch to the Owner or Super Admin.
-- `POST /api/auth/sms-admin/settings` changes the global SMS switch; the database rejects all other roles.
-- `POST /api/auth/verification/phone/send` enforces eligibility server-side before requesting the SMS OTP.
-- Phone OTP verification remains a Supabase Auth operation; this Worker does not store OTPs.
+## Database migration
 
-## Provider requirements
+Apply `supabase/migrations/<migration-for-cenpaya-auth-owned-otp>.sql` to create the private challenge ledger and service-role-only atomic RPCs. The challenge table has RLS enabled and no browser-role grants. Never expose it through the Data API.
 
-- Keep `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` configured as Worker vars/secrets as appropriate. Never commit service-role credentials.
-- Enable Phone Auth in Supabase Auth and configure a supported SMS provider before phone OTP can deliver.
-- Email confirmation uses the Supabase Auth email template/SMTP configuration.
-- `cenpaya-api` forwards verification routes to this Worker for clients using either the Gateway URL or API Worker URL.
+## Security and operations
 
-Supabase Auth remains the only identity authority. Do not introduce a second OTP store, password store, or D1 authentication system.
+- Never configure provider secrets in frontend `VITE_*` variables.
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` or `OTP_PEPPER`.
+- Do not disable email confirmation in Supabase Auth globally; the Worker creates unconfirmed users and confirms them only after validating the independent OTP.
+- Keep the OTP pepper stable. Rotating it invalidates outstanding codes; rotate deliberately.
+- Provider credentials, Sender IDs and account balances are configured by the owner in Cloudflare/provider dashboards. This code change does not deploy the Worker or configure secrets.
