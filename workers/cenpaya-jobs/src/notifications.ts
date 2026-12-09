@@ -5,7 +5,7 @@ type QueuedEmail = {
   notification_id: string;
   attempts: number;
   max_attempts: number;
-  payload: { to?: string; subject?: string; body?: string };
+  payload: { to?: string; subject?: string; body?: string } | string;
 };
 
 const MAX_BATCH = 25;
@@ -30,9 +30,14 @@ async function claimEmails(env: Env): Promise<QueuedEmail[]> {
 }
 
 async function sendEmail(env: Env, item: QueuedEmail): Promise<string | null> {
-  const to = typeof item.payload?.to === "string" ? item.payload.to : "";
-  const subject = typeof item.payload?.subject === "string" ? item.payload.subject.slice(0,160) : "CenPaya notification";
-  const body = typeof item.payload?.body === "string" ? item.payload.body.slice(0,4000) : "";
+  let payload = item.payload;
+  if (typeof payload === "string") {
+    try { payload = JSON.parse(payload) as { to?: string; subject?: string; body?: string }; }
+    catch { return "invalid_email_payload"; }
+  }
+  const to = typeof payload?.to === "string" ? payload.to : "";
+  const subject = typeof payload?.subject === "string" ? payload.subject.slice(0,160) : "CenPaya notification";
+  const body = typeof payload?.body === "string" ? payload.body.slice(0,4000) : "";
   if (!to || !env.RESEND_API_KEY || !env.RESEND_FROM) return "email_provider_not_configured";
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
