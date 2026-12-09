@@ -4,6 +4,17 @@ import { digest } from "../../shared/src/security.js";
 
 type Body = Record<string, unknown>;
 type AuthUser = { id?: string; phone?: string | null; email?: string | null };
+type SmsEligibility = {
+  ok?: boolean;
+  unlocked?: boolean;
+  enabled?: boolean;
+  available?: boolean;
+  reasons?: string[];
+  membership?: { ok?: boolean };
+  marketplace_trust_rating_badge?: { ok?: boolean };
+  one_year_active?: { ok?: boolean };
+  [key: string]: unknown;
+};
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
@@ -51,6 +62,16 @@ async function currentIdentity(request: Request, env: Env): Promise<{ id: string
   if (!user?.id || !UUID.test(user.id)) return null;
   return { id: user.id.toLowerCase(), jwt };
 }
+async function smsEligibility(env: Env, jwt: string): Promise<SmsEligibility> {
+  const response = await authFetch(env, "/rest/v1/rpc/sms_unlock_status", {
+    method: "POST", body: "{}",
+  }, jwt);
+  const payload = await parseUpstream(response);
+  if (!response.ok || payload.ok !== true) {
+    throw new Error("sms_eligibility_unavailable");
+  }
+  return payload as SmsEligibility;
+}
 async function limited(env: Env, label: string, value: string, max: number, windowSeconds: number) {
   return rateLimit(env, "auth-verification:" + label + ":" + await digest(value.toLowerCase()), max, windowSeconds);
 }
@@ -63,6 +84,20 @@ export async function handleVerificationRoutes(
   request: Request, env: Env, path: string, method: string,
 ): Promise<Response | null> {
   if (!path.startsWith("/api/auth/verification/")) return null;
+
+  // Eligibility is computed by Supabase for the signed-in user; never trust client-supplied status.
+  if (path === "/api/auth/verification/phone/eligibility") {
+    if (method !== "GET") return fail("Method not allowed", 405);
+    const identity = await currentIdentity(request, env);
+    if (!identity) return fail("Sign in before checking SMS eligibility", 401);
+    try {
+      const eligibility = await smsEligibility(env, identity.jwt);
+      return json({ success: true, ...eligibility });
+    } catch {
+      return fail("Could not check SMS verification eligibility. Please try again.", 503);
+    }
+  }
+
   if (method !== "POST") return fail("Method not allowed", 405);
   const body = await readBody(request);
   if (!body) return fail("Valid JSON body required");
@@ -120,6 +155,25 @@ export async function handleVerificationRoutes(
       if (!E164.test(phone)) return fail("Use an international phone number, for example +2376XXXXXXXX");
       const identity = await currentIdentity(request, env);
       if (!identity) return fail("Sign in before verifying a phone number", 401);
+
+      // The database is authoritative. One of paid membership, marketplace trust badge,
+      // or one year of activeness must qualify before any SMS OTP is requested.
+      const eligibility = await smsEligibility(env, identity.jwt);
+      if (!eligibility.available) {
+        if (eligibility.enabled !== true) {
+          return json({
+            success: false, code: "sms_temporarily_disabled",
+            error: "SMS verification is not currently enabled. Email verification remains available.",
+            eligibility,
+          }, 503);
+        }
+        return json({
+          success: false, code: "sms_verification_locked",
+          error: "SMS verification unlocks after an active paid subscription, the marketplace Trust Rating Badge, or one year of account activeness.",
+          eligibility,
+        }, 403);
+      }
+
       if (!await limited(env, "phone-send", identity.id, 3, 3600)) return fail("Too many SMS verification requests. Try again later.", 429);
       const response = await authFetch(env, "/auth/v1/user", {
         method: "PUT", body: JSON.stringify({ phone }),
