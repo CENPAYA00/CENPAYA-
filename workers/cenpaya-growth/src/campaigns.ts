@@ -128,7 +128,7 @@ export async function handleBoostCampaignRoutes(
           target_category_id=CASE WHEN ? THEN ?::uuid ELSE target_category_id END,
           updated_at=now()
         WHERE id=? AND owner_user_id=? AND status IN ('active','paused') AND ends_at>now()
-          AND (? IS NULL OR ? IN ('active','paused'))
+          AND (?::text IS NULL OR ? IN ('active','paused'))
       `).bind(
         status ?? null, status ?? null,
         Object.prototype.hasOwnProperty.call(body, "target_country"), country,
