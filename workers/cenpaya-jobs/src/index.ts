@@ -7,31 +7,35 @@ import { processVideoLifecycleCleanupQueue, processListingRetentionQueue } from 
 
 interface JobsEnv extends Env {
   ESCROW?: Fetcher;
-  ESCROW_INTERNAL_SECRET?: string;
+  INTERNAL_CALL_SECRET?: string;
 }
-function withDb(raw:JobsEnv):JobsEnv{return {...raw,DB:createDb(raw) as SupabaseDatabase};}
-async function runEscrowReconciliation(env:JobsEnv):Promise<void>{
-  if(!env.ESCROW||!env.ESCROW_INTERNAL_SECRET){
+function withDb(raw: JobsEnv): JobsEnv {
+  return { ...raw, DB: createDb(raw) as SupabaseDatabase };
+}
+async function runEscrowReconciliation(env: JobsEnv): Promise<void> {
+  if (!env.ESCROW || !env.INTERNAL_CALL_SECRET) {
     console.error("escrow_reconciliation_not_configured");
     return;
   }
-  const response=await env.ESCROW.fetch(new Request("https://escrow.internal/internal/reconcile",{
-    method:"POST",
-    headers:{"X-CenPaya-Escrow-Secret":env.ESCROW_INTERNAL_SECRET},
+  const response = await env.ESCROW.fetch(new Request("https://escrow.internal/internal/reconcile", {
+    method: "POST",
+    headers: { "x-cenpaya-internal": env.INTERNAL_CALL_SECRET },
   }));
-  if(!response.ok){
-    console.error("escrow_reconciliation_failed",JSON.stringify({status:response.status}));
-    throw new Error("escrow_reconciliation_failed");
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("escrow_reconciliation_failed:" + response.status + ":" + detail.slice(0, 300));
   }
-  const result=await response.json().catch(()=>null);
-  console.info("escrow_reconciliation_completed",JSON.stringify(result));
+  const result = await response.json().catch(() => null);
+  console.info("escrow_reconciliation_completed", JSON.stringify(result));
 }
 export default {
-  async fetch():Promise<Response>{
-    return new Response(JSON.stringify({success:false,error:"private_worker_only"}),{status:404,headers:{"Content-Type":"application/json"}});
+  async fetch(): Promise<Response> {
+    return new Response(JSON.stringify({ success: false, error: "private_worker_only" }), {
+      status: 404, headers: { "Content-Type": "application/json" },
+    });
   },
-  async scheduled(_event:ScheduledController,raw:JobsEnv,ctx:ExecutionContext):Promise<void>{
-    const env=withDb(raw);
+  async scheduled(_event: ScheduledController, raw: JobsEnv, ctx: ExecutionContext): Promise<void> {
+    const env = withDb(raw);
     ctx.waitUntil(Promise.all([
       processVideoQueue(env),
       processVideoLifecycleCleanupQueue(env),
@@ -39,6 +43,6 @@ export default {
       runSupabaseMaintenance(env),
       processModerationQueue(env),
       runEscrowReconciliation(env),
-    ]).then(()=>undefined));
+    ]).then(() => undefined));
   },
 };
