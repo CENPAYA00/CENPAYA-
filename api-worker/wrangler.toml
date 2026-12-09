@@ -40,3 +40,7 @@ service = "cenpaya-growth"
 [[services]]
 binding = "FEED"
 service = "cenpaya-feed"
+
+[[services]]
+binding = "AUTH"
+service = "cenpaya-auth"
