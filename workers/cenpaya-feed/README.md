@@ -2,6 +2,6 @@
 
 **Responsibility:** Feed Engine — organic ranking, discovery, personalization, trending content, pagination and sponsored placement eligibility.
 
-**Existing source to extract/reuse:** `api-worker/src/search.ts`, feed/discovery queries currently coupled to `api-worker/src/community.ts` and `api-worker/src/social.ts`.
+The existing organic feed endpoint remains in `workers/cenpaya-social/src/social.ts`, preserving its relationship ranking, interest signals, visibility checks and engagement events. This Worker exposes `GET /api/feed/sponsored` separately and selects only currently active Growth campaigns whose listings are active, approved, visible and within their configured country/city/category targeting.
 
-**New engine work required:** Define ranking inputs, freshness, deduplication, pagination and explainable sponsored-placement rules. Boost campaign eligibility comes from `cenpaya-growth`; this Worker decides placement alongside organic ranking and labels sponsored results. Do not trust cache as the source of truth.
+The Home UI places clearly labelled sponsored listing cards after the first organic feed items. Sponsored impressions/clicks are recorded through Growth's campaign event route. Organic posts are not removed, replaced or secretly re-ranked by paid campaigns.
