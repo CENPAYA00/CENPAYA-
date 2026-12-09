@@ -79,9 +79,9 @@ async function otpHash(env: Env, userId: string, purpose: string, destination: s
   if (!env.OTP_PEPPER) throw new Error("otp_pepper_not_configured");
   return digest([userId, purpose, destination.toLowerCase(), code, env.OTP_PEPPER].join(":"));
 }
-async function rpc(env: Env, name: string, body: Record<string, unknown>) {
+async function rpc(env: Env, name: string, body: Record<string, unknown>): Promise<unknown> {
   const response = await serviceFetch(env, "/rest/v1/rpc/" + name, { method: "POST", body: JSON.stringify(body) });
-  const payload = await parse(response);
+  const payload = await response.json().catch(() => null) as unknown;
   if (!response.ok) throw new Error("verification_storage_unavailable");
   return payload;
 }
@@ -99,7 +99,7 @@ async function verifyChallenge(env: Env, userId: string, purpose: string, destin
   const result = await rpc(env, "verify_auth_verification_challenge", {
     p_user_id: userId, p_purpose: purpose, p_destination: destination, p_code_hash: hash,
   });
-  return result.valid === true;
+  return Boolean(result && typeof result === "object" && (result as Record<string, unknown>).valid === true);
 }
 async function findChallengeUser(env: Env, purpose: string, destination: string): Promise<string | null> {
   const result = await rpc(env, "get_auth_verification_user", { p_purpose: purpose, p_destination: destination });
@@ -152,7 +152,6 @@ async function adminUpdateUser(env: Env, userId: string, patch: Record<string, u
   return (payload.user || payload) as AuthUser;
 }
 async function updateProfileVerification(env: Env, userId: string, kind: "email" | "phone", value?: string) {
-  const table = kind === "email" ? "email_verified=true,is_email_verified=true,email_verified_at=now()" : "phone=" + JSON.stringify(value) + ",is_phone_verified=true,phone_verified_at=now()";
   const response = await serviceFetch(env, "/rest/v1/users?id=eq." + encodeURIComponent(userId), {
     method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(kind === "email"
       ? { email_verified:true, is_email_verified:true, email_verified_at:new Date().toISOString(), updated_at:new Date().toISOString() }
