@@ -123,9 +123,9 @@ export async function handleBoostCampaignRoutes(
       const updates = await env.DB.prepare(`
         UPDATE boost_campaigns SET
           status=CASE WHEN ?='paused' THEN 'paused' WHEN ?='active' AND status='paused' THEN 'active' ELSE status END,
-          target_country=CASE WHEN ? THEN ? ELSE target_country END,
-          target_city=CASE WHEN ? THEN ? ELSE target_city END,
-          target_category_id=CASE WHEN ? THEN ?::uuid ELSE target_category_id END,
+          target_country=CASE WHEN ?='1' THEN ? ELSE target_country END,
+          target_city=CASE WHEN ?='1' THEN ? ELSE target_city END,
+          target_category_id=CASE WHEN ?='1' THEN ?::uuid ELSE target_category_id END,
           updated_at=now()
         WHERE id=? AND owner_user_id=? AND status IN ('active','paused') AND ends_at>now()
           AND (?::text IS NULL OR ? IN ('active','paused'))
