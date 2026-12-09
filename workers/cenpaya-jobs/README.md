@@ -9,6 +9,6 @@ Do not enable a second cron while the API Worker still owns the schedule. Supaba
 
 ## Notifications
 
-The Jobs Worker drains the private `public.notification_outbox` email channel in small batches using row locks and retry backoff. It uses the existing `RESEND_API_KEY` and `RESEND_FROM` secrets; if either is absent, email jobs remain queued without consuming retry attempts.
+The Jobs Worker invokes the private notification-delivery endpoint on `cenpaya-api` every minute. The API Worker drains the private `public.notification_outbox` email channel in small batches using row locks and retry backoff. Keep `RESEND_API_KEY` and `RESEND_FROM` only on `cenpaya-api`; Jobs requires the matching `INTERNAL_CALL_SECRET` shared with the API Worker.
 
 Push and SMS deliveries remain queued until their provider credentials and delivery adapters are configured. Do not expose device tokens, VAPID private keys, or provider credentials in the frontend or GitHub.
