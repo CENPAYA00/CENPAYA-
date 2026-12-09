@@ -18,6 +18,7 @@ import { handleTeamWorkspaceRoutes } from "./team-workspace.js";
 import { handleAiAssistantRoutes } from "./ai-assistant.js";
 import { handleAiIndicatorRoutes } from "./ai-indicator.js";
 import { handleReferralRoutes } from "./referrals.js";
+import { handleNotificationRoutes } from "./notifications.js";
 /** Bind the Supabase-backed database for this invocation (service-role key stays server-side). */
 function withDb(env: Env): Env {
   return { ...env, DB: createDb(env) as SupabaseDatabase };
@@ -60,6 +61,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
     catch{return fail("Database unavailable",503);}
   }
   const user=await auth(request,env);
+  const notificationResponse=await handleNotificationRoutes(request,env,path,method,user);
+  if(notificationResponse)return notificationResponse;
   if (path === "/api/feed/sponsored" && method === "GET") {
     if (!env.FEED) return fail("Feed service is unavailable",503);
     return env.FEED.fetch(request);
