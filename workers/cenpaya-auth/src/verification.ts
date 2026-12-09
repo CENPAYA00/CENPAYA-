@@ -193,7 +193,7 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
   try {
     if (path === "/api/auth/verification/email/signup") {
       const email = str(body.email,254).toLowerCase();
-      const password = str(body.password,128);
+      const password = typeof body.password === "string" ? body.password.slice(0,128) : "";
       const data = body.data && typeof body.data==="object" && !Array.isArray(body.data) ? body.data as Record<string,unknown> : {};
       if (!EMAIL.test(email) || password.length<12) return fail("A valid email and password of at least 12 characters are required");
       if (!await limited(env,"email-signup",email,5,3600)) return fail("Too many signup attempts. Try again later.",429);
@@ -202,8 +202,10 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       const created = await adminCreateUser(env,email,password,allowed);
       if ("error" in created) return fail(created.error,created.status);
       const code = await createChallenge(env,created.user.id!,"email_signup",email);
-      await sendEmail(env,email,code,"signup");
-      return json({success:true,user:{id:created.user.id},verification_required:true});
+      let deliveryPending = false;
+      try { await sendEmail(env,email,code,"signup"); }
+      catch { deliveryPending = true; }
+      return json({success:true,user:{id:created.user.id},verification_required:true,delivery_pending:deliveryPending});
     }
     if (path === "/api/auth/verification/email/resend") {
       const email = str(body.email,254).toLowerCase();
