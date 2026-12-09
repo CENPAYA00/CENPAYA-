@@ -13,4 +13,7 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
 # INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
 
-# Cron triggers are intentionally not enabled here yet; transfer schedules only after old cron ownership is cut over.
+[triggers]
+crons = ["* * * * *"]
+
+# Jobs Worker owns Cloudflare queue processing and maintenance. Database pg_cron jobs remain separate.
