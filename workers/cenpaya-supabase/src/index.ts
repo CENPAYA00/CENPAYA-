@@ -2,7 +2,7 @@ import { Env } from "./env.js";
 import { authenticateSupabaseUser, IdentityError } from "./identity.js";
 import { corsHeaders, jsonResponse, originAllowed } from "./http-utils.js";
 import { checkDatabaseHealth, runDatabaseMaintenance } from "./database.js";
-import { createPublicSupabaseClient } from "./supabase.js";
+import { createPublicSupabaseClient, createPaymentWorkerClient } from "./supabase.js";
 import { handleAuthenticatedApi } from "./routes.js";
 import { handleAuthenticatedPaymentApi } from "./payments.js";
 import { createPaymentWorkerClient } from "./supabase.js";
@@ -29,6 +29,23 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/internal/escrow/reconcile") {
+      if (request.method !== "POST") return jsonResponse({ success: false, error: "method_not_allowed" }, 405, headers);
+      const expected = env.INTERNAL_CALL_SECRET || "";
+      const supplied = request.headers.get("x-cenpaya-internal") || "";
+      let mismatch = expected.length ^ supplied.length;
+      for (let i = 0; i < Math.max(expected.length, supplied.length); i++) mismatch |= (expected.charCodeAt(i) || 0) ^ (supplied.charCodeAt(i) || 0);
+      if (!expected || mismatch !== 0) return jsonResponse({ success: false, error: "unauthorized" }, 401, headers);
+      try {
+        const workerDb = await createPaymentWorkerClient(env, "00000000-0000-4000-8000-000000000001");
+        const { data, error } = await workerDb.rpc("worker_run_escrow_reconciliation");
+        if (error) throw error;
+        return jsonResponse({ success: true, result: data }, 200, headers);
+      } catch (error) {
+        console.error("escrow_reconciliation_failed", error instanceof Error ? error.message : "unknown");
+        return jsonResponse({ success: false, error: "escrow_reconciliation_failed" }, 503, headers);
+      }
+    }
     if (url.pathname === "/internal/escrow/reconcile" && request.method === "POST") {
       const supplied = request.headers.get("X-CenPaya-Escrow-Secret") || "";
       if (!env.ESCROW_INTERNAL_SECRET || supplied.length !== env.ESCROW_INTERNAL_SECRET.length ||
