@@ -55,7 +55,12 @@ async function handle(request:Request,env:Env):Promise<Response>{
   const url=new URL(request.url), path=url.pathname.replace(/\/$/,"")||"/", method=request.method.toUpperCase();
   const exchangeResponse=await handleSessionExchange(request,env,path,method);
   if(exchangeResponse)return exchangeResponse;
-  // Supabase Auth owns sign-up, login, Google, email codes and password reset.
+  // Email and phone verification are owned by the same dedicated Auth Worker.
+  if(path.startsWith("/api/auth/verification/")){
+    if(!env.AUTH)return fail("Auth verification service is unavailable",503);
+    return env.AUTH.fetch(request);
+  }
+  // Password, OAuth and login are still handled by Supabase Auth directly.
   if(path.startsWith("/api/auth/"))return fail("Sign-in moved to Supabase.",410);
   if(path==="/health"&&method==="GET"){
     try{await env.DB.prepare("SELECT 1").first();return json({success:true,service:"cenpaya-api",database:"supabase"});}
