@@ -6,6 +6,7 @@ import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
+type Campaign = { id:string; listing_title:string; status:string; tier_code:string; amount:number; currency_code:string; ends_at:string; impressions:number; clicks:number; conversions:number; target_country?:string|null; target_city?:string|null };
 type Target = { 
   type: 'listing' | 'post'; 
   id: string; 
@@ -40,6 +41,7 @@ export default function Boosted() {
   const [listings, setListings] = useState<Target[]>([]);
   const [posts, setPosts] = useState<Target[]>([]);
   const [tiers, setTiers] = useState<Tier[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [elig, setElig] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Target | null>(null);
@@ -60,14 +62,16 @@ export default function Boosted() {
       try {
         // Load each source independently so one unavailable feed cannot hold
         // the entire boost screen on its loading state.
-        const [tiersRes, eligRes, listingsRes, postsRes] = await Promise.all([
+        const [tiersRes, eligRes, listingsRes, postsRes, campaignsRes] = await Promise.all([
           supabaseWorkerRequest<{ data: Tier[] }>('/api/v1/boosts/tiers').catch(() => ({ data: [] as Tier[] })),
           supabaseWorkerRequest<{ data: any }>('/api/v1/boosts/eligibility').catch(() => ({ data: null })),
           supabaseApiRequest<{ data: any[] }>('/api/market/my-listings?limit=50').catch(() => ({ data: [] })),
           supabaseApiRequest<{ data: any[] }>('/api/posts/mine?limit=50').catch(() => ({ data: [] })),
+          supabaseWorkerRequest<{ data: Campaign[] }>('/api/v1/boosts/campaigns').catch(() => ({ data: [] as Campaign[] })),
         ]);
         setTiers(tiersRes.data || []);
         setElig(eligRes.data || null);
+        setCampaigns(campaignsRes.data || []);
         setListings((listingsRes.data || []).filter((l: any) => l.moderation_status === 'approved').map((l: any) => {
           const rawImg = Array.isArray(l.images) ? l.images[0] : (typeof l.images === 'string' ? l.images.split(',')[0] : null);
           return { type: 'listing' as const, id: l.id, title: l.title, image: rawImg ? resolveUrl(rawImg) : null, boosted_until: l.boosted_until };
@@ -141,6 +145,20 @@ export default function Boosted() {
     setSelectedTier(null);
     setBusy(false);
     setTimeout(() => window.location.reload(), 1200);
+  };
+
+
+  const updateCampaign = async (campaign:Campaign) => {
+    const next = campaign.status === 'paused' ? 'active' : 'paused';
+    try {
+      await supabaseWorkerRequest('/api/v1/boosts/campaigns/'+encodeURIComponent(campaign.id), {
+        method:'PATCH', body:JSON.stringify({status:next}),
+      });
+      setCampaigns(current => current.map(item => item.id === campaign.id ? {...item,status:next} : item));
+      setToast({kind:'success',message:next === 'paused' ? 'Campaign paused' : 'Campaign resumed'});
+    } catch (error) {
+      setToast({kind:'error',message:error instanceof Error ? error.message : 'Could not update campaign'});
+    }
   };
 
   const canUseFree = elig?.is_member && elig?.free_boosts_remaining > 0;
@@ -269,6 +287,37 @@ export default function Boosted() {
       </div>
 
       {selectedTier && <p className="text-[13px] text-mute mb-5 px-1">{selectedTier.description}</p>}
+
+      <section className="mt-8 mb-8">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-[12px] font-bold text-mute uppercase tracking-widest">My boost campaigns</p>
+          <span className="text-[10px] text-mute">{campaigns.length} total</span>
+        </div>
+        {campaigns.length === 0 ? (
+          <p className="text-[12px] text-mute bg-white dark:bg-darkcard rounded-xl p-4">Your activated listing boosts and performance reports will appear here.</p>
+        ) : campaigns.map(campaign => (
+          <div key={campaign.id} className="bg-white dark:bg-darkcard rounded-2xl p-4 mb-3 border border-gray-100 dark:border-darkline">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-navy dark:text-white truncate">{campaign.listing_title}</p>
+                <p className="text-[11px] text-mute mt-1">{campaign.tier_code} · {Number(campaign.amount || 0).toLocaleString()} {campaign.currency_code}</p>
+                <p className="text-[10px] text-mute mt-1">{campaign.status} · ends {new Date(campaign.ends_at).toLocaleDateString()}</p>
+              </div>
+              {['active','paused'].includes(campaign.status) && new Date(campaign.ends_at) > new Date() && (
+                <button onClick={() => void updateCampaign(campaign)} className="shrink-0 text-[11px] font-bold text-[#12935a] border border-[#12935a]/40 rounded-lg px-3 py-2">
+                  {campaign.status === 'paused' ? 'Resume' : 'Pause'}
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-2 mt-4">
+              <div className="rounded-lg bg-gray-50 dark:bg-darkbg p-2"><p className="text-[15px] font-bold text-navy dark:text-white">{Number(campaign.impressions || 0).toLocaleString()}</p><p className="text-[9px] text-mute">Impressions</p></div>
+              <div className="rounded-lg bg-gray-50 dark:bg-darkbg p-2"><p className="text-[15px] font-bold text-navy dark:text-white">{Number(campaign.clicks || 0).toLocaleString()}</p><p className="text-[9px] text-mute">Clicks</p></div>
+              <div className="rounded-lg bg-gray-50 dark:bg-darkbg p-2"><p className="text-[15px] font-bold text-navy dark:text-white">{Number(campaign.conversions || 0).toLocaleString()}</p><p className="text-[9px] text-mute">Conversions</p></div>
+            </div>
+          </div>
+        ))}
+      </section>
+
 
       <p className="text-[12px] font-bold text-mute uppercase tracking-widest mb-3 mt-8">Choose what to boost</p>
 
