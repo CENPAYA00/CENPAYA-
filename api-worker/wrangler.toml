@@ -31,3 +31,12 @@ binding = "AI"
 
 [triggers]
 crons = ["* * * * *"]
+
+# Dedicated engine bindings. Apply these in the later Cloudflare configuration phase.
+[[services]]
+binding = "GROWTH"
+service = "cenpaya-growth"
+
+[[services]]
+binding = "FEED"
+service = "cenpaya-feed"
