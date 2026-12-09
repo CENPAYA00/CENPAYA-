@@ -4,14 +4,31 @@ import { runSupabaseMaintenance } from "./supabase-maintenance.js";
 import { processModerationQueue } from "../../cenpaya-admin/src/moderation.js";
 import { processVideoQueue } from "../../cenpaya-storage/src/video.js";
 import { processVideoLifecycleCleanupQueue, processListingRetentionQueue } from "../../cenpaya-storage/src/video-lifecycle.js";
-import { processNotificationEmailQueue } from "./notifications.js";
 
 interface JobsEnv extends Env {
   ESCROW?: Fetcher;
   ESCROW_INTERNAL_SECRET?: string;
+  API_CORE?: Fetcher;
+  INTERNAL_CALL_SECRET?: string;
 }
 function withDb(raw: JobsEnv): JobsEnv {
   return { ...raw, DB: createDb(raw) as SupabaseDatabase };
+}
+async function runNotificationDelivery(env: JobsEnv): Promise<void> {
+  if (!env.API_CORE || !env.INTERNAL_CALL_SECRET) {
+    console.error("notification_delivery_not_configured");
+    return;
+  }
+  const response = await env.API_CORE.fetch(new Request("https://api.internal/internal/notifications/deliver", {
+    method: "POST",
+    headers: { "X-CenPaya-Internal": env.INTERNAL_CALL_SECRET },
+  }));
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("notification_delivery_failed:" + response.status + ":" + detail.slice(0, 240));
+  }
+  const result = await response.json().catch(() => null);
+  console.info("notification_delivery_completed", JSON.stringify(result));
 }
 async function runEscrowReconciliation(env: JobsEnv): Promise<void> {
   if (!env.ESCROW || !env.ESCROW_INTERNAL_SECRET) {
@@ -44,7 +61,7 @@ export default {
       runSupabaseMaintenance(env),
       processModerationQueue(env),
       runEscrowReconciliation(env),
-      processNotificationEmailQueue(env),
+      runNotificationDelivery(env),
     ]).then(() => undefined));
   },
 };
