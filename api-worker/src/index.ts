@@ -19,6 +19,7 @@ import { handleAiAssistantRoutes } from "./ai-assistant.js";
 import { handleAiIndicatorRoutes } from "./ai-indicator.js";
 import { handleReferralRoutes } from "./referrals.js";
 import { handleNotificationRoutes } from "./notifications.js";
+import { processNotificationEmailQueue } from "./notification-delivery.js";
 /** Bind the Supabase-backed database for this invocation (service-role key stays server-side). */
 function withDb(env: Env): Env {
   return { ...env, DB: createDb(env) as SupabaseDatabase };
@@ -59,6 +60,12 @@ async function handle(request:Request,env:Env):Promise<Response>{
   if(path==="/health"&&method==="GET"){
     try{await env.DB.prepare("SELECT 1").first();return json({success:true,service:"cenpaya-api",database:"supabase"});}
     catch{return fail("Database unavailable",503);}
+  }
+  if(path==="/internal/notifications/deliver"&&method==="POST"){
+    const secret=request.headers.get("X-CenPaya-Internal")||"";
+    if(!env.INTERNAL_CALL_SECRET||secret!==env.INTERNAL_CALL_SECRET)return fail("Forbidden",403);
+    const delivery=await processNotificationEmailQueue(env);
+    return json({success:true,delivery});
   }
   const user=await auth(request,env);
   const notificationResponse=await handleNotificationRoutes(request,env,path,method,user);
