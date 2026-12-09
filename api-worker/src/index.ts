@@ -2,6 +2,7 @@ import type { Env } from "./types.js";
 import { createDb } from "./supabase-db.js";
 import type { SupabaseDatabase } from "./supabase-db.js";
 import { runSupabaseMaintenance } from "./supabase-maintenance.js";
+import { processModerationQueue, handleModerationAdminRoutes } from "./moderation.js";
 import { handleSessionExchange } from "./supabase-auth.js";
 import { auth } from "./auth.js";
 import { handleProfileRoutes } from "./profiles.js";
@@ -17,6 +18,7 @@ import { handleAdminRoutes } from "./admin.js";
 import { handleTeamWorkspaceRoutes } from "./team-workspace.js";
 import { handleAiAssistantRoutes } from "./ai-assistant.js";
 import { handleAiIndicatorRoutes } from "./ai-indicator.js";
+import { handleReferralRoutes } from "./referrals.js";
 /** Bind the Supabase-backed database for this invocation (service-role key stays server-side). */
 function withDb(env: Env): Env {
   return { ...env, DB: createDb(env) as SupabaseDatabase };
@@ -59,6 +61,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
     catch{return fail("Database unavailable",503);}
   }
   const user=await auth(request,env);
+  const referralResponse=await handleReferralRoutes(env,{path,method,user});
+  if(referralResponse)return referralResponse;
   const aiAssistantResponse=await handleAiAssistantRoutes(request,env,path,method,user);
   if(aiAssistantResponse)return aiAssistantResponse;
   const aiIndicatorResponse=await handleAiIndicatorRoutes(request,env,path,method,user);
@@ -67,6 +71,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
   if(teamResponse)return teamResponse;
   const adminResponse=await handleAdminRoutes(request,env,{path,method,user});
   if(adminResponse)return adminResponse;
+  const moderationAdminResponse=await handleModerationAdminRoutes(request,env,{path,method,user});
+  if(moderationAdminResponse)return moderationAdminResponse;
   const searchResponse=await handleSearchRoute(request,env,user?.id||null);
   if(searchResponse)return searchResponse;
   const videoResponse=await handleVideoRoutes(request,env,{url,path,method,user});
@@ -87,7 +93,7 @@ async function handle(request:Request,env:Env):Promise<Response>{
   if(marketplaceResponse)return marketplaceResponse;
   return fail("Route not found",404);
 }
-export default { async scheduled(_event:ScheduledController,rawEnv:Env,ctx:ExecutionContext):Promise<void>{ const env=withDb(rawEnv); ctx.waitUntil(Promise.all([processVideoQueue(env),processVideoLifecycleCleanupQueue(env),processListingRetentionQueue(env),runSupabaseMaintenance(env)]).then(()=>undefined)); }, async fetch(request:Request,rawEnv:Env):Promise<Response>{
+export default { async scheduled(_event:ScheduledController,rawEnv:Env,ctx:ExecutionContext):Promise<void>{ const env=withDb(rawEnv); ctx.waitUntil(Promise.all([processVideoQueue(env),processVideoLifecycleCleanupQueue(env),processListingRetentionQueue(env),runSupabaseMaintenance(env),processModerationQueue(env)]).then(()=>undefined)); }, async fetch(request:Request,rawEnv:Env):Promise<Response>{
   const env=withDb(rawEnv);
   try{return withCors(await handle(request,env),request,env);}
   catch(error){console.error("API Worker request failed",error instanceof Error?error.message:"unknown");return withCors(fail("Internal server error",500),request,env);}

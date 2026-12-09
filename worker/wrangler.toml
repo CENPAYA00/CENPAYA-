@@ -1,0 +1,24 @@
+name = "cenpaya-supabase-worker"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+# Set CENPAYA_ORIGINS to exact deployed frontend origins.
+# Set SUPABASE_JWT_ALGORITHM to the active Supabase signing algorithm.
+# Set PAYMENT_ENVIRONMENT to sandbox or production.
+
+
+# Configure as Cloudflare Worker secrets, never commit values:
+# SUPABASE_ANON_KEY
+# HS256: SUPABASE_JWT_SECRET
+# RS256/ES256: SUPABASE_JWT_PRIVATE_JWK
+# Optional: SUPABASE_JWT_KID
+
+[triggers]
+# Lightweight Supabase database activity/health probe every five hours.
+crons = ["0 */5 * * *"]
