@@ -1,1 +1,1 @@
-../../cenpaya-storage/src/media.ts
+export * from "../../cenpaya-storage/src/media.js";

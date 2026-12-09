@@ -1,1 +1,1 @@
-../../shared/src/auth.ts
+export * from "../../shared/src/auth.js";

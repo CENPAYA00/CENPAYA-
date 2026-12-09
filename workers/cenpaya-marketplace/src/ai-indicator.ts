@@ -1,1 +1,1 @@
-../../cenpaya-ai/src/ai-indicator.ts
+export * from "../../cenpaya-ai/src/ai-indicator.js";

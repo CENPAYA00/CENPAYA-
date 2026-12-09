@@ -1,1 +1,1 @@
-../../cenpaya-storage/src/video-lifecycle.ts
+export * from "../../cenpaya-storage/src/video-lifecycle.js";
