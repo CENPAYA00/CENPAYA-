@@ -229,7 +229,7 @@ export async function supabaseVerifyOtp(identifier: string, code: string, purpos
 export async function supabaseStartPhoneVerification(phone: string) {
   requireAuth();
   const normalized = phone.trim();
-  if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) throw new Error('Use an international phone number, for example +2376XXXXXXXX');
+  if (!/^\+[1-9]\d{7,14}$/.test(normalized)) throw new Error('Use an international phone number, for example +2376XXXXXXXX');
   return authVerificationRequest<{ success: boolean; verification_required: boolean }>(
     '/api/auth/verification/phone/send', { phone: normalized }, true,
   );
@@ -307,7 +307,7 @@ export async function supabaseGetCurrentUser(): Promise<{ user: SupabaseUser }> 
 export async function supabaseUpdateProfile(input: Record<string, unknown>) {
   const allowed = ['username','country_iso','gender','date_of_birth','avatar_url','cover_url','bio','location_city','location_region','location_country','occupation','preferred_lang','onboarding_completed','momo_number','momo_provider'] as const;
   const patch: Record<string, unknown> = {};
-  const requestedPhone = Object.prototype.hasOwnProperty.call(input, 'phone') ? String(input.phone ?? '').trim() : '';
+  const requestedPhone = Object.prototype.hasOwnProperty.call(input, 'phone') ? String(input.phone ?? '').replace(/[^0-9+]/g, '') : '';
   if (Object.prototype.hasOwnProperty.call(input, 'phone')) {
     if (!requestedPhone) throw new Error('Enter a valid phone number before requesting verification.');
     await supabaseStartPhoneVerification(requestedPhone);
