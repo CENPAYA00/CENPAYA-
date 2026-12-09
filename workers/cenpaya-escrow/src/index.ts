@@ -88,6 +88,25 @@ export default {
     const path = url.pathname.replace(/\/$/, "") || "/";
     const method = request.method.toUpperCase();
     const requestId = crypto.randomUUID();
+    if (path === "/internal/reconcile" && method === "POST") {
+      const expected = env.INTERNAL_CALL_SECRET || "";
+      const supplied = request.headers.get("x-cenpaya-internal") || "";
+      let mismatch = expected.length ^ supplied.length;
+      for (let i = 0; i < Math.max(expected.length, supplied.length); i++) mismatch |= (expected.charCodeAt(i) || 0) ^ (supplied.charCodeAt(i) || 0);
+      if (!expected || mismatch !== 0) return json({ success: false, error: "unauthorized" }, 401, requestId);
+      try {
+        const upstream = await env.FINANCIAL.fetch(new Request("https://financial.internal/internal/escrow/reconcile", {
+          method: "POST", headers: { "x-cenpaya-internal": expected },
+        }));
+        const responseHeaders = new Headers(upstream.headers);
+        responseHeaders.set("Cache-Control", "no-store");
+        responseHeaders.set("X-CenPaya-Escrow-Request-Id", requestId);
+        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+      } catch (error) {
+        console.error("escrow_reconciliation_upstream_failed", JSON.stringify({ request_id: requestId, error: error instanceof Error ? error.message : "unknown" }));
+        return json({ success: false, error: "escrow_reconciliation_unavailable" }, 503, requestId);
+      }
+    }
 
     if (path === "/health" && method === "GET") {
       return json({ success: true, service: "cenpaya-escrow", authority: "cenpaya-supabase-worker" }, 200, requestId);
