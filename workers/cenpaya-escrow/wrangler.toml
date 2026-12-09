@@ -11,7 +11,7 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
 # Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
-# INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
+# INTERNAL_CALL_SECRET, ALLOWED_ORIGINS, ESCROW_INTERNAL_SECRET (shared only with Jobs and Financial Workers).
 
 [[services]]
 binding = "API_CORE"
