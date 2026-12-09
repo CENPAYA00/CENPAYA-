@@ -18,11 +18,13 @@ SMS is available when at least one of these conditions is met:
 
 1. The user has an active paid subscription membership backed by a successful payment.
 2. The user qualifies for the existing marketplace Trust Rating Badge.
-3. The account is at least 365 days old and has recent activity (within the configured activity window).
+3. The account has completed 52 consecutive account-anchored weeks, with at least one recorded meaningful action in every week. A missed week breaks the continuous 52-week qualification; login alone, passive browsing, profile reads and page views do not count. Historical qualification is only granted where verifiable event records exist.
 
-The global `sms_verification_enabled` setting must also be enabled. If the user is not eligible, or SMS is globally disabled, the Worker rejects the send request before calling Supabase Auth. Email signup and login verification are unaffected.
+The global `sms_verification_enabled` setting is enabled by default. Only the Owner or Super Admin can change it through the Auth Worker SMS administration endpoints. The database verifies this role and audits every change. If the user is not eligible, or SMS is globally disabled, the Worker rejects the send request before calling Supabase Auth. Email signup and login verification are unaffected.
 
-- `GET /api/auth/verification/phone/eligibility` returns the authenticated user's current eligibility and global availability.
+- `GET /api/auth/verification/phone/eligibility` returns the authenticated user's current eligibility, including the completed-week count and missing weeks.
+- `GET /api/auth/sms-admin/settings` returns the global SMS switch to the Owner or Super Admin.
+- `POST /api/auth/sms-admin/settings` changes the global SMS switch; the database rejects all other roles.
 - `POST /api/auth/verification/phone/send` enforces eligibility server-side before requesting the SMS OTP.
 - Phone OTP verification remains a Supabase Auth operation; this Worker does not store OTPs.
 
