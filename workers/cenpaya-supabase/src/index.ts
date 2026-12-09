@@ -7,6 +7,13 @@ import { handleAuthenticatedApi } from "./routes.js";
 import { handleAuthenticatedPaymentApi } from "./payments.js";
 import { createPaymentWorkerClient } from "./supabase.js";
 
+function secretMatches(supplied: string, expected: string): boolean {
+  if (!supplied || !expected || supplied.length !== expected.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < supplied.length; i += 1) mismatch |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
+  return mismatch === 0;
+}
+
 function configuredOrigins(env: Env): string[] {
   const values = (env.CENPAYA_ORIGINS || env.CENPAYA_ORIGIN || "")
     .split(",")
@@ -48,8 +55,7 @@ export default {
     }
     if (url.pathname === "/internal/escrow/reconcile" && request.method === "POST") {
       const supplied = request.headers.get("X-CenPaya-Escrow-Secret") || "";
-      if (!env.ESCROW_INTERNAL_SECRET || supplied.length !== env.ESCROW_INTERNAL_SECRET.length ||
-          !crypto.subtle || supplied !== env.ESCROW_INTERNAL_SECRET) {
+      if (!secretMatches(supplied, env.ESCROW_INTERNAL_SECRET || "")) {
         return jsonResponse({ success: false, error: "unauthorized_internal_request" }, 401, headers);
       }
       try {
