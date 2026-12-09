@@ -1,7 +1,7 @@
 # cenpaya-jobs
 
-**Responsibility:** Scheduled jobs, queue consumers, payment/escrow reconciliation orchestration, moderation scans, media retention and database maintenance.
+**Responsibility:** Scheduled jobs, queue consumers, moderation scans, media retention and Supabase maintenance.
 
-**Existing source to extract:** Scheduled handler in `api-worker/src/index.ts`; `api-worker/src/supabase-maintenance.ts`; scheduled handler and `worker/src/database.ts`; queue processors exported by `api-worker/src/video.ts`, `api-worker/src/video-lifecycle.ts` and `api-worker/src/moderation.ts`.
+The current production cron remains on `api-worker` until the later Cloudflare cutover. Its maintenance routine now includes idempotent boost campaign expiry alongside the existing cache invalidation and media-deletion queue drains. The Jobs Worker contains the same maintenance capability so ownership can be transferred later without changing business logic.
 
-**Gap to resolve:** Inventory every current cron and queue binding before moving schedules. Ensure jobs are idempotent, observable and safe to retry. Do not enable new production cron triggers during code organization.
+Do not enable a second cron while the API Worker still owns the schedule. Supabase-native pg_cron jobs (including escrow auto-release and notification/session cleanup) remain database-owned and must not be duplicated by Cloudflare schedules.
