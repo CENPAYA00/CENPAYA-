@@ -208,15 +208,9 @@ export async function supabaseLogin(identifier: string, password: string) {
   return startSupabaseSession();
 }
 
-export async function supabaseVerifyOtp(identifier: string, code: string, purpose: 'verify_email' | 'verify_phone' | 'password_reset' = 'verify_email') {
+export async function supabaseVerifyOtp(identifier: string, code: string, purpose: 'verify_email' | 'verify_phone' = 'verify_email') {
   requireAuth();
   if (purpose === 'verify_phone') return supabaseVerifyPhoneOtp(identifier, code);
-  if (purpose === 'password_reset') {
-    const email = (identifier || pendingEmail()).trim().toLowerCase();
-    const { error } = await supabaseAuth.auth.verifyOtp({ email, token: code.trim(), type: 'recovery' });
-    if (error) throw new Error('Invalid or expired code');
-    return startSupabaseSession();
-  }
   const email = (identifier || pendingEmail()).trim().toLowerCase();
   if (!email) throw new Error('The email address is missing. Please sign up or sign in again.');
   return authVerificationRequest<{ success: boolean; email_verified: boolean; login_required: boolean }>(
