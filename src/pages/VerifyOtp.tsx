@@ -35,7 +35,7 @@ export default function VerifyOtp() {
   };
 
   const handleResend = async () => {
-    if (!email) return setErrorMsg('Email is missing.');
+    if (!identifier) return setErrorMsg(isPhone ? 'Phone number is missing.' : 'Email is missing.');
     setLoading(true);
     setErrorMsg('');
 
