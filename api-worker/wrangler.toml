@@ -29,8 +29,6 @@ binding = "AI"
 # Optional vars: AI_SEARCH_NAME, AI_ASSISTANT_MODEL, AI_ASSISTANT_GATEWAY, SUPABASE_AI_READ_URL,
 #   VIDEO_PROCESSOR_URL, UPSTASH_REDIS_REST_URL, SESSION_TTL_SECONDS, RESEND_FROM.
 
-[triggers]
-crons = ["* * * * *"]
 
 # Dedicated engine bindings. Apply these in the later Cloudflare configuration phase.
 [[services]]
