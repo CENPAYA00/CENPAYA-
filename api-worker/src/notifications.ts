@@ -11,7 +11,7 @@ const CATEGORIES = new Set(["chat", "social", "comments", "followers", "friends"
 const PREFERENCE_COLUMNS = new Set([
   "push_enabled", "email_enabled", "sms_enabled", "social_notifications_enabled",
   "comment_notifications_enabled", "follower_notifications_enabled", "friend_notifications_enabled",
-  "marketing_notifications_enabled", "order_notifications_enabled", "chat_notifications_enabled",
+  "marketing_notifications_enabled", "order_notifications_enabled", "marketplace_notifications_enabled", "financial_notifications_enabled", "growth_notifications_enabled", "admin_notifications_enabled", "chat_notifications_enabled",
   "mention_notifications_enabled", "security_notifications_enabled", "system_notifications_enabled",
 ]);
 const PREF_SELECT = "push_enabled,email_enabled,sms_enabled,social_notifications_enabled,comment_notifications_enabled,follower_notifications_enabled,friend_notifications_enabled,marketing_notifications_enabled,order_notifications_enabled,chat_notifications_enabled,mention_notifications_enabled,security_notifications_enabled,system_notifications_enabled,updated_at";
@@ -74,7 +74,8 @@ export async function handleNotificationRoutes(
       comments: "comment_notifications_enabled", followers: "follower_notifications_enabled",
       friends: "friend_notifications_enabled", mentions: "mention_notifications_enabled",
       orders: "order_notifications_enabled", security: "security_notifications_enabled",
-      system: "system_notifications_enabled", marketing: "marketing_notifications_enabled",
+      system: "system_notifications_enabled", marketing: "marketing_notifications_enabled", marketplace: "marketplace_notifications_enabled",
+      financial: "financial_notifications_enabled", growth: "growth_notifications_enabled", admin: "admin_notifications_enabled",
     };
     const pref = preferenceColumn[category];
     const allowed = await env.DB.prepare(`SELECT ${pref} AS enabled FROM notification_preferences WHERE user_id=?`)
