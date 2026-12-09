@@ -17,6 +17,12 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 crons = ["* * * * *"]
 
 # Jobs Worker owns Cloudflare queue processing and maintenance. Database pg_cron jobs remain separate.
+# Private binding to the Escrow Worker for scheduled reconciliation.
+[[services]]
+binding = "ESCROW"
+service = "cenpaya-escrow"
+
+# Set ESCROW_INTERNAL_SECRET as the same Cloudflare secret on Jobs, Escrow and Supabase Workers.
 
 [[services]]
 binding = "ESCROW"
