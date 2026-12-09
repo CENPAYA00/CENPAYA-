@@ -19,7 +19,7 @@ export default function CompleteProfile() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true);
     try {
-      await supabaseUpdateProfile({ username: username.trim().toLowerCase(), phone: phone.trim(), onboarding_completed: true });
+      await supabaseUpdateProfile({ username: username.trim().toLowerCase(), phone: phone.trim() });
       notify.success('Verification code sent to your phone. Enter it to finish setting up your account.');
       navigate(`/verify-otp?identifier=${encodeURIComponent(phone.trim())}&purpose=verify_phone&next=${encodeURIComponent('/home')}`, { replace: true });
     } catch (error) {
