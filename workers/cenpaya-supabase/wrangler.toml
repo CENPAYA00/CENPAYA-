@@ -15,6 +15,7 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure as Cloudflare Worker secrets, never commit values:
 # SUPABASE_ANON_KEY
+# ESCROW_INTERNAL_SECRET (private Jobs -> Escrow -> Financial reconciliation call)
 # HS256: SUPABASE_JWT_SECRET
 # RS256/ES256: SUPABASE_JWT_PRIVATE_JWK
 # Optional: SUPABASE_JWT_KID
