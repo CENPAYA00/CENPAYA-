@@ -91,7 +91,7 @@ export async function handleVerificationRoutes(
     if (path === "/api/auth/sms-admin/settings" && method === "GET") {
       const response = await authFetch(env, "/rest/v1/rpc/admin_get_sms_verification_enabled", { method: "POST", body: "{}" }, identity.jwt);
       const payload = await parseUpstream(response);
-      if (!response.ok || payload.ok !== true) return fail(str(payload.error, 160) || "Only the Owner or Super Admin can view this setting", response.status || 403);
+      if (!response.ok || payload.ok !== true) return fail(str(payload.error, 160) || "Only the Owner or Super Admin can view this setting", response.ok ? 403 : response.status);
       return json({ success: true, ...payload });
     }
     if (path === "/api/auth/sms-admin/settings" && method === "POST") {
@@ -101,7 +101,7 @@ export async function handleVerificationRoutes(
         method: "POST", body: JSON.stringify({ p_key: "sms_verification_enabled", p_value: String(body.enabled) }),
       }, identity.jwt);
       const payload = await parseUpstream(response);
-      if (!response.ok || payload.ok !== true) return fail(str(payload.error, 160) || "Only the Owner or Super Admin can change SMS settings", response.status || 403);
+      if (!response.ok || payload.ok !== true) return fail(str(payload.error, 160) || "Only the Owner or Super Admin can change SMS settings", response.ok ? 403 : response.status);
       return json({ success: true, ...payload });
     }
     return fail("SMS administration route not found", 404);
