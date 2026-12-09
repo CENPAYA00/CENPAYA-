@@ -24,6 +24,17 @@ alter table public.notification_preferences
   add column if not exists security_notifications_enabled boolean not null default true,
   add column if not exists system_notifications_enabled boolean not null default true;
 
+alter table public.notification_preferences
+  alter column push_enabled set default true,
+  alter column email_enabled set default true,
+  alter column sms_enabled set default false,
+  alter column social_notifications_enabled set default true,
+  alter column comment_notifications_enabled set default true,
+  alter column follower_notifications_enabled set default true,
+  alter column friend_notifications_enabled set default true,
+  alter column marketing_notifications_enabled set default false,
+  alter column order_notifications_enabled set default true;
+
 insert into public.notification_preferences (
   user_id,push_enabled,email_enabled,sms_enabled,social_notifications_enabled,
   comment_notifications_enabled,follower_notifications_enabled,friend_notifications_enabled,
