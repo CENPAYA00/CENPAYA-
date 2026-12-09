@@ -1,4 +1,4 @@
-# Applied migrations (live project, 132 total)
+# Applied migrations (live project)
 
 The live project is the source of truth. Versions are `YYYYMMDDHHMMSS`.
 
@@ -23,4 +23,5 @@ Export exact SQL with `supabase db pull` (CLI) before relying on this folder for
 | 20261209102659 | `extend_escrow_reconcile_to_service_orders` |
 | 20261209102933 | `marketplace_view_exposes_active_boost_state` |
 | 20261209103200 | `marketplace_product_type_preserves_digital_categories` |
-| 20261209111500 | `boost_campaign_targeting_and_expiration` |
+| 20261209103630 | `boost_campaign_engine_and_reporting` |
+| 20261209103737 | `boost_campaign_targeting_and_expiration` |
