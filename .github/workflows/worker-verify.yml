@@ -2,16 +2,14 @@ name: worker-verify
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - 'worker/**'
+      - 'workers/cenpaya-supabase/**'
       - '.github/workflows/worker-verify.yml'
   pull_request:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - 'worker/**'
+      - 'workers/cenpaya-supabase/**'
       - '.github/workflows/worker-verify.yml'
   workflow_dispatch:
 
@@ -20,28 +18,22 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22.12.0
-
       - name: Install Worker dependencies
-        working-directory: worker
+        working-directory: workers/cenpaya-supabase
         run: npm install --no-audit --no-fund
-
       - name: Type-check Worker
-        working-directory: worker
+        working-directory: workers/cenpaya-supabase
         run: npm run typecheck
-
       - name: Test Worker and database helpers
-        working-directory: worker
+        working-directory: workers/cenpaya-supabase
         run: npm test
-
       - name: Build Worker without deploying
-        working-directory: worker
+        working-directory: workers/cenpaya-supabase
         run: npm run build

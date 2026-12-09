@@ -1,7 +1,7 @@
 # cenpaya-supabase
 
-**Responsibility:** Existing financial Worker identity. Payment provider adapters, wallet/payment operations, deposits, withdrawals, subscriptions payment processing and financial RPC orchestration.
+This is the existing financial Cloudflare Worker package, moved intact from `worker/`. Its deployed Cloudflare name remains `cenpaya-supabase-worker` to avoid an unapproved production rename.
 
-**Existing source to extract:** `worker/src/payments.ts`, `worker/src/dynamic-gateway.ts`, `worker/src/database.ts`, `worker/src/supabase.ts`, identity/JWT helpers as required. Existing deployed-name/config compatibility is in `worker/wrangler.toml` (currently `cenpaya-supabase-worker` in this restored tree).
+It owns the existing payment provider adapters, wallet/payment endpoints and the current mixed checkout/order/escrow/admin financial routes. Those mixed routes remain intact for compatibility; escrow and control facades route to this Worker until a separately tested extraction is possible.
 
-**Critical boundary:** Keep money-side logic intact. No changes to balances, ledger, provider credentials, fees, wallet/escrow RPCs, payment callbacks or production secrets during structural extraction. Provider support must be verified individually; do not assume an adapter exists merely because a provider is listed in configuration.
+All SQL migrations, tests, package scripts, TypeScript configuration and Wrangler settings from the original `worker/` package were moved with it. No SQL migration was applied to Supabase.

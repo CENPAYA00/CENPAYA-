@@ -1,0 +1,21 @@
+interface Env {
+ ALLOWED_ORIGINS?:string; API_CORE:Fetcher; AUTH:Fetcher; SOCIAL:Fetcher; CHAT:Fetcher; MARKETPLACE:Fetcher; STORAGE:Fetcher; AI:Fetcher; ADMIN:Fetcher; CONTROL:Fetcher; FINANCIAL:Fetcher; GROWTH:Fetcher; ESCROW:Fetcher; JOBS:Fetcher; FEED:Fetcher; CACHE:Fetcher;
+}
+const json=(body:unknown,status:number)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+function origins(env:Env){return (env.ALLOWED_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean);}
+function select(path:string,env:Env):Fetcher{
+ if(path.startsWith("/api/auth/"))return env.AUTH;
+ if(/^\/api\/(profiles?|social|community|follows?)(\/|$)/.test(path))return env.SOCIAL;
+ if(/^\/api\/(chat|messages)(\/|$)/.test(path))return env.CHAT;
+ if(/^\/api\/(marketplace|listings?|products)(\/|$)/.test(path))return env.MARKETPLACE;
+ if(/^\/api\/(media|video)(\/|$)/.test(path))return env.STORAGE;
+ if(/^\/api\/(ai|search)(\/|$)/.test(path))return env.AI;
+ if(/^\/api\/(admin|team|moderation)(\/|$)/.test(path))return env.ADMIN;
+ if(/^\/api\/(referrals|boosts|subscriptions|ads)(\/|$)/.test(path))return env.GROWTH;
+ if(/^\/api\/v1\/(orders|escrow)(\/|$)/.test(path))return env.ESCROW;
+ if(/^\/api\/v1\/(wallet|ledger|payments|checkout|subscriptions|boosts|admin\/)/.test(path))return env.FINANCIAL;
+ if(path.startsWith("/api/control/"))return env.CONTROL;
+ if(path.startsWith("/api/feed/"))return env.FEED;
+ return env.API_CORE;
+}
+export default {async fetch(request:Request,env:Env):Promise<Response>{const origin=request.headers.get("Origin"),allowed=origins(env);if(origin&&!allowed.includes(origin))return json({success:false,error:"origin_not_allowed"},403);if(request.method==="OPTIONS"){if(!origin||!allowed.includes(origin))return json({success:false,error:"origin_not_allowed"},403);return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET,POST,PATCH,PUT,DELETE,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization,X-Cenpaya-Internal","Access-Control-Allow-Credentials":"true","Access-Control-Max-Age":"86400","Vary":"Origin"}});}const target=select(new URL(request.url).pathname,env);try{const response=await target.fetch(request);if(!origin)return response;const h=new Headers(response.headers);h.set("Access-Control-Allow-Origin",origin);h.set("Access-Control-Allow-Credentials","true");h.set("Vary","Origin");return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h});}catch(error){console.error("gateway_upstream_failure",String(error));return json({success:false,error:"upstream_unavailable"},503);}}};

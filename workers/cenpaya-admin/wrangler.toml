@@ -1,0 +1,14 @@
+name = "cenpaya-admin"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+keep_vars = true
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+
+# Configure secrets in Cloudflare Worker settings; never commit secret values.
+# Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
+# INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
