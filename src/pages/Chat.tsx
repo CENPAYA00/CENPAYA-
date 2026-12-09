@@ -1,9 +1,8 @@
 import { useState, useDeferredValue } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MessageCircle, Bell } from 'lucide-react';
+import { Search, MessageCircle } from 'lucide-react';
 import DemoBadge from '../components/DemoBadge';
 import { useQuery } from '@tanstack/react-query';
-import { enablePush } from '../lib/push';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 
 type ChatRow = {
@@ -21,7 +20,6 @@ type ChatRow = {
 export default function Chat() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [pushState, setPushState] = useState('default');
   const [starting, setStarting] = useState<string | null>(null);
   const deferredSearch = useDeferredValue(search);
 
@@ -77,10 +75,6 @@ export default function Chat() {
   if (isLoading) return <div className="p-4 text-center text-xs text-mute">Loading...</div>;
   return <div className="px-4 py-3 pb-24">
     <h1 className="text-[22px] font-bold text-navy dark:text-white mb-4">Messages</h1>
-    {pushState === 'default' && <div className="bg-[#eaf6ef] dark:bg-[#12935a]/10 border border-[#12935a]/20 rounded-xl p-3 flex items-center justify-between mb-4">
-      <div className="flex items-center gap-2 text-[#0a3d2b] dark:text-white"><Bell size={18} className="text-[#12935a]" /><span className="text-[13px] font-bold">Get notified of new messages</span></div>
-      <button onClick={async () => { if (userId) setPushState(await enablePush(userId)); }} className="bg-[#12935a] text-white text-[12px] font-bold px-3 py-1.5 rounded-lg">Turn on</button>
-    </div>}
     <div className="relative mb-4"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" /><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search messages or people..." className="w-full pl-11 pr-4 py-3.5 border border-gray-200 dark:border-darkline rounded-pill bg-white dark:bg-darkcard text-[14px] text-ink outline-none" /></div>
     {filteredContacts.length>0&&<div className="mb-4"><p className="text-[10px] font-bold text-gray-500 mb-2 uppercase">People to message</p><div className="flex gap-3 overflow-x-auto pb-3 scrollbar-hide">
       {filteredContacts.map((c:any)=><button key={c.id} disabled={starting===c.id} onClick={()=>startConversation(c.id)} className="flex flex-col items-center gap-1.5 shrink-0 disabled:opacity-50"><div className="w-12 h-12 rounded-full bg-brand/10 flex items-center justify-center text-brand font-bold overflow-hidden">{c.avatar_url?<img src={c.avatar_url} className="w-full h-full object-cover" />:(c.username||'U')[0].toUpperCase()}</div><span className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 truncate w-14 text-center">{starting===c.id?'...':(c.username||'User').split('_')[0]}</span></button>)}
