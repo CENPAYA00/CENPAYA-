@@ -154,18 +154,18 @@ export default function Layout() {
     };
   }, [play]);
 
+  useEffect(() => {
+    document.title = unreadNotifs > 0 ? `(${unreadNotifs}) CenPaya` : 'CenPaya';
+    const nav = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    void (unreadNotifs > 0 ? nav.setAppBadge?.(unreadNotifs) : nav.clearAppBadge?.());
+  }, [unreadNotifs]);
+
   if (authLoading) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-gray-500">Checking your session...</div>;
   }
   if (!authenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
-
-  useEffect(() => {
-    document.title = unreadNotifs > 0 ? `(${unreadNotifs}) CenPaya` : 'CenPaya';
-    const nav = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
-    void (unreadNotifs > 0 ? nav.setAppBadge?.(unreadNotifs) : nav.clearAppBadge?.());
-  }, [unreadNotifs]);
 
   const goToPanel = () => {
     if (staffRole === 'owner' || staffRole === 'super_admin') navigate('/admin');
