@@ -10,5 +10,6 @@ enabled = true
 SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
-# Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
-# INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
+# Required secrets/vars: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ALLOWED_ORIGINS.
+# Phone OTP also requires SMS auth enabled and an SMS provider configured in Supabase Auth.
+# Supabase Auth owns OTP generation/expiry; this Worker only proxies send and verify requests.
