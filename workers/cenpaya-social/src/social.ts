@@ -22,14 +22,6 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
   } catch { return null; }
 }
 
-async function notify(env: Env, recipientId: string, actorId: string, type: string, entityType: string, entityId: string, title: string, message: string) {
-  try {
-    await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,notification_type,entity_type,entity_id,title,body) VALUES(?,?,?,?,?,?,?,?)")
-      .bind(uuid(), recipientId, actorId, type, entityType, entityId, title, message).run();
-  } catch { /* A notification failure must not roll back the primary social action. */ }
-}
-
-
 const INTEREST_STOP_WORDS = new Set(["about","after","again","also","because","been","before","being","between","could","from","have","here","into","just","more","most","much","only","other","over","same","some","such","than","that","their","them","then","there","these","they","this","those","through","under","very","what","when","where","which","while","with","would","your","you","the","and","for","are","was","were","has","had","but","not","you","our","out","all","can","will","who","how","why","its","it's","his","her","she","him","they","them","una","les","des","dans","pour","avec","sur","est","sont","une","que","qui","pas","plus","tout","vous","nous","aux","par","comme","mais","donc"]);
 function extractInterestTopics(value: unknown): string[] {
   if (typeof value !== "string") return [];
@@ -261,7 +253,6 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
         if (existing) return json({success:true,following:false,request_sent:true});
         const requestId=uuid();
         await env.DB.prepare("INSERT INTO friend_requests(id,requester_id,recipient_id,status) VALUES(?,?,?,'pending')").bind(requestId,user.id,targetId).run();
-        await notify(env,targetId,user.id,"friend_request","user",user.id,"Follow request",user.display_name+" requested to follow your private profile.");
         return json({success:true,following:false,request_sent:true},201);
       }
       if (method === "POST") {
@@ -271,7 +262,6 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
           const [a,b] = [user.id,targetId].sort();
           await env.DB.prepare("INSERT OR IGNORE INTO friendships(user_a_id,user_b_id,source_request_id) VALUES(?,?,NULL)").bind(a,b).run();
         }
-        if (result.meta.changes) await notify(env, targetId, user.id, "new_follower", "user", user.id, "New follower", user.display_name + " started following you.");
         return json({ success: true, following: true, friends: !!reverse });
       }
       await env.DB.batch([
@@ -330,7 +320,6 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
       env.DB.prepare("INSERT OR IGNORE INTO user_follows(follower_id,following_id) VALUES(?,?)").bind(requesterId,user.id),
       env.DB.prepare("INSERT OR IGNORE INTO friendships(user_a_id,user_b_id,source_request_id) VALUES(?,?,?)").bind(a, b, req.id),
     ]);
-    await notify(env, requesterId, user.id, "friend_request_accepted", "user", user.id, "Friend request accepted", user.display_name + " accepted your friend request.");
     return json({ success: true });
   }
 
@@ -416,7 +405,6 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
       const id = uuid();
       await env.DB.prepare("INSERT INTO post_comments(id,post_id,author_id,content) VALUES(?,?,?,?)").bind(id, postId, user.id, content).run();
       await applyInterestSignal(env.DB,user.id,post.content,9);
-      if (post.author_id !== user.id) await notify(env, post.author_id, user.id, "post_comment", "post", postId, "New comment", user.display_name + " commented on your post.");
       return json({ success: true, id }, 201);
     }
     if (action === "not-interested" && method === "POST") {
@@ -448,7 +436,6 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
       if (method === "POST") {
         const result = await env.DB.prepare("INSERT OR IGNORE INTO post_reactions(post_id,user_id,reaction_type) VALUES(?,?,'like')").bind(postId, user.id).run();
         if (result.meta.changes) await applyInterestSignal(env.DB,user.id,post.content,7);
-        if (result.meta.changes && post.author_id !== user.id) await notify(env, post.author_id, user.id, "post_reaction", "post", postId, "New like", user.display_name + " liked your post.");
       } else {
         const result = await env.DB.prepare("DELETE FROM post_reactions WHERE post_id=? AND user_id=?").bind(postId, user.id).run();
         if (result.meta.changes) await applyInterestSignal(env.DB,user.id,post.content,-4);
