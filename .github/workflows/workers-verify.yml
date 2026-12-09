@@ -47,6 +47,7 @@ jobs:
         working-directory: workers/${{ matrix.worker }}
         run: npm run typecheck
       - name: Run worker tests
+        working-directory: workers/${{ matrix.worker }}
         run: npm test
       - name: Build without deploying
         working-directory: workers/${{ matrix.worker }}
