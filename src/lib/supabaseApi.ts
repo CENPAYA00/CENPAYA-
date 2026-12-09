@@ -235,7 +235,7 @@ export type PhoneSmsEligibility = {
   reasons?: string[];
   membership?: { ok?: boolean };
   marketplace_trust_rating_badge?: { ok?: boolean; sales?: number; sales_needed?: number; reviews?: number; reviews_needed?: number; avg_rating?: number; rating_needed?: number };
-  one_year_active?: { ok?: boolean; account_age_days?: number; days_needed?: number; active_recently?: boolean };
+  one_year_active?: { ok?: boolean; account_age_days?: number; days_needed?: number; active_recently?: boolean; weeks_required?: number; weeks_completed?: number; weeks_with_activity?: number; weeks_missing?: number; last_meaningful_activity_at?: string | null; rule?: string };
 };
 
 export type SmsAdminSetting = { success: boolean; ok: boolean; enabled: boolean };
