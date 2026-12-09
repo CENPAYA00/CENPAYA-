@@ -130,6 +130,39 @@ function requireAuth() {
   if (problem) throw new Error(problem);
 }
 
+async function authVerificationRequest<T extends Record<string, unknown>>(
+  path: string, body: Record<string, unknown>, authenticated = false,
+): Promise<T> {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  if (authenticated) {
+    const jwt = await refreshSupabaseSession();
+    if (!jwt) throw new Error('Please sign in again before verifying your phone number.');
+    headers.set('Authorization', `Bearer ${jwt}`);
+  }
+  let response: Response;
+  try {
+    response = await fetch(getCenPayaApiUrl(path), {
+      method: 'POST', headers, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store',
+    });
+  } catch {
+    throw new Error('Unable to reach the CenPaya Auth Worker. Please try again.');
+  }
+  const payload = await response.json().catch(() => ({})) as T & { error?: string };
+  if (!response.ok || payload.success === false) {
+    throw new Error(payload.error || `Verification request failed (${response.status})`);
+  }
+  return payload;
+}
+
+async function acceptAuthSession(payload: { access_token?: string; refresh_token?: string }) {
+  if (payload.access_token && payload.refresh_token) {
+    const { error } = await supabaseAuth.auth.setSession({
+      access_token: payload.access_token, refresh_token: payload.refresh_token,
+    });
+    if (error) throw new Error(error.message);
+  }
+}
+
 const PENDING_EMAIL_KEY = 'cp_pending_email';
 const rememberEmail = (email: string) => { try { sessionStorage.setItem(PENDING_EMAIL_KEY, email); } catch { /* ignore */ } };
 const pendingEmail = (): string => {
@@ -151,20 +184,17 @@ export async function supabaseRegister(input: {
 }) {
   requireAuth();
   const email = input.email.trim().toLowerCase();
-  const { data, error } = await supabaseAuth.auth.signUp({
-    email, password: input.password,
-    options: {
-      emailRedirectTo: `${window.location.origin}/login`,
-      data: {
-        username: input.username, display_name: input.display_name, gender: input.gender,
-        date_of_birth: input.date_of_birth, preferred_language: input.preferred_lang,
-      },
-    },
-  });
-  if (error) throw new Error(error.message);
+  const data = await authVerificationRequest<{ user?: { id?: string; identities?: unknown[] }; access_token?: string; refresh_token?: string }>(
+    '/api/auth/verification/email/signup',
+    { email, password: input.password, data: {
+      username: input.username, display_name: input.display_name, gender: input.gender,
+      date_of_birth: input.date_of_birth, preferred_language: input.preferred_lang,
+    } },
+  );
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('Account details already in use');
   rememberEmail(email);
-  return { success: true, user_id: data.user?.id || 'pending', verification_required: !data.session, channel: 'email' as const };
+  await acceptAuthSession(data);
+  return { success: true, user_id: data.user?.id || 'pending', verification_required: !data.access_token, channel: 'email' as const };
 }
 
 export async function supabaseLogin(identifier: string, password: string) {
@@ -176,26 +206,50 @@ export async function supabaseLogin(identifier: string, password: string) {
   return startSupabaseSession();
 }
 
-export async function supabaseVerifyOtp(user_id: string, code: string, purpose: 'verify_email' | 'verify_phone' | 'password_reset' = 'verify_email') {
+export async function supabaseVerifyOtp(identifier: string, code: string, purpose: 'verify_email' | 'verify_phone' | 'password_reset' = 'verify_email') {
   requireAuth();
-  if (purpose === 'verify_phone') {
-    throw new Error('Phone verification must be completed through the configured Supabase phone OTP provider.');
+  if (purpose === 'verify_phone') return supabaseVerifyPhoneOtp(identifier, code);
+  if (purpose === 'password_reset') {
+    const email = (identifier || pendingEmail()).trim().toLowerCase();
+    const { error } = await supabaseAuth.auth.verifyOtp({ email, token: code.trim(), type: 'recovery' });
+    if (error) throw new Error('Invalid or expired code');
+    return startSupabaseSession();
   }
-  const email = pendingEmail();
+  const email = (identifier || pendingEmail()).trim().toLowerCase();
   if (!email) throw new Error('The email address is missing. Please sign up or sign in again.');
-  const { error } = await supabaseAuth.auth.verifyOtp({ email, token: code.trim(), type: purpose === 'password_reset' ? 'recovery' : 'signup' });
-  if (error) throw new Error('Invalid or expired code');
+  const payload = await authVerificationRequest<{ access_token?: string; refresh_token?: string }>(
+    '/api/auth/verification/email/verify', { email, token: code.trim() },
+  );
+  await acceptAuthSession(payload);
   return startSupabaseSession();
+}
+
+export async function supabaseStartPhoneVerification(phone: string) {
+  requireAuth();
+  const normalized = phone.trim();
+  if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) throw new Error('Use an international phone number, for example +2376XXXXXXXX');
+  return authVerificationRequest<{ success: boolean; verification_required: boolean }>(
+    '/api/auth/verification/phone/send', { phone: normalized }, true,
+  );
+}
+
+export async function supabaseVerifyPhoneOtp(phone: string, code: string) {
+  requireAuth();
+  const payload = await authVerificationRequest<{ access_token?: string; refresh_token?: string; phone_verified?: boolean }>(
+    '/api/auth/verification/phone/verify', { phone: phone.trim(), token: code.trim() }, true,
+  );
+  await acceptAuthSession(payload);
+  return supabaseGetCurrentUser();
 }
 
 export async function supabaseResendOtp(identifier: string, purpose: 'verify_email' | 'verify_phone' = 'verify_email') {
   requireAuth();
-  if (purpose === 'verify_phone') {
-    throw new Error('Phone verification must be completed through the configured Supabase phone OTP provider.');
-  }
+  if (purpose === 'verify_phone') return supabaseStartPhoneVerification(identifier);
   const email = (identifier || pendingEmail()).trim().toLowerCase();
-  const { error } = await supabaseAuth.auth.resend({ type: 'signup', email });
-  if (error) throw new Error(error.message);
+  if (!email) throw new Error('The email address is missing.');
+  await authVerificationRequest<{ success: boolean }>(
+    '/api/auth/verification/email/resend', { email },
+  );
   return { success: true };
 }
 
@@ -249,13 +303,21 @@ export async function supabaseGetCurrentUser(): Promise<{ user: SupabaseUser }> 
 }
 
 export async function supabaseUpdateProfile(input: Record<string, unknown>) {
-  const allowed = ['username','phone','country_iso','gender','date_of_birth','avatar_url','cover_url','bio','location_city','location_region','location_country','occupation','preferred_lang','onboarding_completed','momo_number','momo_provider'] as const;
+  const allowed = ['username','country_iso','gender','date_of_birth','avatar_url','cover_url','bio','location_city','location_region','location_country','occupation','preferred_lang','onboarding_completed','momo_number','momo_provider'] as const;
   const patch: Record<string, unknown> = {};
+  const requestedPhone = Object.prototype.hasOwnProperty.call(input, 'phone') ? String(input.phone ?? '').trim() : '';
+  if (Object.prototype.hasOwnProperty.call(input, 'phone')) {
+    if (!requestedPhone) throw new Error('Enter a valid phone number before requesting verification.');
+    await supabaseStartPhoneVerification(requestedPhone);
+  }
   for (const key of allowed) if (Object.prototype.hasOwnProperty.call(input, key)) patch[key] = input[key];
   const { user } = await supabaseGetCurrentUser();
-  const { error } = await supabase.from('users').update(patch as never).eq('id', user.id);
-  if (error) throw new Error(error.message);
-  return supabaseGetCurrentUser();
+  if (Object.keys(patch).length) {
+    const { error } = await supabase.from('users').update(patch as never).eq('id', user.id);
+    if (error) throw new Error(error.message);
+  }
+  const current = await supabaseGetCurrentUser();
+  return { ...current, verification_required: Boolean(requestedPhone), verification_channel: requestedPhone ? 'sms' as const : null };
 }
 
 export async function supabaseLogout() {
