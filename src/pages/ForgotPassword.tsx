@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Mail, Check } from 'lucide-react';
-import { supabaseAuth } from '../lib/supabaseAuth';
+import { supabaseApiRequestPasswordReset } from '../lib/supabaseApi';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -15,15 +15,9 @@ export default function ForgotPassword() {
     setLoading(true);
 
     try {
-      const { error } = await supabaseAuth.auth.resetPasswordForEmail(
-        email.trim().toLowerCase(),
-        {
-          redirectTo: `${window.location.origin}/login`,
-        }
-      );
-
-      if (error) throw error;
+      await supabaseApiRequestPasswordReset(email);
       setSent(true);
+      window.setTimeout(() => { window.location.href = `/verify-otp?email=${encodeURIComponent(email.trim().toLowerCase())}&purpose=password_reset&next=%2Flogin`; }, 700);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Unable to send reset email.');
     } finally {
@@ -47,7 +41,7 @@ export default function ForgotPassword() {
               </div>
               <p className="text-sm font-bold text-navy mb-1">Check your email</p>
               <p className="text-[10px] text-gray-500 mb-4">
-                We sent a password reset link to <strong>{email}</strong>. Click the link in the email to set a new password.
+                If an account exists for <strong>{email}</strong>, a 6-digit password reset code has been sent. Enter it on the next screen to choose a new password.
               </p>
               <Link to="/login" className="inline-flex items-center gap-1 text-[10px] font-bold text-accent">
                 Back to login
@@ -56,7 +50,7 @@ export default function ForgotPassword() {
           ) : (
             <>
               <p className="text-[10px] text-gray-500 mb-4">
-                Enter the email address linked to your account. We will send a password reset link to that email.
+                Enter your account email address. We will send a one-time password reset code if the account exists.
               </p>
               <form onSubmit={handleRequest}>
                 <label className="block text-[10px] font-medium text-gray-600 mb-1">Email address</label>
@@ -83,7 +77,7 @@ export default function ForgotPassword() {
                   disabled={loading}
                   className="w-full bg-brand text-white font-bold py-2.5 rounded-lg text-xs disabled:opacity-50"
                 >
-                  {loading ? 'Sending...' : 'Send Reset Link'}
+                  {loading ? 'Sending...' : 'Send Reset Code'}
                 </button>
               </form>
             </>
