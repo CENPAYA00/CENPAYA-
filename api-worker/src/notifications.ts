@@ -139,9 +139,11 @@ export async function handleNotificationRoutes(
     const updates = Object.entries(b).filter(([key, value]) => PREFERENCE_COLUMNS.has(key) && typeof value === "boolean");
     if (!updates.length || updates.length !== Object.keys(b).length) return fail("Only supported boolean notification preferences can be changed");
     await ensurePreferences(env, user.id);
-    const setSql = updates.map(([key]) => `${key}=?`).join(",");
+    // Keys are whitelisted above and values are booleans, so SQL literals avoid
+    // the legacy SQLite adapter's numeric boolean parameter conversion.
+    const setSql = updates.map(([key, value]) => `${key}=${value ? "true" : "false"}`).join(",");
     await env.DB.prepare(`UPDATE notification_preferences SET ${setSql},updated_at=now() WHERE user_id=?`)
-      .bind(...updates.map(([, value]) => value), user.id).run();
+      .bind(user.id).run();
     const row = await env.DB.prepare(`SELECT ${PREF_SELECT} FROM notification_preferences WHERE user_id=?`)
       .bind(user.id).first();
     return json({ success: true, data: row });
