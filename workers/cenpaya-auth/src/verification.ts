@@ -1,6 +1,6 @@
 import type { Env } from "../../shared/src/types.js";
 import { rateLimit } from "../../shared/src/auth.js";
-import { digest } from "../../shared/src/security.js";
+import { digest, hmac } from "../../shared/src/security.js";
 
 type Body = Record<string, unknown>;
 type AuthUser = { id?: string; phone?: string | null; email?: string | null };
@@ -71,13 +71,17 @@ async function smsEligibility(env: Env, jwt: string): Promise<SmsEligibility> {
 async function limited(env: Env, label: string, value: string, max: number, windowSeconds: number) {
   return rateLimit(env, "auth-verification:" + label + ":" + await digest(value.toLowerCase()), max, windowSeconds);
 }
+async function limitedByIp(env: Env, request: Request, label: string, max: number, windowSeconds: number) {
+  const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() || "unknown";
+  return limited(env, "ip-" + label, ip, max, windowSeconds);
+}
 function otpCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   return Array.from(bytes, b => String(b % 10)).join("");
 }
 async function otpHash(env: Env, userId: string, purpose: string, destination: string, code: string) {
   if (!env.OTP_PEPPER) throw new Error("otp_pepper_not_configured");
-  return digest([userId, purpose, destination.toLowerCase(), code, env.OTP_PEPPER].join(":"));
+  return hmac([userId, purpose, destination.toLowerCase(), code].join(":"), env.OTP_PEPPER);
 }
 async function rpc(env: Env, name: string, body: Record<string, unknown>): Promise<unknown> {
   const response = await serviceFetch(env, "/rest/v1/rpc/" + name, { method: "POST", body: JSON.stringify(body) });
@@ -196,7 +200,8 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       const password = typeof body.password === "string" ? body.password.slice(0,128) : "";
       const data = body.data && typeof body.data==="object" && !Array.isArray(body.data) ? body.data as Record<string,unknown> : {};
       if (!EMAIL.test(email) || password.length<12) return fail("A valid email and password of at least 12 characters are required");
-      if (!await limited(env,"email-signup",email,5,3600)) return fail("Too many signup attempts. Try again later.",429);
+      if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
+      if (!await limitedByIp(env,request,"email-signup",20,3600) || !await limited(env,"email-signup",email,5,3600)) return fail("Too many signup attempts. Try again later.",429);
       const allowed: Record<string,string> = {};
       for (const key of ["username","display_name","first_name","last_name","referral_code","gender","date_of_birth","preferred_language"]) if (typeof data[key]==="string") allowed[key]=str(data[key],key==="display_name"?100:60);
       const created = await adminCreateUser(env,email,password,allowed);
@@ -210,7 +215,8 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
     if (path === "/api/auth/verification/email/resend") {
       const email = str(body.email,254).toLowerCase();
       if (!EMAIL.test(email)) return fail("A valid email address is required");
-      if (!await limited(env,"email-resend",email,3,3600)) return fail("Too many verification requests. Try again later.",429);
+      if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
+      if (!await limitedByIp(env,request,"email-resend",10,3600) || !await limited(env,"email-resend",email,3,3600)) return fail("Too many verification requests. Try again later.",429);
       const userId = await findChallengeUser(env,"email_signup",email);
       if (!userId) return fail("No pending email verification was found for this address",404);
       const code = await createChallenge(env,userId,"email_signup",email);
@@ -232,12 +238,13 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       if (!E164.test(phone)) return fail("Use an international phone number, for example +2376XXXXXXXX");
       const identity = await currentIdentity(request,env);
       if (!identity) return fail("Sign in before verifying a phone number",401);
+      if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
       const eligibility = await smsEligibility(env,identity.jwt);
       if (!eligibility.available) {
         if (eligibility.enabled!==true) return json({success:false,code:"sms_temporarily_disabled",error:"SMS verification is not currently enabled. Email verification remains available.",eligibility},503);
         return json({success:false,code:"sms_verification_locked",error:"SMS verification unlocks after an active paid subscription, the marketplace Trust Rating Badge, or one year of account activeness.",eligibility},403);
       }
-      if (!await limited(env,"phone-send",identity.id,3,3600)) return fail("Too many SMS verification requests. Try again later.",429);
+      if (!await limitedByIp(env,request,"phone-send",10,3600) || !await limited(env,"phone-send",identity.id,3,3600)) return fail("Too many SMS verification requests. Try again later.",429);
       const code = await createChallenge(env,identity.id,"phone_change",phone);
       await sendSms(env,phone,code);
       return json({success:true,verification_required:true});
@@ -247,7 +254,8 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       if (!E164.test(phone) || !/^\d{6}$/.test(token)) return fail("A valid phone number and 6-digit verification code are required");
       const identity = await currentIdentity(request,env);
       if (!identity) return fail("Sign in before verifying a phone number",401);
-      if (!await limited(env,"phone-verify",identity.id,10,900)) return fail("Too many code attempts. Try again later.",429);
+      if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
+      if (!await limitedByIp(env,request,"phone-verify",30,900) || !await limited(env,"phone-verify",identity.id,10,900)) return fail("Too many code attempts. Try again later.",429);
       if (!await verifyChallenge(env,identity.id,"phone_change",phone,token)) return fail("Invalid or expired verification code",400);
       await adminUpdateUser(env,identity.id,{phone,phone_confirm:true});
       await updateProfileVerification(env,identity.id,"phone",phone);
