@@ -171,7 +171,12 @@ export default function Home() {
   );
 
   const renderSponsored = (item:any) => {
-    const image = Array.isArray(item.images) ? item.images[0] : null;
+    let image:string|null = null;
+    if (Array.isArray(item.images)) image = item.images[0] || null;
+    else if (typeof item.images === 'string') {
+      try { const parsed = JSON.parse(item.images); image = Array.isArray(parsed) ? (parsed[0] || null) : null; }
+      catch { image = item.images.split(',')[0].trim() || null; }
+    }
     return (
       <button key={item.campaign_id} onClick={() => {
         void supabaseApiRequest('/api/v1/boosts/events', {
