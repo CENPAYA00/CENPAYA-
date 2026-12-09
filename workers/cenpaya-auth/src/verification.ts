@@ -117,9 +117,10 @@ async function findChallengeUser(env: Env, purpose: string, destination: string)
   const result = await rpc(env, "get_auth_verification_user", { p_purpose: purpose, p_destination: destination });
   return typeof result === "string" && UUID.test(result) ? result.toLowerCase() : null;
 }
-async function sendEmail(env: Env, to: string, code: string, purpose: "signup" | "change") {
-  const subject = purpose === "signup" ? "Verify your CenPaya email" : "Confirm your CenPaya email change";
-  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto"><h2>CenPaya email verification</h2><p>Your verification code is:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px">${code}</p><p>This code expires in 5 minutes and can only be used once.</p><p>If you did not request this, you can ignore this email.</p></div>`;
+async function sendEmail(env: Env, to: string, code: string, purpose: "signup" | "change" | "reset") {
+  const subject = purpose === "signup" ? "Verify your CenPaya email" : purpose === "reset" ? "Reset your CenPaya password" : "Confirm your CenPaya email change";
+  const heading = purpose === "reset" ? "CenPaya password reset" : "CenPaya email verification";
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto"><h2>${heading}</h2><p>Your verification code is:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px">${code}</p><p>This code expires in 5 minutes and can only be used once.</p><p>If you did not request this, you can ignore this email.</p></div>`;
   let lastError = "email_provider_unavailable";
   if (env.RESEND_API_KEY && env.RESEND_FROM) {
     try {
@@ -246,6 +247,43 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       await adminUpdateUser(env,userId,{email_confirm:true});
       await updateProfileVerification(env,userId,"email");
       return json({success:true,email_verified:true,login_required:true});
+    }
+    if (path === "/api/auth/verification/password/reset/send") {
+      const email = str(body.email,254).toLowerCase();
+      if (!EMAIL.test(email)) return fail("A valid email address is required");
+      if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
+      if (!await limitedByIp(env,request,"password-reset-send",10,3600) || !await limited(env,"password-reset-send",email,3,3600)) return fail("Too many reset requests. Try again later.",429);
+      const response = await serviceFetch(env,"/rest/v1/users?select=id&email=eq."+encodeURIComponent(email)+"&limit=1",{method:"GET"});
+      const rows = await response.json().catch(()=>[]) as Array<{id?:string}>;
+      if (response.ok && rows[0]?.id && UUID.test(rows[0].id)) {
+        const userId = rows[0].id.toLowerCase();
+        const code = await createChallenge(env,userId,"password_reset",email);
+        try { await sendEmail(env,email,code,"reset"); } catch { /* Keep the response generic to prevent account enumeration. */ }
+      }
+      return json({success:true});
+    }
+    if (path === "/api/auth/verification/password/reset/resend") {
+      const email = str(body.email,254).toLowerCase();
+      if (!EMAIL.test(email)) return fail("A valid email address is required");
+      if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
+      if (!await limitedByIp(env,request,"password-reset-resend",10,3600) || !await limited(env,"password-reset-resend",email,3,3600)) return fail("Too many reset requests. Try again later.",429);
+      const userId = await findChallengeUser(env,"password_reset",email);
+      if (userId) {
+        const code = await createChallenge(env,userId,"password_reset",email);
+        try { await sendEmail(env,email,code,"reset"); } catch { /* Generic response prevents account enumeration. */ }
+      }
+      return json({success:true});
+    }
+    if (path === "/api/auth/verification/password/reset/verify") {
+      const email = str(body.email,254).toLowerCase(), token = str(body.token,8);
+      const password = typeof body.new_password === "string" ? body.new_password : "";
+      if (!EMAIL.test(email) || !/^\\d{6}$/.test(token) || password.length < 12 || password.length > 128) return fail("Enter a valid email, 6-digit code, and a password of at least 12 characters");
+      if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
+      if (!await limitedByIp(env,request,"password-reset-verify",30,900) || !await limited(env,"password-reset-verify",email,10,900)) return fail("Too many code attempts. Try again later.",429);
+      const userId = await findChallengeUser(env,"password_reset",email);
+      if (!userId || !await verifyChallenge(env,userId,"password_reset",email,token)) return fail("Invalid or expired reset code",400);
+      await adminUpdateUser(env,userId,{password});
+      return json({success:true,password_reset:true,login_required:true});
     }
     if (path === "/api/auth/verification/phone/send") {
       const phone = str(body.phone,20);
