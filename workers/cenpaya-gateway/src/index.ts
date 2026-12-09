@@ -13,7 +13,7 @@ function select(path:string,env:Env):Fetcher{
  if(/^\/api\/(ai|search)(\/|$)/.test(path))return env.AI;
  if(/^\/api\/(admin|team|moderation)(\/|$)/.test(path))return env.ADMIN;
  if(/^\/api\/(referrals|boosts|subscriptions|ads)(\/|$)/.test(path)||/^\/api\/v1\/(referrals|boosts|subscriptions)(\/|$)/.test(path))return env.GROWTH;
- if(/^\/api\/v1\/(orders|escrow)(\/|$)/.test(path))return env.ESCROW;
+ if(/^\/api\/v1\/(orders|escrow|service-orders)(\/|$)/.test(path)||path==="/api/v1/checkout/service-orders"||path==="/api/v1/me/disputes/active-count")return env.ESCROW;
  if(/^\/api\/v1\/admin(\/|$)/.test(path))return env.CONTROL;
  if(/^\/api\/v1\/(wallet|ledger|payments|checkout)(\/|$)/.test(path))return env.FINANCIAL;
  if(path.startsWith("/api/control/"))return env.CONTROL;
