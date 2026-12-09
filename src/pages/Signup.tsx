@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabaseAuth, authConfigError } from '../lib/supabaseAuth';
+import { authConfigError } from '../lib/supabaseAuth';
+import { supabaseRegister } from '../lib/supabaseApi';
 import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { useI18n } from '../contexts/i18n';
@@ -61,32 +62,24 @@ export default function Signup() {
     const cleanEmail = email.trim().toLowerCase();
 
     try {
-      const { data, error } = await supabaseAuth.auth.signUp({
+      const result = await supabaseRegister({
+        username: cleanEmail.split('@')[0],
+        display_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
         email: cleanEmail,
         password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/login`,
-          data: {
-            first_name: firstName.trim(),
-            last_name: lastName.trim(),
-            display_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-            gender,
-            date_of_birth: dob,
-            preferred_language: lang === 'fr' ? 'fr' : 'en',
-            referral_code: new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase() || null,
-          },
-        },
+        gender,
+        date_of_birth: dob,
+        preferred_lang: lang === 'fr' ? 'fr' : 'en',
+        referral_code: new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase() || null,
+        terms_accepted: true,
       });
 
-      if (error) throw error;
-
-      // If email confirmation is required
-      if (data.user && !data.session) {
+      if (result.verification_required) {
         navigate(`/verify-otp?email=${encodeURIComponent(cleanEmail)}`);
         return;
       }
-
-      // Auto-confirmed (or already has session)
       navigate('/home');
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Unable to create your account.');
