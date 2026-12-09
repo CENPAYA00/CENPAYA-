@@ -76,8 +76,16 @@ async function limitedByIp(env: Env, request: Request, label: string, max: numbe
   return limited(env, "ip-" + label, ip, max, windowSeconds);
 }
 function otpCode(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return Array.from(bytes, b => String(b % 10)).join("");
+  let code = "";
+  while (code.length < 6) {
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    for (const byte of bytes) {
+      if (byte > 249) continue; // Reject the six values that would bias a decimal digit.
+      code += String(byte % 10);
+      if (code.length === 6) break;
+    }
+  }
+  return code;
 }
 async function otpHash(env: Env, userId: string, purpose: string, destination: string, code: string) {
   if (!env.OTP_PEPPER) throw new Error("otp_pepper_not_configured");
@@ -114,22 +122,28 @@ async function sendEmail(env: Env, to: string, code: string, purpose: "signup" |
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto"><h2>CenPaya email verification</h2><p>Your verification code is:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px">${code}</p><p>This code expires in 5 minutes and can only be used once.</p><p>If you did not request this, you can ignore this email.</p></div>`;
   let lastError = "email_provider_unavailable";
   if (env.RESEND_API_KEY && env.RESEND_FROM) {
-    const r = await fetch("https://api.resend.com/emails", { method:"POST", headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({from:env.RESEND_FROM,to:[to],subject,html}), signal:AbortSignal.timeout(15000) });
-    if (r.ok) return "resend";
-    lastError = "resend_rejected";
+    try {
+      const r = await fetch("https://api.resend.com/emails", { method:"POST", headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({from:env.RESEND_FROM,to:[to],subject,html}), signal:AbortSignal.timeout(15000) });
+      if (r.ok) return "resend";
+      lastError = "resend_rejected";
+    } catch { lastError = "resend_unreachable"; }
   }
   if (env.BREVO_API_KEY && env.BREVO_FROM_EMAIL) {
-    const r = await fetch("https://api.brevo.com/v3/smtp/email", { method:"POST", headers:{"api-key":env.BREVO_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({sender:{name:env.BREVO_FROM_NAME || "CenPaya",email:env.BREVO_FROM_EMAIL},to:[{email:to}],subject,htmlContent:html}), signal:AbortSignal.timeout(15000) });
-    if (r.ok) return "brevo";
-    lastError = "brevo_rejected";
+    try {
+      const r = await fetch("https://api.brevo.com/v3/smtp/email", { method:"POST", headers:{"api-key":env.BREVO_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({sender:{name:env.BREVO_FROM_NAME || "CenPaya",email:env.BREVO_FROM_EMAIL},to:[{email:to}],subject,htmlContent:html}), signal:AbortSignal.timeout(15000) });
+      if (r.ok) return "brevo";
+      lastError = "brevo_rejected";
+    } catch { lastError = "brevo_unreachable"; }
   }
   throw new Error(lastError);
 }
 async function sendSms(env: Env, phone: string, code: string) {
   const message = `Your CenPaya verification code is ${code}. It expires in 5 minutes.`;
   if (env.SMSPRO_API_KEY && env.SMSPRO_SENDER_ID) {
-    const r = await fetch("https://v2.smspro.cm/api/v1/messages", { method:"POST", headers:{Authorization:"Bearer "+env.SMSPRO_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({to:phone,message,from:env.SMSPRO_SENDER_ID}), signal:AbortSignal.timeout(15000) });
-    if (r.status === 201) return "smspro";
+    try {
+      const r = await fetch("https://v2.smspro.cm/api/v1/messages", { method:"POST", headers:{Authorization:"Bearer "+env.SMSPRO_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({to:phone,message,from:env.SMSPRO_SENDER_ID}), signal:AbortSignal.timeout(15000) });
+      if (r.status === 201) return "smspro";
+    } catch { /* Try the configured backup provider. */ }
   }
   if (env.ZOMLOA_API_KEY) {
     const r = await fetch("https://api.sms.zomloa.app/api/v1/gateway/sms/send", { method:"POST", headers:{"X-Api-Key":env.ZOMLOA_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({senderid:env.ZOMLOA_SENDER_ID || "CENPAYA",sms:message,mobiles:phone.replace(/^\+/,"")}), signal:AbortSignal.timeout(15000) });
