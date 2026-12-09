@@ -244,33 +244,6 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
     await env.DB.prepare("UPDATE chat_messages SET read_at="+NOW+" WHERE thread_id=? AND sender_id<>? AND read_at IS NULL").bind(chatRead[1],user.id).run();
     return json({success:true});
   }
-  if (path === "/api/push/subscriptions" && method === "POST") {
-    if (!user) return fail("Unauthorized", 401);
-    const b = await body(request); if (!b) return fail("Valid JSON body required");
-    const requestedUser = str(b.user_id, 64);
-    const endpoint = str(b.endpoint, 2048);
-    const p256dh = str(b.p256dh, 256);
-    const authKey = str(b.auth, 256);
-    if (requestedUser !== user.id) return fail("Subscription user does not match the authenticated account", 403);
-    let endpointUrl: URL;
-    try { endpointUrl = new URL(endpoint); } catch { return fail("Invalid push endpoint"); }
-    if (endpointUrl.protocol !== "https:" || !p256dh || !authKey || !/^[A-Za-z0-9_-]+$/.test(p256dh) || !/^[A-Za-z0-9_-]+$/.test(authKey)) return fail("Invalid web-push subscription");
-    await env.DB.prepare("INSERT INTO notification_devices(id,user_id,platform,provider,push_endpoint,p256dh_key,auth_key) VALUES(?,?,'web','web_push',?,?,?) ON CONFLICT(push_endpoint) WHERE push_endpoint IS NOT NULL DO UPDATE SET user_id=excluded.user_id,p256dh_key=excluded.p256dh_key,auth_key=excluded.auth_key,is_active=1,revoked_at=NULL,updated_at=" + NOW)
-      .bind(uuid(), user.id, endpoint, p256dh, authKey).run();
-    return json({ success: true });
-  }
-  if(path==="/api/notifications"&&method==="GET"){
-    if(!user)return fail("Unauthorized",401);
-    const limit=Math.min(Math.max(Number(url.searchParams.get("limit")||30),1),100);
-    const rows=await env.DB.prepare("SELECT id,actor_id,notification_type,entity_type,entity_id,title,body,link_url,is_read,read_at,created_at FROM notifications WHERE recipient_id=? ORDER BY created_at DESC LIMIT ?").bind(user.id,limit).all();
-    return json({success:true,data:rows.results});
-  }
-  const mark=path.match(/^\/api\/notifications\/([^/]+)\/read$/);
-  if(mark&&method==="POST"){
-    if(!user)return fail("Unauthorized",401);
-    await env.DB.prepare("UPDATE notifications SET is_read=1,read_at="+NOW+" WHERE id=? AND recipient_id=?").bind(mark[1],user.id).run();
-    return json({success:true});
-  }
   const staffWorkspace = user
     ? await env.DB.prepare("SELECT workspace_role FROM staff_workspace_members WHERE user_id=? AND is_active=1").bind(user.id).first<{workspace_role:string}>().catch(() => null)
     : null;
@@ -554,22 +527,6 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
     if (!peer) return fail("Demo conversation not found", 404);
     const id = uuid();
     await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text) VALUES(?,?,?,?)").bind(id,demoReply[1],peer.id,message).run();
-    return json({ success: true, id }, 201);
-  }
-
-  if (path === "/api/notifications" && method === "POST") {
-    if (!user) return fail("Unauthorized", 401);
-    const b = await body(request); if (!b) return fail("Valid JSON body required");
-    const kind = str(b.kind, 20) || "system";
-    const title = str(b.title, 160);
-    const message = str(b.body, 1000);
-    if (kind !== "system" || !title) return fail("Invalid notification");
-    const requestedLink = str(b.link_url, 300);
-    const linkMatch = requestedLink.match(/^\/(post|listing|seller|chat)\/([0-9a-f-]{36})$/i);
-    const linkUrl = linkMatch && UUID.test(linkMatch[2]) ? requestedLink : null;
-    const id = uuid();
-    await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,notification_type,entity_type,entity_id,title,body,link_url) VALUES(?,?,?,'system','system',NULL,?,?,?)")
-      .bind(id,user.id,user.id,title,message || null,linkUrl).run();
     return json({ success: true, id }, 201);
   }
 
