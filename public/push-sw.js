@@ -10,8 +10,9 @@ self.addEventListener("push", (event) => {
     payload = { body: event.data ? event.data.text() : "" };
   }
 
-  const targetUrl = typeof payload.url === "string" && payload.url.startsWith("/")
-    ? payload.url
+  const requestedUrl = typeof payload.url === "string" ? payload.url : payload.link_url;
+  const targetUrl = typeof requestedUrl === "string" && requestedUrl.startsWith("/") && !requestedUrl.startsWith("//")
+    ? requestedUrl
     : "/";
 
   event.waitUntil(
