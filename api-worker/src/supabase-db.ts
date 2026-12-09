@@ -17,13 +17,14 @@ export interface QueryResult<T = Record<string, unknown>> { results: T[]; succes
 
 /** Columns stored as boolean in Postgres whose SQL the routes still write as 0 / 1. */
 export const BOOLEAN_COLUMNS = new Set([
-  "banned", "email_verified", "phone_verified", "onboarding_completed", "is_premium", "is_demo", "is_active", "is_pinned",
+  "banned", "email_verified", "is_email_verified", "phone_verified", "is_phone_verified", "onboarding_completed", "is_premium", "is_demo", "is_active", "is_pinned",
   "is_read", "is_internal_note", "is_archived", "is_lead", "hide_from_friends", "delivery_required", "price_is_range",
   "comments_enabled", "allow_vote_change", "completed", "enabled", "reduce_motion", "data_saver", "autoplay_videos",
   "show_online_status", "allow_tagging", "show_following_posts", "show_suggested_posts", "show_shared_posts",
   "show_sensitive_content", "hide_seen_posts", "push_enabled", "email_enabled", "sms_enabled",
   "social_notifications_enabled", "comment_notifications_enabled", "follower_notifications_enabled",
   "friend_notifications_enabled", "marketing_notifications_enabled", "order_notifications_enabled",
+  "marketplace_notifications_enabled", "financial_notifications_enabled", "growth_notifications_enabled", "admin_notifications_enabled",
   "chat_notifications_enabled", "mention_notifications_enabled", "security_notifications_enabled", "system_notifications_enabled",
   "dispute_indicator", "bonus_paid",
 ]);
