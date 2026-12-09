@@ -6,7 +6,8 @@ import { supabaseApiRequest } from '../lib/supabaseApi';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import Sidebar from './Sidebar';
 import { useSound } from '../contexts/sound';
-import { MessageToast } from './MessageToast';
+import { NotificationToast, type AppNotificationToastData } from './NotificationToast';
+import { supabase } from '../lib/supabase';
 import { useMessageAlerts } from '../hooks/useMessageAlerts';
 
 export default function Layout() {
@@ -15,6 +16,7 @@ export default function Layout() {
   const { play, enabled } = useSound();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [notificationToast, setNotificationToast] = useState<AppNotificationToastData | null>(null);
   const [staffRole, setStaffRole] = useState<string | null>(null);
   const [staffBadge, setStaffBadge] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
@@ -22,9 +24,7 @@ export default function Layout() {
   const [authenticated, setAuthenticated] = useState(false);
 
   const showMainSearch = location.pathname === '/home';
-  const activeChatId = location.pathname.startsWith('/chat/') ? location.pathname.split('/')[2] : null;
-
-  const { toast, dismiss, unread } = useMessageAlerts(userId, activeChatId, (cid) => navigate(`/chat/${cid}`));
+  const { unread } = useMessageAlerts(userId);
 
   useEffect(() => {
     if (!enabled) return;
@@ -44,6 +44,7 @@ export default function Layout() {
   useEffect(() => {
     let active = true;
     let timer: number | undefined;
+    let notificationChannel: ReturnType<typeof supabase.channel> | null = null;
 
     const init = async () => {
       // 1. Check Supabase session first (this is the main auth now)
@@ -97,21 +98,38 @@ export default function Layout() {
         // Supabase remains the sole account and profile authority
       }
 
-      // Notifications (optional)
+      // One app-wide notification center. Realtime provides instant updates; polling is the recovery path.
       const refreshNotifications = async () => {
         try {
-          const result = await supabaseApiRequest<{ data: any[] }>('/api/notifications?limit=100');
+          const result = await supabaseApiRequest<{ unread_count?: number }>('/api/notifications?limit=1');
           if (!active) return;
-          const next = (result.data || []).filter((notification: any) => !notification.is_read).length;
-          setUnreadNotifs(previous => {
-            if (next > previous) play('notification_received');
-            return next;
-          });
-        } catch { /* ignore */ }
+          setUnreadNotifs(Math.max(0, Number(result.unread_count || 0)));
+        } catch { /* keep the last known count during temporary network interruptions */ }
       };
 
       await refreshNotifications();
-      timer = window.setInterval(() => { void refreshNotifications(); }, 60000);
+      notificationChannel = supabase
+        .channel(`cenpaya-notifications-${session.user.id}`)
+        .on('postgres_changes', {
+          event: 'INSERT', schema: 'public', table: 'notifications',
+          filter: `recipient_id=eq.${session.user.id}`,
+        }, (payload) => {
+          if (!active) return;
+          const row = payload.new as { id?: string; title?: string; body?: string | null; link_url?: string | null };
+          if (row.id && row.title) {
+            setUnreadNotifs(previous => previous + 1);
+            play('notification_received');
+            setNotificationToast({ id: row.id, title: row.title, body: row.body, link_url: row.link_url });
+          } else {
+            void refreshNotifications();
+          }
+        })
+        .on('postgres_changes', {
+          event: 'UPDATE', schema: 'public', table: 'notifications',
+          filter: `recipient_id=eq.${session.user.id}`,
+        }, () => { void refreshNotifications(); })
+        .subscribe();
+      timer = window.setInterval(() => { void refreshNotifications(); }, 30000);
     };
 
     void init();
@@ -131,6 +149,7 @@ export default function Layout() {
     return () => {
       active = false;
       if (timer) window.clearInterval(timer);
+      if (notificationChannel) void supabase.removeChannel(notificationChannel);
       subscription.unsubscribe();
     };
   }, [play]);
@@ -142,6 +161,12 @@ export default function Layout() {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
+  useEffect(() => {
+    document.title = unreadNotifs > 0 ? `(${unreadNotifs}) CenPaya` : 'CenPaya';
+    const nav = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    void (unreadNotifs > 0 ? nav.setAppBadge?.(unreadNotifs) : nav.clearAppBadge?.());
+  }, [unreadNotifs]);
+
   const goToPanel = () => {
     if (staffRole === 'owner' || staffRole === 'super_admin') navigate('/admin');
     else if (staffRole === 'support_agent' || staffRole === 'staff_member') navigate('/staff');
@@ -151,7 +176,12 @@ export default function Layout() {
     <div className="h-[100dvh] bg-offwhite dark:bg-darkbg flex flex-col overflow-hidden">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
-      <MessageToast toast={toast} onOpen={(cid) => navigate(`/chat/${cid}`)} onDismiss={dismiss} />
+      <NotificationToast notification={notificationToast} onOpen={async (item) => {
+        try { await supabaseApiRequest(`/api/notifications/${encodeURIComponent(item.id)}/read`, { method: 'POST' }); } catch { /* navigation still works */ }
+        setNotificationToast(null);
+        const path = item.link_url && item.link_url.startsWith('/') && !item.link_url.startsWith('//') ? item.link_url : '/notifications';
+        navigate(path);
+      }} onDismiss={() => setNotificationToast(null)} />
 
       <header className="bg-gradient-to-r from-[#14a465] to-[#0a3d2b] text-white px-4 pt-3 pb-3 flex justify-between items-center shrink-0 z-50 shadow-[0_8px_28px_rgba(10,61,43,0.18)]">
         <div className="flex items-center gap-3 min-w-0">
