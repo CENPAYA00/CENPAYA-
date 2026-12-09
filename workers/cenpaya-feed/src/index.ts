@@ -35,7 +35,7 @@ export default {
           WHERE c.status='active' AND c.starts_at<=now() AND c.ends_at>now()
             AND l.status='active' AND l.moderation_status='approved'
             AND l.removed_at IS NULL AND COALESCE(l.is_active,true)=true
-            AND (? IS NULL OR c.owner_user_id<>?)
+            AND (?::uuid IS NULL OR c.owner_user_id<>?::uuid)
             AND (c.target_country IS NULL OR c.target_country=(SELECT country_iso FROM users WHERE id=?))
             AND (c.target_city IS NULL OR lower(c.target_city)=lower((SELECT location_city FROM users WHERE id=?)))
             AND (c.target_category_id IS NULL OR c.target_category_id=l.category_id)
