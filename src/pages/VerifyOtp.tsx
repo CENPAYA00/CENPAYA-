@@ -1,35 +1,32 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { supabaseAuth } from '../lib/supabaseAuth';
-import { ArrowLeft, Mail, Loader2 } from 'lucide-react';
+import { supabaseVerifyOtp, supabaseResendOtp } from '../lib/supabaseApi';
+import { ArrowLeft, Mail, Phone, Loader2 } from 'lucide-react';
 
 export default function VerifyOtp() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const email = params.get('email') || '';
+  const identifier = params.get('identifier') || email;
+  const purpose = params.get('purpose') || 'verify_email';
+  const isPhone = purpose === 'verify_phone';
+  const next = params.get('next') || '/home';
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [success, setSuccess] = useState(false);
 
   const handleVerify = async () => {
-    if (!email) return setErrorMsg('Email is missing. Please sign up again.');
+    if (!identifier) return setErrorMsg(isPhone ? 'Phone number is missing.' : 'Email is missing. Please sign up again.');
     if (code.length !== 6) return setErrorMsg('Enter the 6-digit code');
 
     setLoading(true);
     setErrorMsg('');
 
     try {
-      const { error } = await supabaseAuth.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: code.trim(),
-        type: 'signup',
-      });
-
-      if (error) throw error;
-
+      await supabaseVerifyOtp(identifier, code.trim(), isPhone ? 'verify_phone' : 'verify_email');
       setSuccess(true);
-      window.setTimeout(() => navigate('/home', { replace: true }), 800);
+      window.setTimeout(() => navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/home', { replace: true }), 800);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Invalid or expired code');
     } finally {
@@ -43,11 +40,7 @@ export default function VerifyOtp() {
     setErrorMsg('');
 
     try {
-      const { error } = await supabaseAuth.auth.resend({
-        type: 'signup',
-        email: email.trim().toLowerCase(),
-      });
-      if (error) throw error;
+      await supabaseResendOtp(identifier, isPhone ? 'verify_phone' : 'verify_email');
       alert('A new verification code has been sent.');
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Resend failed');
@@ -64,12 +57,12 @@ export default function VerifyOtp() {
 
       <div className="text-center mb-8">
         <div className="w-16 h-16 bg-accent/15 rounded-full mx-auto flex items-center justify-center mb-4 text-accent">
-          <Mail size={28} />
+          {isPhone ? <Phone size={28} /> : <Mail size={28} />}
         </div>
-        <h1 className="text-xl font-black text-navy dark:text-white">Verify your email</h1>
+        <h1 className="text-xl font-black text-navy dark:text-white">{isPhone ? "Verify your phone" : "Verify your email"}</h1>
         <p className="text-xs text-gray-500 mt-2">
           We sent a 6-digit code to <br />
-          <strong className="text-navy dark:text-white">{email}</strong>
+          <strong className="text-navy dark:text-white">{identifier}</strong>
         </p>
       </div>
 
