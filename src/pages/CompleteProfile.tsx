@@ -20,8 +20,8 @@ export default function CompleteProfile() {
     e.preventDefault(); setLoading(true);
     try {
       await supabaseUpdateProfile({ username: username.trim().toLowerCase(), phone: phone.trim(), onboarding_completed: true });
-      notify.success('Profile completed! Welcome to CenPaya.');
-      navigate('/home', { replace: true });
+      notify.success('Verification code sent to your phone. Enter it to finish setting up your account.');
+      navigate(`/verify-otp?identifier=${encodeURIComponent(phone.trim())}&purpose=verify_phone&next=${encodeURIComponent('/home')}`, { replace: true });
     } catch (error) {
       notify.fromError(error);
     } finally { setLoading(false); }
