@@ -26,7 +26,7 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
   if(path==="/api/me/profile"&&method==="PATCH"){
     if(!user)return fail("Unauthorized",401);
     const b=await body(request);if(!b)return fail("Valid JSON body required");
-    const allowed=["username","phone","display_name","bio","country_code","preferred_language","location_city","location_region","occupation","profile_visibility"];
+    const allowed=["username","display_name","bio","country_code","preferred_language","location_city","location_region","occupation","profile_visibility"];
     const fields=allowed.filter(k=>Object.prototype.hasOwnProperty.call(b,k));
     if(!fields.length)return fail("No supported profile fields supplied");
     const values:(string|null)[]=[];
@@ -47,8 +47,7 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
     }
     values.push(user.id);
     const onboardingSet=b.onboarding_completed===true?",onboarding_completed=1":"";
-    const phoneVerificationReset=fields.includes("phone")?",phone_verified=0,phone_verified_at=NULL":"";
-    await env.DB.prepare("UPDATE users SET "+sets.join(",")+onboardingSet+phoneVerificationReset+",updated_at="+NOW+" WHERE id=?").bind(...values).run();
+    await env.DB.prepare("UPDATE users SET "+sets.join(",")+onboardingSet+",updated_at="+NOW+" WHERE id=?").bind(...values).run();
     const updated=await readUser(env.DB,user.id);const [profile]=updated?await hydrateUserMedia(env,url.origin,[safeUser(updated) as unknown as Record<string,unknown>]):[null];return json({success:true,user:profile});
   }
   if(path==="/api/app-settings/video_posts_enabled"&&method==="GET"){
