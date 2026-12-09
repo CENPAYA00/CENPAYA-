@@ -4,11 +4,27 @@
 
 ## Verification flows
 
-- Email signup confirmation, resend and code verification.
+- Email signup confirmation, resend and code verification. Email remains the primary verification channel for signup and login.
 - Phone-number change verification by SMS, resend and code verification.
 - Both channels proxy Supabase Auth OTPs; this Worker never creates, stores or logs OTP codes.
 - Auth endpoints apply per-identity rate limits and require an authenticated Supabase JWT for phone changes.
 - Successful verification synchronizes the public `users` verification flags.
+
+## SMS eligibility
+
+The Worker checks the signed-in user's eligibility through the Supabase RPC `sms_unlock_status` before requesting a phone-change OTP. The database is authoritative; the client cannot supply or override eligibility.
+
+SMS is available when at least one of these conditions is met:
+
+1. The user has an active paid subscription membership backed by a successful payment.
+2. The user qualifies for the existing marketplace Trust Rating Badge.
+3. The account is at least 365 days old and has recent activity (within the configured activity window).
+
+The global `sms_verification_enabled` setting must also be enabled. If the user is not eligible, or SMS is globally disabled, the Worker rejects the send request before calling Supabase Auth. Email signup and login verification are unaffected.
+
+- `GET /api/auth/verification/phone/eligibility` returns the authenticated user's current eligibility and global availability.
+- `POST /api/auth/verification/phone/send` enforces eligibility server-side before requesting the SMS OTP.
+- Phone OTP verification remains a Supabase Auth operation; this Worker does not store OTPs.
 
 ## Provider requirements
 
