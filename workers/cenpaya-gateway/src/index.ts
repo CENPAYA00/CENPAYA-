@@ -5,6 +5,7 @@ const json=(body:unknown,status:number)=>new Response(JSON.stringify(body),{stat
 function origins(env:Env){return (env.ALLOWED_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean);}
 function select(path:string,env:Env):Fetcher{
  if(path.startsWith("/api/auth/"))return env.AUTH;
+ if(/^\/api\/(notifications|push)(\/|$)/.test(path)||path==="/internal/notifications/events")return env.API_CORE;
  if(path==="/api/feed"||path.startsWith("/api/feed/")||path==="/api/me/feed-interests")return env.FEED;
  if(/^\/api\/(profiles?|social|community|follows?)(\/|$)/.test(path))return env.SOCIAL;
  if(/^\/api\/(chat|messages)(\/|$)/.test(path))return env.CHAT;
