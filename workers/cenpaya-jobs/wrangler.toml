@@ -10,8 +10,7 @@ enabled = true
 SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
-# Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
-# Set ESCROW_INTERNAL_SECRET to the same secret on Jobs, Escrow and Supabase Workers.
+# Required shared secret: ESCROW_INTERNAL_SECRET (same value on Jobs, Escrow and Financial Workers).
 
 [triggers]
 crons = ["* * * * *"]
