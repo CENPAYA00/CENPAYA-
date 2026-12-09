@@ -11,9 +11,10 @@ function select(path:string,env:Env):Fetcher{
  if(/^\/api\/(media|video)(\/|$)/.test(path))return env.STORAGE;
  if(/^\/api\/(ai|search)(\/|$)/.test(path))return env.AI;
  if(/^\/api\/(admin|team|moderation)(\/|$)/.test(path))return env.ADMIN;
- if(/^\/api\/(referrals|boosts|subscriptions|ads)(\/|$)/.test(path))return env.GROWTH;
+ if(/^\/api\/(referrals|boosts|subscriptions|ads)(\/|$)/.test(path)||/^\/api\/v1\/(referrals|boosts|subscriptions)(\/|$)/.test(path))return env.GROWTH;
  if(/^\/api\/v1\/(orders|escrow)(\/|$)/.test(path))return env.ESCROW;
- if(/^\/api\/v1\/(wallet|ledger|payments|checkout|subscriptions|boosts|admin\/)/.test(path))return env.FINANCIAL;
+ if(/^\/api\/v1\/admin(\/|$)/.test(path))return env.CONTROL;
+ if(/^\/api\/v1\/(wallet|ledger|payments|checkout)(\/|$)/.test(path))return env.FINANCIAL;
  if(path.startsWith("/api/control/"))return env.CONTROL;
  if(path.startsWith("/api/feed/"))return env.FEED;
  return env.API_CORE;
