@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { supabaseVerifyOtp, supabaseResendOtp } from '../lib/supabaseApi';
+import { supabaseVerifyOtp, supabaseResendOtp, supabaseUpdateProfile } from '../lib/supabaseApi';
 import { ArrowLeft, Mail, Phone, Loader2 } from 'lucide-react';
 
 export default function VerifyOtp() {
@@ -25,6 +25,7 @@ export default function VerifyOtp() {
 
     try {
       await supabaseVerifyOtp(identifier, code.trim(), isPhone ? 'verify_phone' : 'verify_email');
+      if (isPhone && next === '/home') await supabaseUpdateProfile({ onboarding_completed: true });
       setSuccess(true);
       window.setTimeout(() => navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/home', { replace: true }), 800);
     } catch (error) {
