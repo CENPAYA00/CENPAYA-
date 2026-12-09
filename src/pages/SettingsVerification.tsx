@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mail, Phone } from 'lucide-react';
-import { supabaseGetCurrentUser, supabaseApiRequest, supabaseResendOtp, supabaseUpdateProfile } from '../lib/supabaseApi';
+import { supabaseGetCurrentUser, supabaseApiRequest, supabaseUpdateProfile } from '../lib/supabaseApi';
 import Select from '../components/Select';
 
 type Country = { country_code: string; name: string; phone_prefix: string | null; status: string };
@@ -41,8 +41,7 @@ export default function SettingsVerification() {
     try {
       await supabaseUpdateProfile({ phone: fullPhone, country_iso: selectedCountry });
       const { user } = await supabaseGetCurrentUser();
-      await supabaseResendOtp(fullPhone, 'verify_phone');
-      navigate(`/verify-otp?identifier=${encodeURIComponent(fullPhone)}&user_id=${encodeURIComponent(user.id)}&purpose=verify_phone`);
+      navigate(`/verify-otp?identifier=${encodeURIComponent(fullPhone)}&user_id=${encodeURIComponent(user.id)}&purpose=verify_phone&next=${encodeURIComponent('/settings/verification')}`);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Could not send verification code.');
     } finally { setSendingSms(false); }
