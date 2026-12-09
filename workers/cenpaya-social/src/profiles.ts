@@ -39,12 +39,6 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
       const taken=await env.DB.prepare("SELECT 1 FROM users WHERE lower(username)=? AND id<>?").bind(username,user.id).first();
       if(taken)return fail("Username is already taken",409);
     }
-    if(b.phone!==undefined&&b.phone!==null){
-      const phone=str(b.phone,32);
-      if(phone.length<7)return fail("A valid phone number is required");
-      const taken=await env.DB.prepare("SELECT 1 FROM users WHERE phone=? AND id<>?").bind(phone,user.id).first();
-      if(taken)return fail("Phone number is already in use",409);
-    }
     values.push(user.id);
     const onboardingSet=b.onboarding_completed===true?",onboarding_completed=1":"";
     await env.DB.prepare("UPDATE users SET "+sets.join(",")+onboardingSet+",updated_at="+NOW+" WHERE id=?").bind(...values).run();
