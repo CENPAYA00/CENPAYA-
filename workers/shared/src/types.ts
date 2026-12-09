@@ -28,6 +28,14 @@ export interface Env {
   GEMINI_API_KEY?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
+  BREVO_API_KEY?: string;
+  BREVO_FROM_EMAIL?: string;
+  BREVO_FROM_NAME?: string;
+  OTP_PEPPER?: string;
+  SMSPRO_API_KEY?: string;
+  SMSPRO_SENDER_ID?: string;
+  ZOMLOA_API_KEY?: string;
+  ZOMLOA_SENDER_ID?: string;
   GEMINI_PROJECT_NUMBER?: string;
   SUPABASE_AI_READ_URL?: string;
   CACHE?: KVNamespace;
