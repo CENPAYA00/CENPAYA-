@@ -355,6 +355,8 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
     return fail("Verification route not found",404);
   } catch (error) {
     console.error("auth_verification_failed",error instanceof Error?error.message:"unknown");
-    return fail(error instanceof Error && error.message==="auth_provider_not_configured" ? "Authentication provider is not configured" : "Verification service temporarily unavailable",503);
+    if (error instanceof Error && error.message==="auth_provider_not_configured") return fail("Authentication provider is not configured",503);
+    if (error instanceof Error && error.message==="sms_country_not_supported") return fail("SMS verification is not available for this country",400);
+    return fail("Verification service temporarily unavailable",503);
   }
 }

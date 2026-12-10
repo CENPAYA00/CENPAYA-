@@ -12,7 +12,8 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Configure these as Cloudflare Worker secrets/vars; never commit secret values.
 # Required: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, OTP_PEPPER, ALLOWED_ORIGINS.
 # Email primary/fallback: RESEND_API_KEY + RESEND_FROM; BREVO_API_KEY + BREVO_FROM_EMAIL
-# SMS primary/fallback: SMSPRO_API_KEY + SMSPRO_SENDER_ID; ZOMLOA_API_KEY + ZOMLOA_SENDER_ID
+# Cameroon SMS fallback: SMSPRO_API_KEY + SMSPRO_SENDER_ID; ZOMLOA_API_KEY + ZOMLOA_SENDER_ID
+# Other CEMAC SMS fallback: TERMII_API_KEY + TERMII_SENDER_ID (+ TERMII_BASE_URL); ESMS_AFRICA_API_KEY + ESMS_AFRICA_SEND_URL (+ ESMS_AFRICA_SENDER_ID)
 # The Worker owns OTP generation, hashing, expiry, attempt limits, verification and provider delivery.
 # Supabase Auth is used only for user accounts, passwords, sessions and trusted confirmation state.
 
