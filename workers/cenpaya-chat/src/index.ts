@@ -3,7 +3,7 @@ import { auth } from "../../shared/src/auth.js";
 import { withDb } from "../../shared/src/worker-context.js";
 import { handleCommunityRoutes } from "../../cenpaya-social/src/community.js";
 import { handleNotificationRoutes } from "./notifications.js";
-import { processNotificationEmailQueue } from "./notification-delivery.js";
+import { processNotificationEmailQueue, processNotificationPushQueue } from "./notification-delivery.js";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
@@ -17,7 +17,11 @@ export default {
     if (path === "/internal/notifications/deliver" && method === "POST") {
       const secret = request.headers.get("X-CenPaya-Internal") || "";
       if (!env.INTERNAL_CALL_SECRET || secret !== env.INTERNAL_CALL_SECRET) return json({ success: false, error: "Forbidden" }, 403);
-      return json({ success: true, delivery: await processNotificationEmailQueue(env) });
+      const [email, push] = await Promise.all([
+        processNotificationEmailQueue(env),
+        processNotificationPushQueue(env),
+      ]);
+      return json({ success: true, delivery: { email, push } });
     }
     const user = await auth(request, env);
     const notification = await handleNotificationRoutes(request, env, path, method, user);

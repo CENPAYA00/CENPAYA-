@@ -27,6 +27,9 @@ export interface Env {
   GEMINI_API_KEY?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
   BREVO_API_KEY?: string;
   BREVO_FROM_EMAIL?: string;
   BREVO_FROM_NAME?: string;

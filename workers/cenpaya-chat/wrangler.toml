@@ -12,6 +12,10 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
 # Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
 # INTERNAL_CALL_SECRET, ALLOWED_ORIGINS, RESEND_API_KEY, RESEND_FROM.
+# Web Push delivery requires VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT
+# as Worker secrets/variables. Set VITE_VAPID_PUBLIC_KEY at frontend build time to
+# the matching public key. Generate a matching P-256 VAPID key pair; never commit
+# the private key or put it in a VITE_ variable.
 # Chat uses the shared Supabase DB adapter and a private Jobs service binding.
 
 # Optional KV binding template (only add a real namespace id when configured):
