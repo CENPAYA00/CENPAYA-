@@ -11,6 +11,11 @@ type DeliveryResult = { claimed: number; sent: number; failed: number; dead: num
 const MAX_BATCH = 25;
 const BACKOFF_SECONDS = [60, 300, 900, 3600, 21600];
 const encoder = new TextEncoder();
+function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 function fromB64url(value: string): Uint8Array {
   const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
@@ -27,12 +32,12 @@ function jsonPayload<T>(payload: T | string): T | null {
   try { return JSON.parse(payload) as T; } catch { return null; }
 }
 async function hmac(keyBytes: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+  const key = await crypto.subtle.importKey("raw", asArrayBuffer(keyBytes), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, asArrayBuffer(data)));
 }
 async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
   const blocks: Uint8Array[] = [];
-  let previous = new Uint8Array(0);
+  let previous: Uint8Array<ArrayBufferLike> = new Uint8Array(0);
   for (let counter = 1, size = 0; size < length; counter++) {
     previous = await hmac(prk, concat(previous, info, new Uint8Array([counter])));
     blocks.push(previous);
@@ -44,7 +49,7 @@ async function encryptWebPush(payload: Uint8Array, p256dh: string, authSecret: s
   const userPublic = fromB64url(p256dh);
   const auth = fromB64url(authSecret);
   if (userPublic.length !== 65 || userPublic[0] !== 4 || auth.length !== 16) throw new Error("invalid_subscription_keys");
-  const userKey = await crypto.subtle.importKey("raw", userPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const userKey = await crypto.subtle.importKey("raw", asArrayBuffer(userPublic), { name: "ECDH", namedCurve: "P-256" }, false, []);
   const ephemeral = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const serverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", ephemeral.publicKey));
   const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: userKey }, ephemeral.privateKey, 256));
@@ -56,8 +61,8 @@ async function encryptWebPush(payload: Uint8Array, p256dh: string, authSecret: s
   const cek = await hkdfExpand(prk, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdfExpand(prk, encoder.encode("Content-Encoding: nonce\0"), 12);
   const plaintext = concat(payload, new Uint8Array([2]));
-  const aesKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
-  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, plaintext));
+  const aesKey = await crypto.subtle.importKey("raw", asArrayBuffer(cek), { name: "AES-GCM" }, false, ["encrypt"]);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: asArrayBuffer(nonce), tagLength: 128 }, aesKey, asArrayBuffer(plaintext)));
   const recordSize = new Uint8Array([0, 0, 16, 0]); // 4096-byte record size, network byte order.
   return concat(salt, recordSize, new Uint8Array([serverPublic.length]), serverPublic, ciphertext);
 }
@@ -76,7 +81,7 @@ async function vapidToken(env: Env, endpoint: URL): Promise<string> {
     d: b64url(privateKey), ext: true,
   };
   const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
-  const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, signingInput));
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, asArrayBuffer(signingInput)));
   if (signature.length !== 64) throw new Error("unexpected_es256_signature");
   return header + "." + claims + "." + b64url(signature);
 }
@@ -111,7 +116,7 @@ async function sendPush(env: Env, item: QueuedPush): Promise<{ error: string | n
       TTL: "2419200",
       Urgency: "normal",
     },
-    body,
+    body: asArrayBuffer(body),
     signal: AbortSignal.timeout(12000),
   });
   if (response.ok) return { error: null, permanent: false };
