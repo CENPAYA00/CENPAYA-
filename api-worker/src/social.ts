@@ -1,1 +1,0 @@
-../../workers/cenpaya-social/src/social.ts

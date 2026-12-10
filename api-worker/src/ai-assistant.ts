@@ -1,1 +1,0 @@
-../../workers/cenpaya-ai/src/ai-assistant.ts
