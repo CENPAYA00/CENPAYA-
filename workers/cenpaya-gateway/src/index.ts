@@ -33,7 +33,7 @@ export default {
       } });
     }
     const url = new URL(request.url);
-    if (url.pathname === "/health") return json({ success: true, service: "cenpaya-gateway" });
+    if (url.pathname === "/health") return json({ success: true, service: "cenpaya-gateway" }, 200);
     if (isInternalPath(url.pathname) && origin) return json({ success: false, error: "internal_route_forbidden" }, 403);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     if (env.RATE_LIMITER && !isInternalPath(url.pathname)) {
