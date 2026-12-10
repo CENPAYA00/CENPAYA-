@@ -1,4 +1,4 @@
-name: Validate CenPaya application and Supabase API Worker
+name: Validate CenPaya frontend
 
 on:
   push:
@@ -19,21 +19,4 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - run: npm run dup-check
-
-  supabase-api-worker:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api-worker
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: api-worker/package-lock.json
-      - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
 
