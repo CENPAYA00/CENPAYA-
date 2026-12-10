@@ -12,10 +12,12 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
 # Required secret: ESCROW_INTERNAL_SECRET (same value on Jobs, Escrow and Financial Workers).
 
-[[services]]
-binding = "API_CORE"
-service = "cenpaya-api"
 
 [[services]]
 binding = "FINANCIAL"
 service = "cenpaya-supabase-worker"
+
+# Optional KV binding template: replace with a real Cloudflare namespace id before deployment.
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"

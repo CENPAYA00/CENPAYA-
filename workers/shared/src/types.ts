@@ -6,7 +6,6 @@ export type User = {
   banned: number; onboarding_completed?: number;
 };
 export interface Env {
-  /** Supabase-backed PostgreSQL adapter, set by index.ts per invocation. */
   DB: SupabaseDatabase;
   SUPABASE_SERVICE_ROLE_KEY: string;
   ALLOWED_ORIGINS: string;
@@ -36,6 +35,12 @@ export interface Env {
   SMSPRO_SENDER_ID?: string;
   ZOMLOA_API_KEY?: string;
   ZOMLOA_SENDER_ID?: string;
+  TERMII_API_KEY?: string;
+  TERMII_SENDER_ID?: string;
+  TERMII_BASE_URL?: string;
+  ESMS_AFRICA_API_KEY?: string;
+  ESMS_AFRICA_SENDER_ID?: string;
+  ESMS_AFRICA_SEND_URL?: string;
   GEMINI_PROJECT_NUMBER?: string;
   SUPABASE_AI_READ_URL?: string;
   CACHE?: KVNamespace;

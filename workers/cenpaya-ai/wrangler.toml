@@ -15,3 +15,11 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 [ai]
 binding = "AI"
+
+# Optional resource templates: replace placeholders with real Cloudflare IDs/names before deployment.
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "<YOUR_R2_BUCKET_NAME>"
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"

@@ -14,10 +14,6 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
 
 [[services]]
-binding = "API_CORE"
-service = "cenpaya-api"
-
-[[services]]
 binding = "FINANCIAL"
 service = "cenpaya-supabase-worker"
 

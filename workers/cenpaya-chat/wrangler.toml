@@ -11,8 +11,10 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
 # Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
-# INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
+# INTERNAL_CALL_SECRET, ALLOWED_ORIGINS, RESEND_API_KEY, RESEND_FROM.
+# Chat uses the shared Supabase DB adapter and a private Jobs service binding.
 
-[[services]]
-binding = "API_CORE"
-service = "cenpaya-api"
+# Optional KV binding template (only add a real namespace id when configured):
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"

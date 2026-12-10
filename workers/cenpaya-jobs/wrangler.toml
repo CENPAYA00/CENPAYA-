@@ -11,20 +11,23 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure secrets in Cloudflare Worker settings; never commit secret values.
 # Required: ESCROW_INTERNAL_SECRET (same on Jobs, Escrow and Financial Workers).
-# Required: INTERNAL_CALL_SECRET (same on Jobs and cenpaya-api for notification delivery).
+# Required: INTERNAL_CALL_SECRET (same on Jobs and cenpaya-chat for notification delivery).
 
 [triggers]
 crons = ["* * * * *"]
 
-# Jobs Worker owns Cloudflare queue processing and maintenance. Database pg_cron jobs remain separate.
-# Private binding to the Escrow Worker for scheduled reconciliation.
 [[services]]
 binding = "ESCROW"
 service = "cenpaya-escrow"
 
-# Set ESCROW_INTERNAL_SECRET as the same Cloudflare secret on Jobs, Escrow and Supabase Workers.
-
-
 [[services]]
-binding = "API_CORE"
-service = "cenpaya-api"
+binding = "CHAT"
+service = "cenpaya-chat"
+
+# Optional binding templates: replace placeholders only with actual Cloudflare IDs/names.
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "<YOUR_R2_BUCKET_NAME>"
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"

@@ -15,3 +15,8 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # SMS primary/fallback: SMSPRO_API_KEY + SMSPRO_SENDER_ID; ZOMLOA_API_KEY + ZOMLOA_SENDER_ID
 # The Worker owns OTP generation, hashing, expiry, attempt limits, verification and provider delivery.
 # Supabase Auth is used only for user accounts, passwords, sessions and trusted confirmation state.
+
+# Optional KV binding template: replace with a real Cloudflare namespace id before deployment.
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"

@@ -138,29 +138,63 @@ async function sendEmail(env: Env, to: string, code: string, purpose: "signup" |
   }
   throw new Error(lastError);
 }
-async function sendSms(env: Env, phone: string, code: string) {
-  const message = `Your CenPaya verification code is ${code}. It expires in 5 minutes.`;
-  if (env.SMSPRO_API_KEY && env.SMSPRO_SENDER_ID) {
-    try {
-      const r = await fetch("https://v2.smspro.cm/api/v1/messages", { method:"POST", headers:{Authorization:"Bearer "+env.SMSPRO_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({to:phone,message,from:env.SMSPRO_SENDER_ID}), signal:AbortSignal.timeout(15000) });
-      if (r.status === 201) return "smspro";
-    } catch { /* Try the configured backup provider. */ }
-  }
-  if (env.ZOMLOA_API_KEY) {
+const CEMAC_PREFIXES: Record<string, "CM" | "CF" | "TD" | "CG" | "GQ" | "GA"> = {
+  "+237": "CM", "+236": "CF", "+235": "TD", "+242": "CG", "+240": "GQ", "+241": "GA",
+};
+function countryOf(phone: string): "CM" | "CF" | "TD" | "CG" | "GQ" | "GA" | null {
+  for (const prefix of Object.keys(CEMAC_PREFIXES)) if (phone.startsWith(prefix)) return CEMAC_PREFIXES[prefix];
+  return null;
+}
+async function viaSmsPro(env: Env, phone: string, message: string): Promise<boolean> {
+  if (!env.SMSPRO_API_KEY || !env.SMSPRO_SENDER_ID) return false;
+  try {
+    const r = await fetch("https://v2.smspro.cm/api/v1/messages", { method:"POST", headers:{Authorization:"Bearer "+env.SMSPRO_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({to:phone,message,from:env.SMSPRO_SENDER_ID}), signal:AbortSignal.timeout(15000) });
+    return r.status === 201 || r.status === 200;
+  } catch { return false; }
+}
+async function viaZomloa(env: Env, phone: string, message: string): Promise<boolean> {
+  if (!env.ZOMLOA_API_KEY) return false;
+  try {
     const r = await fetch("https://api.sms.zomloa.app/api/v1/gateway/sms/send", { method:"POST", headers:{"X-Api-Key":env.ZOMLOA_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({senderid:env.ZOMLOA_SENDER_ID || "CENPAYA",sms:message,mobiles:phone.replace(/^\+/,"")}), signal:AbortSignal.timeout(15000) });
     const payload = await parse(r);
-    if (r.ok && String(payload.responsecode || "") === "200") return "zomloa";
-  }
+    return r.ok && String(payload.responsecode || "") === "200";
+  } catch { return false; }
+}
+async function viaTermii(env: Env, phone: string, message: string): Promise<boolean> {
+  if (!env.TERMII_API_KEY || !env.TERMII_SENDER_ID) return false;
+  try {
+    const base = (env.TERMII_BASE_URL || "https://api.ng.termii.com").replace(/\/$/, "");
+    const r = await fetch(base + "/api/sms/send", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({to:phone.replace(/^\+/,""),from:env.TERMII_SENDER_ID,sms:message,type:"plain",channel:"generic",api_key:env.TERMII_API_KEY}), signal:AbortSignal.timeout(15000) });
+    const payload = await parse(r);
+    return r.ok && (payload.code === "ok" || typeof payload.message_id === "string");
+  } catch { return false; }
+}
+async function viaEsmsAfrica(env: Env, phone: string, message: string): Promise<boolean> {
+  if (!env.ESMS_AFRICA_API_KEY || !env.ESMS_AFRICA_SEND_URL) return false;
+  try {
+    const r = await fetch(env.ESMS_AFRICA_SEND_URL, { method:"POST", headers:{Authorization:"Bearer "+env.ESMS_AFRICA_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({to:phone,message,from:env.ESMS_AFRICA_SENDER_ID || "CENPAYA"}), signal:AbortSignal.timeout(15000) });
+    return r.ok;
+  } catch { return false; }
+}
+/** Cameroon: SMSPro -> Zomloa. Other CEMAC countries: Termii -> eSMS Africa. Unsupported countries are rejected. */
+async function sendSms(env: Env, phone: string, code: string) {
+  const country = countryOf(phone);
+  if (!country) throw new Error("sms_country_not_supported");
+  const message = `Your CenPaya verification code is ${code}. It expires in 5 minutes.`;
+  const chain: Array<[string, (e: Env, p: string, m: string) => Promise<boolean>]> = country === "CM"
+    ? [["smspro", viaSmsPro], ["zomloa", viaZomloa]]
+    : [["termii", viaTermii], ["esms_africa", viaEsmsAfrica]];
+  for (const [name, send] of chain) if (await send(env, phone, message)) return name;
   throw new Error("sms_provider_unavailable");
 }
-async function adminCreateUser(env: Env, email: string, password: string, data: Record<string, unknown>) {
+async function adminCreateUser(env: Env, email: string, password: string, data: Record<string, unknown>): Promise<{ user: { id: string } } | { error: string; status: number }> {
   const response = await serviceFetch(env, "/auth/v1/admin/users", {
     method: "POST", body: JSON.stringify({ email, password, email_confirm: false, user_metadata: data }),
   });
   const payload = await parse(response);
   if (!response.ok) return { error: upstreamError(payload), status: response.status };
   const user = (payload.user || payload) as AuthUser;
-  return user.id && UUID.test(user.id) ? { user } : { error: "Could not create account", status: 502 };
+  return user.id && UUID.test(user.id) ? { user: { id: user.id } } : { error: "Could not create account", status: 502 };
 }
 async function adminUpdateUser(env: Env, userId: string, patch: Record<string, unknown>) {
   const response = await serviceFetch(env, "/auth/v1/admin/users/" + encodeURIComponent(userId), {
@@ -176,6 +210,7 @@ async function updateProfileVerification(env: Env, userId: string, kind: "email"
       ? { email_verified:true, is_email_verified:true, email_verified_at:new Date().toISOString(), updated_at:new Date().toISOString() }
       : { phone:value, is_phone_verified:true, phone_verified_at:new Date().toISOString(), updated_at:new Date().toISOString() }),
   });
+  if (response.status === 409) throw new Error("phone_already_verified");
   if (!response.ok) throw new Error("profile_verification_sync_failed");
 }
 export async function handleVerificationRoutes(request: Request, env: Env, path: string, method: string): Promise<Response | null> {
@@ -221,7 +256,7 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       for (const key of ["username","display_name","first_name","last_name","referral_code","gender","date_of_birth","preferred_language"]) if (typeof data[key]==="string") allowed[key]=str(data[key],key==="display_name"?100:60);
       const created = await adminCreateUser(env,email,password,allowed);
       if ("error" in created) return fail(created.error,created.status);
-      const code = await createChallenge(env,created.user.id!,"email_signup",email);
+      const code = await createChallenge(env,created.user.id,"email_signup",email);
       let deliveryPending = false;
       try { await sendEmail(env,email,code,"signup"); }
       catch { deliveryPending = true; }
@@ -277,7 +312,7 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
     if (path === "/api/auth/verification/password/reset/verify") {
       const email = str(body.email,254).toLowerCase(), token = str(body.token,8);
       const password = typeof body.new_password === "string" ? body.new_password : "";
-      if (!EMAIL.test(email) || !/^\\d{6}$/.test(token) || password.length < 12 || password.length > 128) return fail("Enter a valid email, 6-digit code, and a password of at least 12 characters");
+      if (!EMAIL.test(email) || !/^\d{6}$/.test(token) || password.length < 12 || password.length > 128) return fail("Enter a valid email, 6-digit code, and a password of at least 12 characters");
       if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
       if (!await limitedByIp(env,request,"password-reset-verify",30,900) || !await limited(env,"password-reset-verify",email,10,900)) return fail("Too many code attempts. Try again later.",429);
       const userId = await findChallengeUser(env,"password_reset",email);
@@ -309,8 +344,12 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
       if (!await limitedByIp(env,request,"phone-verify",30,900) || !await limited(env,"phone-verify",identity.id,10,900)) return fail("Too many code attempts. Try again later.",429);
       if (!await verifyChallenge(env,identity.id,"phone_change",phone,token)) return fail("Invalid or expired verification code",400);
+      try { await updateProfileVerification(env,identity.id,"phone",phone); }
+      catch (error) {
+        if (error instanceof Error && error.message === "phone_already_verified") return fail("This phone number is already verified on another account",409);
+        throw error;
+      }
       await adminUpdateUser(env,identity.id,{phone,phone_confirm:true});
-      await updateProfileVerification(env,identity.id,"phone",phone);
       return json({success:true,phone_verified:true,phone});
     }
     return fail("Verification route not found",404);

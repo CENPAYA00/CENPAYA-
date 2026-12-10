@@ -14,3 +14,11 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
 
 # Bind private R2 bucket MEDIA_BUCKET and video processor service VIDEO_PROCESSOR in Cloudflare.
+
+# Optional resource templates: replace placeholders with real Cloudflare IDs/names before deployment.
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "<YOUR_R2_BUCKET_NAME>"
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"

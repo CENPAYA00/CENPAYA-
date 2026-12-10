@@ -13,6 +13,8 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
 # INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
 
-[[services]]
-binding = "API_CORE"
-service = "cenpaya-api"
+
+# Optional KV binding template: replace with a real Cloudflare namespace id before deployment.
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"
