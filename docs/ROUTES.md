@@ -17,5 +17,5 @@ Source of truth: `workers/cenpaya-gateway/src/routes.ts` and its route tests. Th
 - Financial remains the sole authority for wallet balances, ledger entries, payment authorization and escrow settlement.
 - Commerce routes escrow requests to the existing escrow orchestration code; it never settles funds itself.
 - Platform owns moderation processing, video processing queues, notification delivery queues, retention, cache invalidation and scheduled maintenance.
-- Social owns chat, feed, notifications and community-facing routes after consolidation; the original chat/feed source folders are imported as internal modules.
+- Social owns chat, feed, notifications and community-facing routes after consolidation; chat and feed implementations are bundled from `workers/cenpaya-social/modules/`.
 - Internal headers are preserved by Gateway only on the explicitly allow-listed internal event routes.

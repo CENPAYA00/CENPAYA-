@@ -15,7 +15,7 @@ Cloudflare services are infrastructure around Supabase, not alternate applicatio
 - `cenpaya-supabase` remains the Financial Worker and sole authority for wallet, ledger, payment and escrow settlement operations.
 - `cenpaya-platform` owns media/video routes, AI, admin/moderation, control-plane routing, cache operations and scheduled platform processing.
 
-The previous domain Worker folders are retained as internal source modules during consolidation. They are not additional target deployment services and must not be deleted until the new Workers pass CI and production smoke tests.
+The former domain Worker code has been moved under the owning six Workers in their `modules/` directories. Those modules are bundled into their owning Worker and have no independent Wrangler deployment configurations or Worker entrypoints.
 
 ## Identity and financial security
 
