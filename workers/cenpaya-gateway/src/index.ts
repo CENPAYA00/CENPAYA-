@@ -2,8 +2,7 @@ import { isInternalPath, selectTarget, type Target } from "./routes.js";
 interface Env {
   ALLOWED_ORIGINS?: string;
   RATE_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
-  AUTH: Fetcher; SOCIAL: Fetcher; CHAT: Fetcher; MARKETPLACE: Fetcher; STORAGE: Fetcher; AI: Fetcher;
-  ADMIN: Fetcher; CONTROL: Fetcher; FINANCIAL: Fetcher; GROWTH: Fetcher; ESCROW: Fetcher; FEED: Fetcher;
+  AUTH: Fetcher; SOCIAL: Fetcher; COMMERCE: Fetcher; PLATFORM: Fetcher; FINANCIAL: Fetcher;
 }
 const json = (body: unknown, status: number) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
