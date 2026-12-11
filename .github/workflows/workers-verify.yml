@@ -21,6 +21,8 @@ jobs:
       matrix:
         worker:
           - cenpaya-auth
+          - cenpaya-commerce
+          - cenpaya-platform
           - cenpaya-social
           - cenpaya-chat
           - cenpaya-marketplace
