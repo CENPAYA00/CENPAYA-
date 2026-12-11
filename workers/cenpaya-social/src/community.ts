@@ -40,7 +40,7 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
       },
       ai_assistant: {
         ready: !!env.AI_WORKER,
-        reason: env.AI_WORKER ? null : "The Cenpaya API service binding is not configured yet.",
+        reason: env.AI_WORKER ? null : "The AI Worker service binding is not configured yet.",
       },
     };
     return json({ success: true, data: rows.results.map(row => {
