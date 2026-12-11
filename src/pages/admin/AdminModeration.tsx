@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
-import { supabaseWorkerRequest } from '../../lib/supabaseWorkerApi';
+import { cenpayaGatewayRequest } from '../../lib/supabaseWorkerApi';
 
 type ModerationFlag = {
  id:string; target_type:string; target_id:string; target_user_id:string|null; source:string;
@@ -20,7 +20,7 @@ export default function AdminModeration(){
  const [notice,setNotice]=useState('');
  const load=useCallback(async()=>{
   setLoading(true);setError('');
-  try{const result=await supabaseWorkerRequest<{data:ModerationFlag[]}>('/api/v1/admin/moderation/flags?status='+encodeURIComponent(status)+'&limit=150');setFlags(Array.isArray(result.data)?result.data:[]);}
+  try{const result=await cenpayaGatewayRequest<{data:ModerationFlag[]}>('/api/v1/admin/moderation/flags?status='+encodeURIComponent(status)+'&limit=150');setFlags(Array.isArray(result.data)?result.data:[]);}
   catch(e:any){setError(e?.message||'Could not load moderation queue.');}
   finally{setLoading(false);}
  },[status]);
@@ -28,7 +28,7 @@ export default function AdminModeration(){
  const decide=async(flag:ModerationFlag,decision:'dismissed'|'actioned')=>{
   const note=window.prompt(decision==='actioned'?'Optional note explaining the action:':'Optional dismissal note:');if(note===null)return;
   setBusy(flag.id);setError('');setNotice('');
-  try{await supabaseWorkerRequest<{success:boolean}>('/api/v1/admin/moderation/flags/'+flag.id,{method:'PATCH',body:JSON.stringify({decision,note})});setNotice('Moderation flag '+decision+'.');await load();}
+  try{await cenpayaGatewayRequest<{success:boolean}>('/api/v1/admin/moderation/flags/'+flag.id,{method:'PATCH',body:JSON.stringify({decision,note})});setNotice('Moderation flag '+decision+'.');await load();}
   catch(e:any){setError(e?.message||'Could not save moderation decision.');}
   finally{setBusy(null);}
  };
