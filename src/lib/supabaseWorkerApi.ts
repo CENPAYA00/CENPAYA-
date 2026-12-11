@@ -50,24 +50,24 @@ export async function supabaseWorkerRequest<T>(path: string, options: RequestIni
   return payload;
 }
 
-const CENPAYA_API_BASE = API_BASE;
+const GATEWAY_BASE = API_BASE;
 let cenpayaSessionToken = '';
 let cenpayaSessionExpiresAt = 0;
 
-function cenpayaApiUrl(path: string): string {
-  if (!CENPAYA_API_BASE) {
+function cenpayaGatewayUrl(path: string): string {
+  if (!GATEWAY_BASE) {
     throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public CenPaya Gateway URL.');
   }
-  return `${CENPAYA_API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+  return `${GATEWAY_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-async function getCenpayaApiSession(forceRefresh = false): Promise<string> {
+async function getGatewaySession(forceRefresh = false): Promise<string> {
   if (!forceRefresh && cenpayaSessionToken && cenpayaSessionExpiresAt > Date.now() + 30_000) return cenpayaSessionToken;
   const supabaseToken = getSupabaseAccessToken() || await refreshSupabaseSession();
   if (!supabaseToken) throw new Error('Please sign in to continue.');
   let response: Response;
   try {
-    response = await fetch(cenpayaApiUrl('/api/session/exchange'), {
+    response = await fetch(cenpayaGatewayUrl('/api/session/exchange'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${supabaseToken}` },
       credentials: 'omit',
@@ -86,15 +86,15 @@ async function getCenpayaApiSession(forceRefresh = false): Promise<string> {
 }
 
 /** Calls the CenPaya Gateway using its short-lived exchanged API session. */
-export async function cenpayaApiRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
+export async function cenpayaGatewayRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   for (let attempt = 0; attempt < 2; attempt++) {
-    const token = await getCenpayaApiSession(attempt === 1);
+    const token = await getGatewaySession(attempt === 1);
     headers.set('Authorization', `Bearer ${token}`);
     let response: Response;
     try {
-      response = await fetch(cenpayaApiUrl(path), { ...options, headers, credentials: 'omit', cache: 'no-store' });
+      response = await fetch(cenpayaGatewayUrl(path), { ...options, headers, credentials: 'omit', cache: 'no-store' });
     } catch {
       throw new Error('Unable to reach CenPaya Gateway. Check the Gateway configuration and your connection.');
     }
