@@ -15,7 +15,7 @@ Source of truth: `workers/cenpaya-gateway/src/routes.ts` and route tests in `wor
 | cenpaya-control | `/api/v1/admin/*` (escrow admin -> Escrow, moderation flags -> Admin, rest -> Financial), `/api/control/*` |
 | cenpaya-growth | `/api/v1/boosts*`, `/api/v1/subscriptions*`, `/api/v1/referrals`, `/api/v1/me/referrals` |
 | cenpaya-escrow | `/api/v1/orders*`, `/api/v1/service-orders*`, `/api/v1/escrow*`, `/api/v1/checkout/service-orders`, `/api/v1/me/disputes/active-count` |
-| cenpaya-supabase-worker (financial) | remaining `/api/v1/*` (wallet, ledger, checkout, payments, me/profile, payment preferences, staff invitations) |
+| cenpaya-supabase (financial) | remaining `/api/v1/*` (wallet, ledger, checkout, payments, me/profile, payment preferences, staff invitations) |
 | cenpaya-jobs | private cron only |
 | cenpaya-cache | private, called by other Workers |
 | unmatched paths | JSON 404 from `cenpaya-gateway`; no fallback |
