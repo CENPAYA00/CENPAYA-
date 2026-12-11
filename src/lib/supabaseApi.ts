@@ -3,7 +3,7 @@ import { supabaseAuth, authConfigError } from './supabaseAuth';
 // Supabase Auth/Postgres client and Supabase-backed API gateway.
 import { supabase } from './supabase';
 
-const API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\/$/, '');
+const API_BASE = String(import.meta.env.VITE_CENPAYA_GATEWAY_URL ?? '').trim().replace(/\/$/, '');
 let sessionToken: string | null = null;
 let authAccessToken: string | null = null;
 let exchanging: Promise<string | null> | null = null;
@@ -27,7 +27,7 @@ export class SupabaseApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
     super(message);
-    this.name = 'CenPayaApiError';
+    this.name = 'CenPayaGatewayError';
     this.status = status;
   }
 }
@@ -70,7 +70,7 @@ function refreshCenPayaApiSession(forceAuthRefresh = false): Promise<string | nu
       ? await refreshSupabaseSession(true)
       : authAccessToken || await refreshSupabaseSession();
     if (!jwt) { sessionToken = null; return null; }
-    if (!API_BASE) throw new Error('CenPaya API is not configured. Set VITE_CENPAYA_API_URL.');
+    if (!API_BASE) throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL.');
     const response = await fetch(getCenPayaApiUrl('/api/session/exchange'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${jwt}` },
@@ -91,7 +91,7 @@ function refreshCenPayaApiSession(forceAuthRefresh = false): Promise<string | nu
 }
 
 export function getCenPayaApiUrl(path: string): string {
-  if (!API_BASE) throw new Error('CenPaya API is not configured. Set VITE_CENPAYA_API_URL to the existing Cloudflare API Worker URL.');
+  if (!API_BASE) throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public Cloudflare Gateway URL.');
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
@@ -107,7 +107,7 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
     try {
       return await fetch(getCenPayaApiUrl(path), { ...options, headers, credentials: 'omit', cache: 'no-store' });
     } catch {
-      throw new Error('Unable to reach CenPaya services. Check your connection and CenPaya API configuration.');
+      throw new Error('Unable to reach CenPaya services. Check your connection and CenPaya Gateway configuration.');
     }
   };
   let response = await send();
