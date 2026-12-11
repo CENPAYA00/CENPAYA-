@@ -89,7 +89,7 @@ export default {
     const method = request.method.toUpperCase();
     const requestId = crypto.randomUUID();
     if (path === "/health" && method === "GET") {
-      return json({ success: true, service: "cenpaya-escrow", authority: "cenpaya-supabase-worker" }, 200, requestId);
+      return json({ success: true, service: "cenpaya-escrow", authority: "cenpaya-supabase" }, 200, requestId);
     }
 
     let body: Record<string, unknown> | undefined;
