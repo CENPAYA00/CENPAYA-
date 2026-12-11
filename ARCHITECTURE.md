@@ -6,38 +6,38 @@ Supabase Auth owns authentication and sessions. Supabase PostgreSQL owns every a
 
 Cloudflare services are infrastructure around Supabase, not alternate application databases. No Worker may authenticate a user through a second identity system or maintain a separate writable copy of an application profile.
 
-## Repository layout
+## Six-Worker deployment target
 
-The active Worker source is maintained together on `main`. Each Cloudflare Worker has its own folder under `workers/` and shared helpers live in `workers/shared/`. The former `api-worker/` source directory has been removed from `main`; the public `cenpaya-gateway` is the sole API entry point and there is no compatibility API service or fallback. This change does not delete Cloudflare Workers or alter other Git branches.
+- `cenpaya-gateway` is the only public entry point. It routes requests to five private Workers using Cloudflare Service Bindings.
+- `cenpaya-auth` owns signup/session exchange, OTP, password reset and verification delivery.
+- `cenpaya-social` owns profiles, posts, community, chat, feed, notifications and push delivery.
+- `cenpaya-commerce` owns marketplace listings, orders, referrals, boosts, subscriptions and escrow request orchestration.
+- `cenpaya-supabase` remains the Financial Worker and sole authority for wallet, ledger, payment and escrow settlement operations.
+- `cenpaya-platform` owns media/video routes, AI, admin/moderation, control-plane routing, cache operations and scheduled platform processing.
 
-## Worker identity
+The previous domain Worker folders are retained as internal source modules during consolidation. They are not additional target deployment services and must not be deleted until the new Workers pass CI and production smoke tests.
+
+## Identity and financial security
 
 Every Worker verifies Supabase Auth access tokens. The financial Worker verifies the bearer directly with Supabase Auth and confirms the same UUID exists in `public.users`. The verified access token is used for RLS-protected Supabase operations. Payment-only privileged RPCs may use a short-lived Worker-signed capability token; it is not returned to the browser.
 
 Never trust user IDs, roles or permissions in request bodies. Never match or merge users by email or phone. Do not auto-create a profile during authentication.
 
-## Domain Workers
-
-`cenpaya-gateway` is the only public entry point and routes by the map in `docs/ROUTES.md`. Domain Workers (auth, social, chat, feed, marketplace, storage, ai, admin, control, growth, escrow, jobs, cache, financial) own their routes. Unmatched routes return 404; no legacy API fallback exists. Supabase is the persistent store for all of them. Provider secrets belong in Cloudflare Worker secrets.
-
-## Financial Worker
-
-The financial API Worker lives in `workers/cenpaya-supabase` and deploys under the Cloudflare name `cenpaya-supabase`. It handles financial APIs and provider integrations using Supabase Auth, RLS and approved financial RPCs. It must not depend on another Worker for identity, listing prices, rate limiting, country settings or user-role synchronization.
-
-The Supabase-native marketplace checkout idempotency migration `0010_marketplace_checkout_idempotency.sql` must be applied and verified before enabling the updated marketplace checkout route.
+Financial is the sole authority for wallet balances, ledger writes, payment authorization, provider confirmation and escrow settlement. Commerce may request financial operations but must never independently modify balances.
 
 ## Email and storage
 
 - Brevo is configured as the Supabase SMTP provider.
-- Resend is used by the Auth and Chat Workers for verification and notification delivery.
+- Resend is used for application verification and notification delivery.
 - Tigris is primary video storage.
 - Backblaze B2 is backup only.
 - User-uploaded videos have a strict 180-second maximum, enforced server-side and in the processor.
+- R2 remains the shared media bucket for images and attachments; its binding must be copied to Social, Commerce and Platform where their code accesses it.
 
 ## Administration and staff
 
-Keep the existing owner/super-admin backend and its financial, user, permissions, security, audit, support and staff-management capabilities. The separate engineering department feature is no longer part of the active application. Do not remove general staff, support-agent, vice-admin, team-chat or operational admin features.
+Keep the existing owner/super-admin backend and its financial, user, permissions, security, audit, support and staff-management capabilities. Do not remove general staff, support-agent, vice-admin, team-chat or operational admin features.
 
-## Change safety
+## Change and deployment safety
 
-Do not overwrite live data, drop historical schemas or remove applied migration files without a dependency audit. Additive migrations and code changes should be verified before deployment. GitHub changes do not deploy Cloudflare Workers or configure dashboard bindings/secrets; those are separate operations.
+Do not overwrite live data, drop historical schemas or remove applied migration files without a dependency audit. Additive migrations and code changes should be verified before deployment. GitHub changes do not deploy Cloudflare Workers or configure dashboard bindings/secrets. Remove old Cloudflare Worker deployments and routes only after the consolidated replacements are live and verified.
