@@ -1,24 +1,24 @@
 import type { Env } from "../../shared/src/types.js";
 import { withDb } from "../../shared/src/worker-context.js";
-import storage from "../../cenpaya-storage/src/index.js";
-import ai from "../../cenpaya-ai/src/index.js";
-import admin from "../../cenpaya-admin/src/index.js";
-import control from "../../cenpaya-control/src/index.js";
-import escrow from "../../cenpaya-escrow/src/index.js";
-import cache from "../../cenpaya-cache/src/index.js";
+import storage from "../modules/storage/src/index.js";
+import ai from "../modules/ai/src/index.js";
+import admin from "../modules/admin/src/index.js";
+import control from "../modules/control/src/index.js";
+import escrow from "../modules/escrow/src/index.js";
+import cache from "../modules/cache/src/index.js";
 import {
   processVideoQueue,
-} from "../../cenpaya-storage/src/video.js";
+} from "../modules/storage/src/video.js";
 import {
   processVideoLifecycleCleanupQueue,
   processListingRetentionQueue,
-} from "../../cenpaya-storage/src/video-lifecycle.js";
-import { processModerationQueue } from "../../cenpaya-admin/src/moderation.js";
+} from "../modules/storage/src/video-lifecycle.js";
+import { processModerationQueue } from "../modules/admin/src/moderation.js";
 import {
   processNotificationEmailQueue,
   processNotificationPushQueue,
-} from "../../cenpaya-chat/src/notification-delivery.js";
-import { runSupabaseMaintenance } from "../../cenpaya-jobs/src/supabase-maintenance.js";
+} from "../modules/chat/src/notification-delivery.js";
+import { runSupabaseMaintenance } from "../modules/jobs/src/supabase-maintenance.js";
 
 interface PlatformEnv extends Env {
   FINANCIAL: Fetcher;

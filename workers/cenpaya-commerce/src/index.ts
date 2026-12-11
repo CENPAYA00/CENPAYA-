@@ -1,8 +1,8 @@
 import type { Env } from "../../shared/src/types.js";
 import { withDb } from "../../shared/src/worker-context.js";
-import marketplace from "../../cenpaya-marketplace/src/index.js";
-import growth from "../../cenpaya-growth/src/index.js";
-import escrow from "../../cenpaya-escrow/src/index.js";
+import marketplace from "../modules/marketplace/src/index.js";
+import growth from "../modules/growth/src/index.js";
+import escrow from "../modules/escrow/src/index.js";
 
 interface CommerceEnv extends Env {
   FINANCIAL: Fetcher;

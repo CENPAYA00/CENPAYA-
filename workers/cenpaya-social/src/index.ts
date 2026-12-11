@@ -4,8 +4,8 @@ import { handleProfileRoutes } from "./profiles.js";
 import { handleSocialRoutes } from "./social.js";
 import { handleCommunityRoutes } from "./community.js";
 import { withDb } from "../../shared/src/worker-context.js";
-import chat from "../../cenpaya-chat/src/index.js";
-import feed from "../../cenpaya-feed/src/index.js";
+import chat from "../modules/chat/src/index.js";
+import feed from "../modules/feed/src/index.js";
 export default {
  async fetch(request:Request,raw:Env):Promise<Response>{
   const url=new URL(request.url),path=url.pathname.replace(/\/$/,"")||"/";

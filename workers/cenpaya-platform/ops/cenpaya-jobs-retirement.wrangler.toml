@@ -1,0 +1,15 @@
+name = "cenpaya-jobs"
+main = "../modules/jobs/src/index.ts"
+workers_dev = false
+compatibility_date = "2026-11-20"
+keep_vars = true
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+
+# One-time retirement manifest only. It removes the old Jobs cron and bindings
+# when deployed to the existing cenpaya-jobs Worker. Do not use for normal deploys.
+# Delete this manifest after the old Cloudflare deployment has been retired.
