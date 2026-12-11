@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { getCenPayaApiUrl, getSupabaseAccessToken, supabaseApiRequest } from '../lib/supabaseApi';
+import { getCenPayaGatewayUrl, getSupabaseAccessToken, supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { getCachedUser, setCached } from '../lib/cache';
 import { ArrowLeft, Image as ImageIcon, X, Palette, Smile, Video, FileText, Zap } from 'lucide-react';
@@ -103,7 +103,7 @@ export default function CreatePost() {
         form.append('file', compressed, compressed.name || 'post-image.jpg');
         form.append('folder', 'posts');
         const token = getSupabaseAccessToken();
-        const response = await fetch(getCenPayaApiUrl('/api/posts/media'), {
+        const response = await fetch(getCenPayaGatewayUrl('/api/posts/media'), {
           method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
         });
         const uploaded = await response.json().catch(() => ({}));
@@ -115,7 +115,7 @@ export default function CreatePost() {
       for(const file of documents){
         const form=new FormData();form.append("file",file,file.name);form.append("folder","posts");
         const token=getSupabaseAccessToken();
-        const response=await fetch(getCenPayaApiUrl("/api/posts/media"),{method:"POST",headers:token?{Authorization:`Bearer ${token}`}:{},body:form});
+        const response=await fetch(getCenPayaGatewayUrl("/api/posts/media"),{method:"POST",headers:token?{Authorization:`Bearer ${token}`}:{},body:form});
         const uploaded=await response.json().catch(()=>({}));
         if(!response.ok||!uploaded.url)throw new Error(uploaded.error||"Document upload failed");
         documentUrls.push(uploaded.url as string);
