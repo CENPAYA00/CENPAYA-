@@ -8,7 +8,7 @@ Cloudflare services are infrastructure around Supabase, not alternate applicatio
 
 ## Repository layout
 
-The active Worker source is maintained together on `main`. Each Cloudflare Worker has its own folder under `workers/` and shared helpers live in `workers/shared/`. The former `api-worker/` source directory has been removed from `main`; the deployed Cloudflare service `cenpaya-api` is retained only as an optional compatibility fallback until the gateway route map is verified and the fallback is disabled. This change does not delete Cloudflare Workers or alter other Git branches.
+The active Worker source is maintained together on `main`. Each Cloudflare Worker has its own folder under `workers/` and shared helpers live in `workers/shared/`. The former `api-worker/` source directory has been removed from `main`; the public `cenpaya-gateway` is the sole API entry point and there is no compatibility API service or fallback. This change does not delete Cloudflare Workers or alter other Git branches.
 
 ## Worker identity
 
@@ -18,7 +18,7 @@ Never trust user IDs, roles or permissions in request bodies. Never match or mer
 
 ## Domain Workers
 
-`cenpaya-gateway` is the only public entry point and routes by the map in `docs/ROUTES.md`. Domain Workers (auth, social, chat, feed, marketplace, storage, ai, admin, control, growth, escrow, jobs, cache, financial) own their routes; the deployed legacy `cenpaya-api` is a last-resort fallback that logs every path it serves so it can be switched off with `LEGACY_FALLBACK=off`. Supabase is the persistent store for all of them. Provider secrets belong in Cloudflare Worker secrets.
+`cenpaya-gateway` is the only public entry point and routes by the map in `docs/ROUTES.md`. Domain Workers (auth, social, chat, feed, marketplace, storage, ai, admin, control, growth, escrow, jobs, cache, financial) own their routes. Unmatched routes return 404; no legacy API fallback exists. Supabase is the persistent store for all of them. Provider secrets belong in Cloudflare Worker secrets.
 
 ## Financial Worker
 
