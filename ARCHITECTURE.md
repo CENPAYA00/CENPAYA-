@@ -22,7 +22,7 @@ Never trust user IDs, roles or permissions in request bodies. Never match or mer
 
 ## Financial Worker
 
-The financial API Worker lives in `workers/cenpaya-supabase` and deploys under the Cloudflare name `cenpaya-supabase-worker`. It handles financial APIs and provider integrations using Supabase Auth, RLS and approved financial RPCs. It must not depend on another Worker for identity, listing prices, rate limiting, country settings or user-role synchronization.
+The financial API Worker lives in `workers/cenpaya-supabase` and deploys under the Cloudflare name `cenpaya-supabase`. It handles financial APIs and provider integrations using Supabase Auth, RLS and approved financial RPCs. It must not depend on another Worker for identity, listing prices, rate limiting, country settings or user-role synchronization.
 
 The Supabase-native marketplace checkout idempotency migration `0010_marketplace_checkout_idempotency.sql` must be applied and verified before enabling the updated marketplace checkout route.
 
