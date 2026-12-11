@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MoreVertical, Palette, ChevronDown } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useSound } from '../contexts/sound';
 import ReadReceipt from '../components/ReadReceipt';
 import ChatMenus from '../components/ChatMenus';
@@ -23,7 +23,7 @@ async function upload(blob: Blob, folder: string, ext: string): Promise<string> 
   form.append('file', blob, `${crypto.randomUUID()}.${ext}`);
   form.append('folder', folder);
   const token = getSupabaseAccessToken();
-  const response = await fetch(getCenPayaApiUrl('/api/chat/media'), {
+  const response = await fetch(getCenPayaGatewayUrl('/api/chat/media'), {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
