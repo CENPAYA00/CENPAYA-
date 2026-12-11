@@ -8,9 +8,10 @@ import chat from "../../cenpaya-chat/src/index.js";
 import feed from "../../cenpaya-feed/src/index.js";
 export default {
  async fetch(request:Request,raw:Env):Promise<Response>{
-  const env=withDb(raw),url=new URL(request.url),path=url.pathname.replace(/\/$/,"")||"/",method=request.method.toUpperCase(),user=await auth(request,env);
+  const url=new URL(request.url),path=url.pathname.replace(/\/$/,"")||"/";
   if (path === "/api/chat" || path.startsWith("/api/chat/") || path.startsWith("/api/notifications") || path.startsWith("/api/push") || path.startsWith("/internal/notifications")) return chat.fetch(request,raw);
   if (path === "/api/feed" || path.startsWith("/api/feed/") || path === "/api/me/feed-interests") return feed.fetch(request,raw);
+  const env=withDb(raw),method=request.method.toUpperCase(),user=await auth(request,env);
   const ctx={url,path,method,user};
   return await handleProfileRoutes(request,env,ctx) ?? await handleSocialRoutes(request,env,ctx) ?? await handleCommunityRoutes(request,env,ctx) ?? new Response(JSON.stringify({success:false,error:"not_found"}),{status:404,headers:{"Content-Type":"application/json"}});
  },
