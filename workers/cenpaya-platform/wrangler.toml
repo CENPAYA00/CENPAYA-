@@ -32,5 +32,4 @@ binding = "AI"
 binding = "FINANCIAL"
 service = "cenpaya-supabase"
 
-[triggers]
-crons = ["* * * * *"]
+# Enable the Platform cron only after the old cenpaya-jobs cron has been disabled in Cloudflare.
