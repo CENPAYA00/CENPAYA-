@@ -34,13 +34,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 const is = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
 
-function asFetcher(handler: { fetch(request: Request, env: never): Promise<Response> }, env: PlatformEnv): Fetcher {
-  return {
-    fetch(input: RequestInfo | URL, init?: RequestInit) {
-      const request = input instanceof Request ? input : new Request(input, init);
-      return handler.fetch(request, env as never);
-    },
-  } as Fetcher;
+function asFetcher(fetchHandler: (request: Request) => Promise<Response>): Fetcher {
+  return { fetch: fetchHandler } as unknown as Fetcher;
 }
 
 function adminControlPath(path: string): boolean {
@@ -54,7 +49,7 @@ function storagePath(path: string): boolean {
   return is(path, "/api/media") || is(path, "/api/videos") ||
     is(path, "/api/video-assets") || path === "/api/reels" ||
     path === "/api/posts/media" || path === "/api/me/media" ||
-    path === "/api/market/media" || path === "/api/chat/media") ||
+    path === "/api/market/media" || path === "/api/chat/media" ||
     is(path, "/api/chat/videos");
 }
 function aiPath(path: string): boolean {
@@ -71,8 +66,8 @@ export default {
     if (path === "/health" || path === "/healthz") return json({ success: true, service: "cenpaya-platform" });
 
     if (adminControlPath(path)) {
-      const adminBinding = asFetcher(admin, env);
-      const escrowBinding = asFetcher(escrow, env);
+      const adminBinding = asFetcher((innerRequest) => admin.fetch(innerRequest, env));
+      const escrowBinding = asFetcher((innerRequest) => escrow.fetch(innerRequest, env));
       return control.fetch(request, {
         FINANCIAL: env.FINANCIAL,
         ADMIN: adminBinding,
