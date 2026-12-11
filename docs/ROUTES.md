@@ -1,21 +1,21 @@
 # Public route ownership
 
-Source of truth: `workers/cenpaya-gateway/src/routes.ts` and route tests in `workers/cenpaya-gateway/tests/routes.test.mjs`. Paths below are mapped from frontend usage in `src/`.
+Source of truth: `workers/cenpaya-gateway/src/routes.ts` and its route tests. The Gateway is the only public entry point; the five target services below are private Service Binding targets.
 
-| Worker | Paths |
+| Worker | Route ownership |
 |---|---|
-| cenpaya-auth | `/api/auth/*`, `/api/session/exchange`, `/api/session/logout` |
-| cenpaya-chat | `/api/chat/*` (except media/videos), `/api/notifications*`, `/api/push*`, `/internal/notifications/{events,deliver}` |
-| cenpaya-feed | `/api/feed*`, `/api/me/feed-interests` |
-| cenpaya-social | `/api/me*` (except feed-interests/media), `/api/profiles*`, `/api/posts*` (reads), `/api/saved*`, `/api/legal*`, `/api/countries`, `/api/app-settings*`, `/api/groups*`, `/api/reports`, `/api/report-reasons`, `/api/support*`, `/api/staff/profile`, `/api/staff/tickets*`, `/api/config*` |
-| cenpaya-marketplace | `/api/market/*` (except media and AI indicator), `/api/marketplace*`, `/api/listings*`, `/api/listing*`, `/api/products*`, `POST /api/posts`, `/internal/v1/marketplace/order-events` |
-| cenpaya-storage | `/api/reels`, `/api/videos*`, `/api/video-assets*`, `/api/media*`, `/api/chat/media`, `/api/chat/videos*`, `/api/market/media`, `/api/me/media`, `/api/posts/media` |
-| cenpaya-ai | `/api/ai*`, `/api/search`, `/api/market/listings/:id/ai-indicator` |
-| cenpaya-admin | `/api/admin*`, `/api/team*`, `/api/moderation*`, `/api/staff/tasks*` |
-| cenpaya-control | `/api/v1/admin/*` (escrow admin -> Escrow, moderation flags -> Admin, rest -> Financial), `/api/control/*` |
-| cenpaya-growth | `/api/v1/boosts*`, `/api/v1/subscriptions*`, `/api/v1/referrals`, `/api/v1/me/referrals` |
-| cenpaya-escrow | `/api/v1/orders*`, `/api/v1/service-orders*`, `/api/v1/escrow*`, `/api/v1/checkout/service-orders`, `/api/v1/me/disputes/active-count` |
-| cenpaya-supabase (financial) | remaining `/api/v1/*` (wallet, ledger, checkout, payments, me/profile, payment preferences, staff invitations) |
-| cenpaya-jobs | private cron only |
-| cenpaya-cache | private, called by other Workers |
-| unmatched paths | JSON 404 from `cenpaya-gateway`; no fallback |
+| `cenpaya-auth` | `/api/auth/*`, `/api/session/*` |
+| `cenpaya-social` | `/api/chat/*` (except media/video), `/api/notifications*`, `/api/push*`, `/api/feed*`, `/api/me/feed-interests`, profiles, posts (reads), follows, community, groups, saved items, legal, support and social staff routes |
+| `cenpaya-commerce` | Marketplace/listings/products, `POST /api/posts`, referrals, boosts, subscriptions, ads, product/service orders, escrow request orchestration, `/internal/v1/marketplace/order-events` |
+| `cenpaya-platform` | Media uploads/downloads, videos/reels, AI assistant/search/indicators, admin/moderation/team/control-plane routes, private cache operations and scheduled platform jobs |
+| `cenpaya-supabase` (Financial) | Remaining `/api/v1/*` financial APIs: wallet, ledger, checkout, payment methods, payment provider operations, financial profile and staff financial permissions |
+| unmatched paths | JSON 404 from `cenpaya-gateway`; no legacy API fallback |
+
+## Cross-domain ownership
+
+- Marketplace listing creation remains in Commerce, but media objects are stored in the shared R2 bucket and signed media URLs are validated by the media helpers.
+- Financial remains the sole authority for wallet balances, ledger entries, payment authorization and escrow settlement.
+- Commerce routes escrow requests to the existing escrow orchestration code; it never settles funds itself.
+- Platform owns moderation processing, video processing queues, notification delivery queues, retention, cache invalidation and scheduled maintenance.
+- Social owns chat, feed, notifications and community-facing routes after consolidation; the original chat/feed source folders are imported as internal modules.
+- Internal headers are preserved by Gateway only on the explicitly allow-listed internal event routes.
