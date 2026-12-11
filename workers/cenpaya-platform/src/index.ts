@@ -57,6 +57,22 @@ function aiPath(path: string): boolean {
     /^\/api\/market\/listings\/[^/]+\/ai-indicator$/.test(path);
 }
 
+async function runEscrowReconciliation(env: PlatformEnv): Promise<void> {
+  if (!env.ESCROW_INTERNAL_SECRET) {
+    console.warn("escrow_reconciliation_skipped", "ESCROW_INTERNAL_SECRET is not configured");
+    return;
+  }
+  const response = await escrow.fetch(new Request("https://escrow.internal/internal/reconcile", {
+    method: "POST",
+    headers: { "X-CenPaya-Escrow-Secret": env.ESCROW_INTERNAL_SECRET },
+  }), env);
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("escrow_reconciliation_failed:" + response.status + ":" + detail.slice(0, 300));
+  }
+  console.info("escrow_reconciliation_completed", await response.text());
+}
+
 export default {
   async fetch(request: Request, raw: PlatformEnv): Promise<Response> {
     const env = { ...withDb(raw), ...raw } as PlatformEnv;
