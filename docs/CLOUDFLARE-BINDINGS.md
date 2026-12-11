@@ -4,9 +4,9 @@ GitHub does not configure Cloudflare. Declare bindings in each `wrangler.toml` o
 
 | Worker | R2 `MEDIA_BUCKET` | KV `CACHE` | Service bindings | Secrets / vars used by the code |
 |---|---|---|---|---|
-| gateway | – | – | AUTH SOCIAL CHAT MARKETPLACE STORAGE AI ADMIN CONTROL FINANCIAL GROWTH ESCROW FEED (+ API_CORE legacy, optional) | ALLOWED_ORIGINS, RATE_LIMITER binding, LEGACY_FALLBACK |
+| gateway | – | – | AUTH SOCIAL CHAT MARKETPLACE STORAGE AI ADMIN CONTROL FINANCIAL GROWTH ESCROW FEED | ALLOWED_ORIGINS, RATE_LIMITER binding |
 | auth | – | optional | – | SUPABASE_URL/ANON/SERVICE_ROLE, OTP_PEPPER, RESEND_API_KEY+RESEND_FROM, BREVO_API_KEY+BREVO_FROM_EMAIL(+NAME), SMSPRO_API_KEY+SMSPRO_SENDER_ID, ZOMLOA_API_KEY(+SENDER_ID), TERMII_API_KEY+TERMII_SENDER_ID(+TERMII_BASE_URL), ESMS_AFRICA_API_KEY+ESMS_AFRICA_SEND_URL(+SENDER_ID) |
-| social | optional | optional | CENPAYA_API -> cenpaya-ai | SUPABASE_*, VIDEO_PROCESSOR_TOKEN |
+| social | optional | optional | AI -> cenpaya-ai | SUPABASE_*, VIDEO_PROCESSOR_TOKEN |
 | chat | – | optional | – | SUPABASE_*, INTERNAL_CALL_SECRET, RESEND_API_KEY, RESEND_FROM |
 | feed | – | optional | – | SUPABASE_* |
 | marketplace | optional | optional | – | SUPABASE_*, MEDIA_URL_SIGNING_SECRET, INTERNAL_CALL_SECRET |
