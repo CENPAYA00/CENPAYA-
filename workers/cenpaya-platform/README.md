@@ -30,4 +30,4 @@ The entry point imports the existing Storage, AI, Admin, Control, Escrow, Cache,
 - VAPID and Resend credentials for notification delivery.
 - `INTERNAL_CALL_SECRET` and `ESCROW_INTERNAL_SECRET`.
 
-The Platform cron must not be enabled alongside the old Jobs cron. Redeploy the old Jobs Worker with its cron removed before enabling this Worker's scheduled processing. Do not expose this Worker with a public route or workers.dev URL.
+The scheduled handler is implemented, but its cron trigger is intentionally not enabled in Wrangler yet. First redeploy the old Jobs Worker with its cron removed; only then add the Platform cron (* * * * *) and deploy Platform. This prevents duplicate queue processing. Do not expose this Worker with a public route or workers.dev URL.
