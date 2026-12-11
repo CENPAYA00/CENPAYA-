@@ -3,7 +3,7 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string;
   readonly VITE_SUPABASE_ANON_KEY: string;
-  readonly VITE_CENPAYA_GATEWAY_URL: string;
+  readonly VITE_CENPAYA_GATEWAY_URL?: string;
   readonly VITE_VAPID_PUBLIC_KEY?: string;
   readonly VITE_SUPPORT_WHATSAPP?: string;
   readonly VITE_SUPPORT_EMAIL?: string;
