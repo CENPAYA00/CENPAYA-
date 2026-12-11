@@ -32,11 +32,12 @@ export async function handleVideoRoutes(request:Request,env:Env,{url,path,method
   const mime=typeof b.mime_type==="string"?b.mime_type.toLowerCase():"",size=Number(b.size_bytes),filename=typeof b.filename==="string"?b.filename.slice(0,160):"video";
   if(!["video/mp4","video/quicktime","video/webm","video/x-matroska"].includes(mime))return fail("Unsupported video format");
   if(!Number.isSafeInteger(size)||size<1||size>MAX_BYTES)return fail("Video must not exceed 500 MB",413);
-  const id=uuid(),key="videos/source/"+user.id+"/"+id+"/source",r=await processor(env,"/v1/uploads",{video_id:id,object_key:key,mime_type:mime,size_bytes:size});
+  const maxDurationSeconds=180;
+  const id=uuid(),key="videos/source/"+user.id+"/"+id+"/source",r=await processor(env,"/v1/uploads",{video_id:id,object_key:key,mime_type:mime,size_bytes:size,max_duration_seconds:maxDurationSeconds});
   if(!r)return fail("Video processor service is not configured",503);if(!r.ok)return fail("Could not create upload URL",502);
   const data=await r.json() as {upload_url?:string;expires_at?:string};if(!data.upload_url)return fail("Invalid processor response",502);
-  await env.DB.prepare("INSERT INTO video_assets(id,owner_id,status,source_key,source_bytes,mime_type) VALUES(?,?,'awaiting_upload',?,?,?)").bind(id,user.id,key,size,mime).run();
-  return json({success:true,data:{video_id:id,filename,upload_url:data.upload_url,method:"PUT",headers:{"Content-Type":mime},expires_at:data.expires_at,max_duration_seconds:180}},201);
+  await env.DB.prepare("INSERT INTO video_assets(id,owner_id,status,source_key,source_bytes,mime_type,purpose,max_duration_seconds) VALUES(?,?,'awaiting_upload',?,?,?,'post',?)").bind(id,user.id,key,size,mime,maxDurationSeconds).run();
+  return json({success:true,data:{video_id:id,filename,upload_url:data.upload_url,method:"PUT",headers:{"Content-Type":mime},expires_at:data.expires_at,max_duration_seconds:maxDurationSeconds}},201);
  }
  const ratingMatch=path.match(/^\/api\/videos\/([0-9a-f-]{36})\/rating$/i);
  if(ratingMatch&&(method==='GET'||method==='POST')){
@@ -160,7 +161,7 @@ export async function processVideoQueue(env:Env):Promise<void>{
    const response=await processor(env,"/v1/process",{video_id:job.video_id,source_key:job.source_key,source_bytes:job.source_bytes,mime_type:job.mime_type,max_duration_seconds:job.max_duration_seconds,gemini_api_key:env.GEMINI_API_KEY||""});
    if(!response||!response.ok)throw new Error("Processor unavailable");
    const result=await response.json() as {status?:string;hls_key?:string;thumbnail_key?:string;duration_seconds?:number;width?:number;height?:number;sha256?:string;backup?:string;video_ai_indicator?:{status?:"completed"|"unavailable";classification?:"possible_ai_generated"|"no_clear_signal"|"inconclusive";confidence?:number|null;reason?:string;model?:string|null;sampled_frames?:number}};
-   if(result.status!=="ready"||!result.hls_key||result.backup!=="verified"||!Number.isFinite(Number(result.duration_seconds))||Number(result.duration_seconds)>Number(job.max_duration_seconds||300))throw new Error("HLS, duration or backup verification failed");
+   if(result.status!=="ready"||!result.hls_key||result.backup!=="verified"||!Number.isFinite(Number(result.duration_seconds))||Number(result.duration_seconds)>Math.min(180,Number(job.max_duration_seconds||180)))throw new Error("HLS, duration or backup verification failed");
    await env.DB.batch([
     env.DB.prepare("UPDATE video_assets SET status='ready',hls_key=?,thumbnail_key=?,duration_seconds=?,width=?,height=?,failure_code=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='processing'").bind(result.hls_key,result.thumbnail_key||null,result.duration_seconds||null,result.width||null,result.height||null,job.video_id),
     env.DB.prepare("UPDATE video_processing_jobs SET status='completed',last_error=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(job.job_id),
