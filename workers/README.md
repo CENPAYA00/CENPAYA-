@@ -13,7 +13,7 @@ The backend is being consolidated into six deployed Cloudflare Workers. Shared T
 
 ## Source modules retained during consolidation
 
-The existing `cenpaya-chat`, `cenpaya-feed`, `cenpaya-marketplace`, `cenpaya-growth`, `cenpaya-escrow`, `cenpaya-storage`, `cenpaya-ai`, `cenpaya-admin`, `cenpaya-control`, `cenpaya-jobs` and `cenpaya-cache` folders are being used as internal code modules by the six target Workers. They must not be independently deployed after cutover. Their code is retained until the consolidated Workers pass CI and production smoke tests.
+The existing `cenpaya-chat`, `cenpaya-feed`, `cenpaya-marketplace`, `cenpaya-growth`, `cenpaya-escrow`, `cenpaya-storage`, `cenpaya-ai`, `cenpaya-admin`, `cenpaya-control`, `cenpaya-jobs` and `cenpaya-cache` folders are being used as internal code modules by the six target Workers. Their standalone Wrangler configs have been removed, except for a temporary `cenpaya-jobs` retirement config with its cron removed. Redeploy that one config once to disable any already-deployed Jobs cron, then remove its temporary config. Their source code is retained until the consolidated Workers pass CI and production smoke tests.
 
 ## Critical constraints
 
