@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { FileText, Upload, CheckCircle, RotateCcw, Star, ShieldCheck } from 'lucide-react';
 
 type DeliveryFile = { id: string; name: string; mime_type: string; size: number; url: string };
@@ -13,7 +13,7 @@ async function uploadDeliveryFile(file: File): Promise<string> {
   const headers = new Headers();
   const token = getSupabaseAccessToken();
   if (token) headers.set('Authorization', 'Bearer ' + token);
-  const response = await fetch(getCenPayaApiUrl('/api/market/media'), { method: 'POST', body: form, headers, credentials: 'include' });
+  const response = await fetch(getCenPayaGatewayUrl('/api/market/media'), { method: 'POST', body: form, headers, credentials: 'include' });
   const payload = await response.json().catch(() => ({})) as { success?: boolean; url?: string; error?: string };
   if (!response.ok || !payload.url) throw new Error(payload.error || 'File upload failed');
   return payload.url;
