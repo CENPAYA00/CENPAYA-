@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Image as ImageIcon, X, MapPin, FileText, Check, Zap
@@ -161,7 +161,7 @@ export default function CreateListing() {
         form.append('file', file, file.name);
         form.append('folder', folder);
         const token = getSupabaseAccessToken();
-        const response = await fetch(getCenPayaApiUrl('/api/market/media'), {
+        const response = await fetch(getCenPayaGatewayUrl('/api/market/media'), {
           method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
         });
         const result = await response.json().catch(() => ({}));
