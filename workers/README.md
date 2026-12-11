@@ -1,6 +1,6 @@
 # CenPaya backend — 15 Cloudflare Workers
 
-The backend source is maintained in the 15 Worker folders. Shared TypeScript helpers live once in `workers/shared/src`; domain packages reference them instead of maintaining duplicate copies. The former `worker/` financial package is now `workers/cenpaya-supabase/`, retaining its deployed Cloudflare Worker name `cenpaya-supabase-worker`.
+The backend source is maintained in the 15 Worker folders. Shared TypeScript helpers live once in `workers/shared/src`; domain packages reference them instead of maintaining duplicate copies. The former `worker/` financial package is now `workers/cenpaya-supabase/`, retaining its deployed Cloudflare Worker name `cenpaya-supabase`.
 
 ## Public entry
 Only `cenpaya-gateway` is public. It uses Cloudflare Service Bindings to call private domain Workers. Unmatched routes return a JSON 404; there is no legacy API fallback. The full route map is in `docs/ROUTES.md`; required bindings/secrets are in `docs/CLOUDFLARE-BINDINGS.md`. The gateway's Wrangler config declares bindings for all 14 backend services.
