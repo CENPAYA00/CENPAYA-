@@ -1,1 +1,1 @@
-export * from "../storage/src/media.js";
+export * from "../../storage/src/media.js";
