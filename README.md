@@ -11,9 +11,9 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 
 ## Worker architecture
 
-- `main` is the source of truth for the frontend and all 15 Cloudflare Worker packages.
+- `main` is the source of truth for the frontend and exactly six deployable Cloudflare Workers.
 - `workers/cenpaya-gateway` is the only public API entry point.
-- The 14 domain/infrastructure Workers are private and reached through Gateway Service Bindings.
+- The five domain Workers are private and reached through Gateway Service Bindings.
 - `workers/shared` contains shared authentication, database and runtime helpers.
 - All browser API traffic uses `VITE_CENPAYA_GATEWAY_URL`; do not configure direct public URLs for individual Workers.
 - Unknown API routes return 404. There is no legacy API fallback.
