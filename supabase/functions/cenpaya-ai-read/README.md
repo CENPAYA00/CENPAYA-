@@ -1,14 +1,14 @@
-# CenPaya AI read-only Supabase bridge
+# CenPaya AI read-only Supabase endpoint
 
-This function is an internal server-to-server endpoint called only by the authenticated D1 Worker. It does not accept Supabase Auth sessions or arbitrary table/query requests.
+This Edge Function accepts a Supabase Auth access token, validates it directly with Supabase Auth, derives the caller's user ID from that verified session, and returns a narrowly allowlisted set of the caller's own account information.
 
-## Required Supabase Function secrets
+## Runtime configuration
 
-- `D1_TO_SUPABASE_HMAC_SECRET`: same 32+ byte secret configured on the D1 Worker.
-- `D1_INTERNAL_CALL_SECRET`: same internal-call secret configured on the D1 Worker.
-- `D1_WORKER_URL`: HTTPS base URL of the D1 Worker.
+Supabase supplies `SUPABASE_URL`. Configure:
+- `SUPABASE_ANON_KEY` for validating access tokens through Supabase Auth.
+- `SUPABASE_SECRET_KEYS` with the server-side secret key (preferred), or the legacy `SUPABASE_SERVICE_ROLE_KEY` until key migration is complete.
 
-Supabase supplies `SUPABASE_URL` automatically. The function uses `SUPABASE_SECRET_KEYS.default` when present, and falls back to the legacy `SUPABASE_SERVICE_ROLE_KEY`. The server key remains inside the Edge Function and is never sent to the D1 Worker or frontend.
+The server-side key is used only inside this Edge Function. Never put it in Git, browser code, or Cloudflare Worker variables.
 
 ## Supported read intents
 
@@ -20,8 +20,8 @@ Supabase supplies `SUPABASE_URL` automatically. The function uses `SUPABASE_SECR
 - `support_tickets`: the member's tickets and their ticket messages.
 - `profile`: a limited set of the member's own account-status fields.
 
-The function uses fixed table/column allowlists, fixed read intents, owner filters, bounded result counts, GET-only database requests, short-lived signed D1 identity assertions, and one-time assertion consumption through the D1 Worker. It performs no business-data writes or financial actions.
+The implementation uses fixed table/column allowlists, fixed read intents, owner filters, bounded result counts, GET-only database requests, and no business-data writes or financial actions.
 
-## Deployment is intentionally separate
+## Deployment
 
-This source and `supabase/config.toml` are committed for review. Deploy the function only when the user authorizes deployment and the required secrets and Worker URL are configured. Do not put any Supabase secret key in Git, Worker variables, or frontend code.
+Source and configuration are committed for review. Deploy only when the required Supabase secrets are configured and deployment is authorized.
