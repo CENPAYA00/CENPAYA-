@@ -16,14 +16,14 @@ export function usePostPrivacy() {
         const value = result.data?.default_post_visibility;
         if (value) { setPrivacyState(value); localStorage.setItem(KEY, value); }
       })
-      .catch(() => { /* Use the locally stored preference until D1 settings are available. */ });
+      .catch(() => { /* Use the locally stored preference if the API is unavailable. */ });
   }, []);
 
   const setPrivacy = useCallback(async (p: PostPrivacy) => {
     setPrivacyState(p);
     localStorage.setItem(KEY, p);
     try { await supabaseApiRequest('/api/me/privacy', { method: 'PATCH', body: JSON.stringify({ default_post_visibility: p }) }); }
-    catch { /* The local preference remains available while the D1 route is being added. */ }
+    catch { /* The local preference remains available if the API is unavailable. */ }
   }, []);
 
   return { privacy, setPrivacy };
