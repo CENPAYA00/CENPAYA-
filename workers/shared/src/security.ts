@@ -48,7 +48,7 @@ export async function signSupabaseAiReadAssertion(userId:string,secret:string):P
   const now=Math.floor(Date.now()/1000);
   const header=base64Url(new TextEncoder().encode(JSON.stringify({alg:"HS256",typ:"JWT"})));
   const payload=base64Url(new TextEncoder().encode(JSON.stringify({
-    iss:"cenpaya-api-worker",aud:"cenpaya-supabase-worker",sub:userId,
+    iss:"cenpaya-api-worker",aud:"cenpaya-supabase",sub:userId,
     iat:now,exp:now+120,jti:await randomToken(24)
   })));
   const input=header+"."+payload;
