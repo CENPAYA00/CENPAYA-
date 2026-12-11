@@ -1,1 +1,1 @@
-export * from "../../cenpaya-storage/src/media.js";
+export * from "../../../../cenpaya-platform/modules/storage/src/media.js";

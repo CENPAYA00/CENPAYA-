@@ -1,1 +1,1 @@
-export * from "../../shared/src/supabase-db.js";
+export * from "../../../../shared/src/supabase-db.js";

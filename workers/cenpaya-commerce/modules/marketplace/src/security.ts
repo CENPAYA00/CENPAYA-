@@ -1,1 +1,1 @@
-export * from "../../shared/src/security.js";
+export * from "../../../../shared/src/security.js";

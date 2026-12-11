@@ -4,7 +4,7 @@ import storage from "../modules/storage/src/index.js";
 import ai from "../modules/ai/src/index.js";
 import admin from "../modules/admin/src/index.js";
 import control from "../modules/control/src/index.js";
-import escrow from "../modules/escrow/src/index.js";
+import escrow from "../../cenpaya-commerce/modules/escrow/src/index.js";
 import cache from "../modules/cache/src/index.js";
 import {
   processVideoQueue,
@@ -17,7 +17,7 @@ import { processModerationQueue } from "../modules/admin/src/moderation.js";
 import {
   processNotificationEmailQueue,
   processNotificationPushQueue,
-} from "../modules/chat/src/notification-delivery.js";
+} from "../../cenpaya-social/modules/chat/src/notification-delivery.js";
 import { runSupabaseMaintenance } from "../modules/jobs/src/supabase-maintenance.js";
 
 interface PlatformEnv extends Env {
