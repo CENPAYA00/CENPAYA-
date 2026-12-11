@@ -9,21 +9,22 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 - **Cloudflare Workers** provide API transport, scheduled jobs, integrations, media and edge processing. They use Supabase for persistent application data.
 - **Cloudflare KV/R2**, Workers AI, Gemini and Upstash Redis provide cache, object storage and supporting infrastructure—not a second relational database.
 
-## Existing branches and Workers
+## Worker architecture
 
-- `main`: frontend application and Supabase integration.
-- `Api-worker`: general Cloudflare API Worker source for `cenpaya-api`, including Cron, KV, R2, AI, media, staff/support APIs and provider integrations.
-- `migration/supabase-worker-api`: existing financial Worker source, being converted to direct Supabase Auth and PostgreSQL. This existing branch is intended to become `supabase-worker`; no new working branch is required.
-
-The financial Worker Wrangler slug is `cenpaya-supabase-worker`. The existing GitHub branch still needs to be renamed to `supabase-worker` in repository settings.
+- `main` is the source of truth for the frontend and all 15 Cloudflare Worker packages.
+- `workers/cenpaya-gateway` is the only public API entry point.
+- The 14 domain/infrastructure Workers are private and reached through Gateway Service Bindings.
+- `workers/shared` contains shared authentication, database and runtime helpers.
+- All browser API traffic uses `VITE_CENPAYA_GATEWAY_URL`; do not configure direct public URLs for individual Workers.
+- Unknown API routes return 404. There is no legacy API fallback.
 
 ## Provider ownership
 
 - Brevo: Supabase SMTP provider.
-- Resend: general API Worker email integration.
+- Resend: Auth and Chat Workers for verification and notification delivery.
 - Tigris: primary video object storage.
 - Backblaze B2: video backup only.
-- Gemini, Workers AI and Upstash Redis: configured through the general API Worker where used.
+- Gemini, Workers AI and Upstash Redis: configured on the domain Workers that use them.
 - Payment provider credentials: configured as secrets in the financial Worker and stored/managed through the approved Supabase vault flow.
 
 ## Administration and staff
