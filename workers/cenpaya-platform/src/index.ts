@@ -94,14 +94,10 @@ export default {
       ["listing_retention", processListingRetentionQueue(env)],
       ["moderation_queue", processModerationQueue(env)],
       ["supabase_maintenance", runSupabaseMaintenance(env)],
-      ["notification_email", processNotificationEmailQueue(env)],
-      ["notification_push", processNotificationPushQueue(env)],
+      ["notification_email", processNotificationEmailQueue(env).then(result => { console.info("notification_email_delivery", JSON.stringify(result)); return result; })],
+      ["notification_push", processNotificationPushQueue(env).then(result => { console.info("notification_push_delivery", JSON.stringify(result)); return result; })],
     ];
-    if (env.ESCROW_INTERNAL_SECRET) {
-      tasks.push(["escrow_reconciliation", escrow.fetch(new Request("https://escrow.internal/internal/reconcile", {
-        method: "POST", headers: { "X-CenPaya-Escrow-Secret": env.ESCROW_INTERNAL_SECRET },
-      }), env)]);
-    }
+    tasks.push(["escrow_reconciliation", runEscrowReconciliation(env)]);
     ctx.waitUntil(Promise.allSettled(tasks.map(([, task]) => task)).then(results => {
       results.forEach((result, index) => {
         if (result.status === "rejected") {
