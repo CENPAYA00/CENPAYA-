@@ -1,6 +1,7 @@
 name = "cenpaya-social"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"
+workers_dev = false
 keep_vars = true
 
 [triggers]
@@ -26,4 +27,4 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 [[services]]
 binding = "AI_WORKER"
-service = "cenpaya-ai"
+service = "cenpaya-platform"
