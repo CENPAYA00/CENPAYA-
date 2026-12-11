@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
   Share2, Settings, Camera, Calendar, MapPin, Briefcase,
@@ -88,7 +88,7 @@ export default function Profile() {
       form.append('file', compressed, compressed.name || `${kind}.jpg`);
       form.append('kind', kind);
       const token = getSupabaseAccessToken();
-      const response = await fetch(getCenPayaApiUrl('/api/me/media'), {
+      const response = await fetch(getCenPayaGatewayUrl('/api/me/media'), {
         method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
       });
       const result = await response.json().catch(() => ({}));
