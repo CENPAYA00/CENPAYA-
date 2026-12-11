@@ -12,8 +12,7 @@ export function selectTarget(rawPath: string, rawMethod: string): Target | null 
   if (is(path, "/api/auth") || is(path, "/api/session")) return "AUTH";
 
   // Internal events and chat/notification/feed features are part of Social.
-  if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") ||
-      is(path, "/api/chat") || is(path, "/api/messages") || is(path, "/api/feed") ||
+  if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") || is(path, "/api/feed") ||
       path === "/api/me/feed-interests") return "SOCIAL";
 
   // Media and video are Platform-owned, including upload endpoints nested under other domains.
@@ -21,6 +20,8 @@ export function selectTarget(rawPath: string, rawMethod: string): Target | null 
       is(path, "/api/media") || is(path, "/api/videos") || is(path, "/api/video-assets") ||
       path === "/api/reels" || path === "/api/posts/media" || path === "/api/me/media" ||
       path === "/api/market/media") return "PLATFORM";
+
+  if (is(path, "/api/chat") || is(path, "/api/messages")) return "SOCIAL";
 
   // AI routes are Platform-owned; keep the listing AI route ahead of marketplace matching.
   if (/^\/api\/market\/listings\/[^/]+\/ai-indicator$/.test(path) ||
