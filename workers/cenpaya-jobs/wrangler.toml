@@ -14,8 +14,6 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Required: ESCROW_INTERNAL_SECRET (same on Jobs, Escrow and Financial Workers).
 # Required: INTERNAL_CALL_SECRET (same on Jobs and cenpaya-chat for notification delivery).
 
-[triggers]
-crons = ["* * * * *"]
 
 [[services]]
 binding = "ESCROW"
