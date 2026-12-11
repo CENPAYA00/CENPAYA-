@@ -19,7 +19,7 @@ The former domain Worker code has been moved under the owning six Workers in the
 
 ## Identity and financial security
 
-Every Worker verifies Supabase Auth access tokens. The financial Worker verifies the bearer directly with Supabase Auth and confirms the same UUID exists in `public.users`. The verified access token is used for RLS-protected Supabase operations. Payment-only privileged RPCs may use a short-lived Worker-signed capability token; it is not returned to the browser.
+The Auth Worker verifies Supabase Auth access tokens during signup and session exchange. It issues a short-lived CenPaya API session for the domain Workers, which validate the hashed session token against `public.user_sessions` and confirm the linked account remains active. The Financial Worker verifies the Supabase Auth bearer directly with Supabase Auth and confirms the same UUID exists in `public.users`. The service-role database adapter is server-only; payment-only privileged RPCs use the Financial Worker’s authorization checks and are never exposed to the browser.
 
 Never trust user IDs, roles or permissions in request bodies. Never match or merge users by email or phone. Do not auto-create a profile during authentication.
 
