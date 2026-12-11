@@ -63,7 +63,7 @@ export async function refreshSupabaseSession(force = false): Promise<string | nu
 }
 
 /** Exchange the Supabase JWT for the short-lived API Worker session. */
-function refreshCenPayaApiSession(forceAuthRefresh = false): Promise<string | null> {
+function refreshCenPayaGatewaySession(forceAuthRefresh = false): Promise<string | null> {
   if (exchanging) return exchanging;
   exchanging = (async () => {
     const jwt = forceAuthRefresh
@@ -71,7 +71,7 @@ function refreshCenPayaApiSession(forceAuthRefresh = false): Promise<string | nu
       : authAccessToken || await refreshSupabaseSession();
     if (!jwt) { sessionToken = null; return null; }
     if (!API_BASE) throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL.');
-    const response = await fetch(getCenPayaApiUrl('/api/session/exchange'), {
+    const response = await fetch(getCenPayaGatewayUrl('/api/session/exchange'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${jwt}` },
       credentials: 'omit',
@@ -90,7 +90,7 @@ function refreshCenPayaApiSession(forceAuthRefresh = false): Promise<string | nu
   return exchanging;
 }
 
-export function getCenPayaApiUrl(path: string): string {
+export function getCenPayaGatewayUrl(path: string): string {
   if (!API_BASE) throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public Cloudflare Gateway URL.');
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
@@ -100,12 +100,12 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (!headers.has('Authorization')) {
-    const token = sessionToken || await refreshCenPayaApiSession();
+    const token = sessionToken || await refreshCenPayaGatewaySession();
     if (token) headers.set('Authorization', `Bearer ${token}`);
   }
   const send = async () => {
     try {
-      return await fetch(getCenPayaApiUrl(path), { ...options, headers, credentials: 'omit', cache: 'no-store' });
+      return await fetch(getCenPayaGatewayUrl(path), { ...options, headers, credentials: 'omit', cache: 'no-store' });
     } catch {
       throw new Error('Unable to reach CenPaya services. Check your connection and CenPaya Gateway configuration.');
     }
@@ -114,7 +114,7 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const callerProvidedAuthorization = new Headers(options.headers).has('Authorization');
   if (response.status === 401 && !callerProvidedAuthorization) {
     sessionToken = null;
-    const renewed = await refreshCenPayaApiSession(true);
+    const renewed = await refreshCenPayaGatewaySession(true);
     if (renewed) {
       headers.set('Authorization', `Bearer ${renewed}`);
       response = await send();
@@ -141,7 +141,7 @@ async function authVerificationRequest<T = Record<string, unknown>>(
   }
   let response: Response;
   try {
-    response = await fetch(getCenPayaApiUrl(path), {
+    response = await fetch(getCenPayaGatewayUrl(path), {
       method, headers, ...(method === 'POST' ? { body: JSON.stringify(body) } : {}), credentials: 'omit', cache: 'no-store',
     });
   } catch {
@@ -173,7 +173,7 @@ const pendingEmail = (): string => {
 };
 
 async function startSupabaseSession(): Promise<{ user: SupabaseUser }> {
-  const token = await refreshCenPayaApiSession();
+  const token = await refreshCenPayaGatewaySession();
   if (!token) throw new Error('We could not start your session. Please try again.');
   return supabaseGetCurrentUser();
 }
@@ -353,7 +353,7 @@ export async function supabaseLogout() {
   const apiToken = sessionToken;
   try {
     if (apiToken && API_BASE) {
-      await fetch(getCenPayaApiUrl('/api/session/logout'), {
+      await fetch(getCenPayaGatewayUrl('/api/session/logout'), {
         method: 'POST', headers: { Authorization: `Bearer ${apiToken}` },
         credentials: 'omit', cache: 'no-store',
       }).catch(() => undefined);
