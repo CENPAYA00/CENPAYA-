@@ -15,7 +15,7 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 [[services]]
 binding = "FINANCIAL"
-service = "cenpaya-supabase-worker"
+service = "cenpaya-supabase"
 
 # Optional KV binding template: replace with a real Cloudflare namespace id before deployment.
 # [[kv_namespaces]]
