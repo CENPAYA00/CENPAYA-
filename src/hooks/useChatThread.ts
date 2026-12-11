@@ -1,7 +1,7 @@
 /* src/hooks/useChatThread.ts */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
 import { useVoiceRecorder } from './useVoiceRecorder';
 import { useReadReceipts } from './useReadReceipts';
@@ -38,7 +38,7 @@ async function uploadChatMedia(blob: Blob, folder: string, ext: string): Promise
   form.append('file', blob, `${crypto.randomUUID()}.${ext}`);
   form.append('folder', folder);
   const token = getSupabaseAccessToken();
-  const response = await fetch(getCenPayaApiUrl('/api/chat/media'), {
+  const response = await fetch(getCenPayaGatewayUrl('/api/chat/media'), {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
