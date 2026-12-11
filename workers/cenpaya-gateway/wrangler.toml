@@ -16,9 +16,6 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Bind RATE_LIMITER using a Cloudflare Workers Rate Limiting binding before production cutover.
 # Also configure Cloudflare zone-level WAF rate-limiting rules for volumetric/API abuse protection.
 
-[[services]]
-binding = "API_CORE"
-service = "cenpaya-api"
 
 [[services]]
 binding = "AUTH"
