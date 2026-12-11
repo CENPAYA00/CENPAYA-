@@ -1,6 +1,7 @@
 name = "cenpaya-gateway"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"
+workers_dev = true
 keep_vars = true
 
 [observability]
@@ -15,7 +16,6 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Set ALLOWED_ORIGINS to exact frontend origins in Cloudflare Worker variables.
 # Bind RATE_LIMITER using a Cloudflare Workers Rate Limiting binding before production cutover.
 # Also configure Cloudflare zone-level WAF rate-limiting rules for volumetric/API abuse protection.
-
 
 [[services]]
 binding = "AUTH"
@@ -34,27 +34,5 @@ binding = "PLATFORM"
 service = "cenpaya-platform"
 
 [[services]]
-
-[[services]]
-
-[[services]]
-
-[[services]]
-
-[[services]]
-
-[[services]]
-
-[[services]]
 binding = "FINANCIAL"
 service = "cenpaya-supabase"
-
-[[services]]
-
-[[services]]
-
-[[services]]
-
-[[services]]
-
-[[services]]
