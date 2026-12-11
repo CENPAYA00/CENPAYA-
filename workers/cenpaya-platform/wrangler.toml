@@ -12,10 +12,18 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 
 # Configure secrets in Cloudflare; never commit secret values.
 # Required: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ALLOWED_ORIGINS.
-# Also preserve GEMINI_API_KEY, MEDIA_URL_SIGNING_SECRET, INTERNAL_CALL_SECRET,
-# ESCROW_INTERNAL_SECRET, VAPID keys and all existing video processor credentials.
-# Bind the existing R2 media bucket as MEDIA_BUCKET and existing KV namespace as CACHE.
-# Configure Cloudflare AI binding for AI features.
+# Also preserve GEMINI_API_KEY, SUPABASE_AI_HMAC_SECRET, SUPABASE_AI_READ_URL,
+# AI_SEARCH_NAME, MEDIA_URL_SIGNING_SECRET, INTERNAL_CALL_SECRET, ESCROW_INTERNAL_SECRET,
+# VAPID keys, Resend credentials, VIDEO_PROCESSOR_URL and VIDEO_PROCESSOR_TOKEN.
+# Bind the same existing R2 media bucket used by Social and Commerce:
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "<EXISTING_R2_BUCKET_NAME>"
+# Bind the existing KV namespace if used:
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<EXISTING_KV_NAMESPACE_ID>"
+# Configure the Cloudflare Workers AI binding below.
 
 [ai]
 binding = "AI"
