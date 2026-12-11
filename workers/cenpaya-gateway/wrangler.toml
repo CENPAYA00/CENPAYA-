@@ -26,49 +26,35 @@ binding = "SOCIAL"
 service = "cenpaya-social"
 
 [[services]]
-binding = "CHAT"
-service = "cenpaya-chat"
+binding = "COMMERCE"
+service = "cenpaya-commerce"
 
 [[services]]
-binding = "MARKETPLACE"
-service = "cenpaya-marketplace"
+binding = "PLATFORM"
+service = "cenpaya-platform"
 
 [[services]]
-binding = "STORAGE"
-service = "cenpaya-storage"
 
 [[services]]
-binding = "AI"
-service = "cenpaya-ai"
 
 [[services]]
-binding = "ADMIN"
-service = "cenpaya-admin"
 
 [[services]]
-binding = "CONTROL"
-service = "cenpaya-control"
+
+[[services]]
+
+[[services]]
 
 [[services]]
 binding = "FINANCIAL"
 service = "cenpaya-supabase"
 
 [[services]]
-binding = "GROWTH"
-service = "cenpaya-growth"
 
 [[services]]
-binding = "ESCROW"
-service = "cenpaya-escrow"
 
 [[services]]
-binding = "JOBS"
-service = "cenpaya-jobs"
 
 [[services]]
-binding = "FEED"
-service = "cenpaya-feed"
 
 [[services]]
-binding = "CACHE"
-service = "cenpaya-cache"
