@@ -25,5 +25,5 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # id = "<YOUR_KV_NAMESPACE_ID>"
 
 [[services]]
-binding = "CENPAYA_API"
+binding = "AI_WORKER"
 service = "cenpaya-ai"
