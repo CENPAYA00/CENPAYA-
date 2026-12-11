@@ -3,7 +3,7 @@
 The backend source is maintained in the 15 Worker folders. Shared TypeScript helpers live once in `workers/shared/src`; domain packages reference them instead of maintaining duplicate copies. The former `worker/` financial package is now `workers/cenpaya-supabase/`, retaining its deployed Cloudflare Worker name `cenpaya-supabase-worker`.
 
 ## Public entry
-Only `cenpaya-gateway` is intended to be public. It uses Cloudflare Service Bindings to call private Workers and retains the deployed `cenpaya-api` only as an optional, logged fallback (`LEGACY_FALLBACK=off` disables it). The full route map is in `docs/ROUTES.md`; required bindings/secrets are in `docs/CLOUDFLARE-BINDINGS.md`. The gateway's Wrangler config declares bindings for all 14 backend services.
+Only `cenpaya-gateway` is public. It uses Cloudflare Service Bindings to call private domain Workers. Unmatched routes return a JSON 404; there is no legacy API fallback. The full route map is in `docs/ROUTES.md`; required bindings/secrets are in `docs/CLOUDFLARE-BINDINGS.md`. The gateway's Wrangler config declares bindings for all 14 backend services.
 
 ## Source ownership
 - `cenpaya-auth`: Supabase session exchange, email OTP, password-reset OTP and SMS verification (Cameroon: SMSPro then Zomloa; other CEMAC countries: Termii then eSMS Africa).
@@ -26,7 +26,7 @@ Only `cenpaya-gateway` is intended to be public. It uses Cloudflare Service Bind
 Supabase remains the source of truth. KV/Redis are disposable cache only, never authoritative for wallet balances, payment confirmation or escrow ownership. R2 holds media objects and Supabase holds metadata. Tigris/Backblaze video storage integration and the 180-second video cap must be preserved by the storage migration. No production secrets, database rows, SQL migrations, fee logic or payment balances were changed by this source update.
 
 ## Deployment sequencing
-Do not change public DNS/routes or deploy the gateway until all Worker secrets/bindings and Service Bindings are configured and the CI checks pass. The deployed `cenpaya-api` remains as gateway fallback during cutover. Do not activate the `cenpaya-jobs` cron while the old API Worker cron is still active, to avoid duplicate processing.
+Do not change public DNS/routes or deploy the gateway until all Worker secrets/bindings and Service Bindings are configured and the CI checks pass. The Gateway is the only public API entry point; all domain Workers must be deployed and bound before routing production traffic. Do not activate the `cenpaya-jobs` cron while the old API Worker cron is still active, to avoid duplicate processing.
 
-## Legacy source retirement
-The `api-worker/` source directory has already been removed from `main`. Run `node scripts/check-duplicates.mjs --report` to confirm no legacy duplicate source directory remains. Keep the deployed `cenpaya-api` service and gateway `API_CORE` binding only until production logs show zero `gateway_legacy_fallback` entries for several days; then set `LEGACY_FALLBACK=off` and plan Cloudflare-side retirement separately.
+## Routing rule
+The repository contains no `api-worker/` source and the Gateway has no compatibility fallback. Every public route must have an explicit owner in `workers/cenpaya-gateway/src/routes.ts`; unknown paths return 404.
