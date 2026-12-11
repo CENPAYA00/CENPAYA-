@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabaseApiRequest, getCenPayaApiUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { ArrowLeft, Upload, FileText, X, Image as ImageIcon, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { compressImage } from '../utils/compressImage';
@@ -84,7 +84,7 @@ export default function CreateService() {
         form.append('file', file, file.name);
         form.append('folder', folder);
         const token = getSupabaseAccessToken();
-        const response = await fetch(getCenPayaApiUrl('/api/market/media'), {
+        const response = await fetch(getCenPayaGatewayUrl('/api/market/media'), {
           method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
         });
         const result = await response.json().catch(() => ({}));
