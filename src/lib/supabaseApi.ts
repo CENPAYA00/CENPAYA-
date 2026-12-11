@@ -70,7 +70,6 @@ function refreshCenPayaGatewaySession(forceAuthRefresh = false): Promise<string 
       ? await refreshSupabaseSession(true)
       : authAccessToken || await refreshSupabaseSession();
     if (!jwt) { sessionToken = null; return null; }
-    if (!API_BASE) throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL.');
     const response = await fetch(getCenPayaGatewayUrl('/api/session/exchange'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${jwt}` },
@@ -91,8 +90,9 @@ function refreshCenPayaGatewaySession(forceAuthRefresh = false): Promise<string 
 }
 
 export function getCenPayaGatewayUrl(path: string): string {
-  if (!API_BASE) throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public Cloudflare Gateway URL.');
-  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  // With no explicit base URL, Cloudflare Pages /api/* rewrites proxy to the Gateway.
+  return API_BASE ? `${API_BASE}${normalized}` : normalized;
 }
 
 /** API requests carry the current Supabase Auth access token. */
@@ -352,7 +352,7 @@ export async function supabaseUpdateProfile(input: Record<string, unknown>) {
 export async function supabaseLogout() {
   const apiToken = sessionToken;
   try {
-    if (apiToken && API_BASE) {
+    if (apiToken) {
       await fetch(getCenPayaGatewayUrl('/api/session/logout'), {
         method: 'POST', headers: { Authorization: `Bearer ${apiToken}` },
         credentials: 'omit', cache: 'no-store',
