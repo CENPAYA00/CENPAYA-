@@ -1,9 +1,7 @@
 import { isInternalPath, selectTarget, type Target } from "./routes.js";
 interface Env {
   ALLOWED_ORIGINS?: string;
-  LEGACY_FALLBACK?: string;
   RATE_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
-  API_CORE?: Fetcher;
   AUTH: Fetcher; SOCIAL: Fetcher; CHAT: Fetcher; MARKETPLACE: Fetcher; STORAGE: Fetcher; AI: Fetcher;
   ADMIN: Fetcher; CONTROL: Fetcher; FINANCIAL: Fetcher; GROWTH: Fetcher; ESCROW: Fetcher; FEED: Fetcher;
 }
@@ -48,10 +46,6 @@ export default {
     const target = selectTarget(url.pathname, request.method);
     let service: Fetcher | undefined;
     if (target) service = env[target as Target];
-    else if (env.API_CORE && env.LEGACY_FALLBACK !== "off") {
-      console.warn("gateway_legacy_fallback", request.method, url.pathname);
-      service = env.API_CORE;
-    }
     if (!service) return json({ success: false, error: "not_found" }, 404);
     try {
       const response = await service.fetch(cleanRequest(request, url.pathname));
@@ -62,7 +56,7 @@ export default {
       headers.set("Vary", "Origin");
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     } catch (error) {
-      console.error("gateway_upstream_failure", target ?? "legacy", String(error));
+      console.error("gateway_upstream_failure", target ?? "unmapped", String(error));
       return json({ success: false, error: "upstream_unavailable" }, 503);
     }
   },
