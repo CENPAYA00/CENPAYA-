@@ -1,0 +1,28 @@
+name = "cenpaya-platform"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+workers_dev = false
+keep_vars = true
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+
+# Configure secrets in Cloudflare; never commit secret values.
+# Required: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ALLOWED_ORIGINS.
+# Also preserve GEMINI_API_KEY, MEDIA_URL_SIGNING_SECRET, INTERNAL_CALL_SECRET,
+# ESCROW_INTERNAL_SECRET, VAPID keys and all existing video processor credentials.
+# Bind the existing R2 media bucket as MEDIA_BUCKET and existing KV namespace as CACHE.
+# Configure Cloudflare AI binding for AI features.
+
+[ai]
+binding = "AI"
+
+[[services]]
+binding = "FINANCIAL"
+service = "cenpaya-supabase"
+
+[triggers]
+crons = ["* * * * *"]
