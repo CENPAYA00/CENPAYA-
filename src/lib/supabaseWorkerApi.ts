@@ -1,6 +1,6 @@
 import { getSupabaseAccessToken, refreshSupabaseSession } from './supabaseApi';
 
-const API_BASE = String(import.meta.env.VITE_SUPABASE_WORKER_URL ?? '').trim().replace(/\/$/, '');
+const API_BASE = String(import.meta.env.VITE_CENPAYA_GATEWAY_URL ?? '').trim().replace(/\/$/, '');
 
 type ApiResult<T> = T & { success?: boolean; error?: string };
 
@@ -15,7 +15,7 @@ export class SupabaseWorkerError extends Error {
 
 export function getSupabaseWorkerUrl(path: string): string {
   if (!API_BASE) {
-    throw new Error('Supabase Worker is not configured. Set VITE_SUPABASE_WORKER_URL to the deployed Supabase Worker URL.');
+    throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public CenPaya Gateway URL.');
   }
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
@@ -50,13 +50,13 @@ export async function supabaseWorkerRequest<T>(path: string, options: RequestIni
   return payload;
 }
 
-const CENPAYA_API_BASE = String(import.meta.env.VITE_CENPAYA_API_URL ?? '').trim().replace(/\/$/, '');
+const CENPAYA_API_BASE = API_BASE;
 let cenpayaSessionToken = '';
 let cenpayaSessionExpiresAt = 0;
 
 function cenpayaApiUrl(path: string): string {
   if (!CENPAYA_API_BASE) {
-    throw new Error('CenPaya API is not configured. Set VITE_CENPAYA_API_URL to the deployed cenpaya-api Worker URL.');
+    throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public CenPaya Gateway URL.');
   }
   return `${CENPAYA_API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
@@ -74,7 +74,7 @@ async function getCenpayaApiSession(forceRefresh = false): Promise<string> {
       cache: 'no-store',
     });
   } catch {
-    throw new Error('Unable to reach CenPaya API services. Check the API Worker configuration and your connection.');
+    throw new Error('Unable to reach CenPaya Gateway. Check the Gateway configuration and your connection.');
   }
   const payload = await response.json().catch(() => ({})) as { success?: boolean; error?: string; token?: string; expires_in?: number };
   if (!response.ok || !payload.success || !payload.token) {
@@ -85,7 +85,7 @@ async function getCenpayaApiSession(forceRefresh = false): Promise<string> {
   return cenpayaSessionToken;
 }
 
-/** Calls the general cenpaya-api Worker using its short-lived exchanged API session. */
+/** Calls the CenPaya Gateway using its short-lived exchanged API session. */
 export async function cenpayaApiRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -96,7 +96,7 @@ export async function cenpayaApiRequest<T>(path: string, options: RequestInit = 
     try {
       response = await fetch(cenpayaApiUrl(path), { ...options, headers, credentials: 'omit', cache: 'no-store' });
     } catch {
-      throw new Error('Unable to reach CenPaya API services. Check the API Worker configuration and your connection.');
+      throw new Error('Unable to reach CenPaya Gateway. Check the Gateway configuration and your connection.');
     }
     const payload = await response.json().catch(() => ({})) as ApiResult<T>;
     if (response.status === 401 && attempt === 0) {
