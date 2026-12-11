@@ -17,7 +17,7 @@ export interface Env {
   GOOGLE_REDIRECT_URI?: string;
   FRONTEND_URL?: string;
   AI_SEARCH_NAME?: string;
-  CENPAYA_API?: Fetcher;
+  AI_WORKER?: Fetcher;
   GROWTH?: Fetcher;
   FEED?: Fetcher;
   ESCROW?: Fetcher;
