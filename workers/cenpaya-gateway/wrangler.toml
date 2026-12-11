@@ -51,7 +51,7 @@ service = "cenpaya-control"
 
 [[services]]
 binding = "FINANCIAL"
-service = "cenpaya-supabase-worker"
+service = "cenpaya-supabase"
 
 [[services]]
 binding = "GROWTH"
