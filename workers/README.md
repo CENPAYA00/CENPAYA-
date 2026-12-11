@@ -9,7 +9,7 @@ The backend is being consolidated into six deployed Cloudflare Workers. Shared T
 3. **`cenpaya-social`** — profiles, social feed, posts, community, chat, notifications and push delivery. The Chat and Feed source modules are imported by this Worker.
 4. **`cenpaya-commerce`** — marketplace, listings, order workflows, referrals, boosts, subscriptions and escrow request orchestration. It calls Financial for all money operations.
 5. **`cenpaya-supabase`** — the existing Financial Worker, retaining its deployed name for compatibility. Owns wallet, ledger, payments, provider integrations and escrow settlement authority.
-6. **`cenpaya-platform`** — media/video storage routes, AI, admin/moderation, control-plane routing, cache operations and scheduled platform processing.
+6. **`cenpaya-platform`** — media/video storage routes, AI, admin/moderation, control-plane routing, cache operations and scheduled platform processing. Its scheduled handler is ready; the cron trigger remains disabled until the old Jobs cron has been disabled.
 
 ## Source modules retained during consolidation
 
