@@ -14,10 +14,8 @@ export class SupabaseWorkerError extends Error {
 }
 
 export function getSupabaseWorkerUrl(path: string): string {
-  if (!API_BASE) {
-    throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public CenPaya Gateway URL.');
-  }
-  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return API_BASE ? `${API_BASE}${normalized}` : normalized;
 }
 
 /**
@@ -55,10 +53,8 @@ let cenpayaSessionToken = '';
 let cenpayaSessionExpiresAt = 0;
 
 function cenpayaGatewayUrl(path: string): string {
-  if (!GATEWAY_BASE) {
-    throw new Error('CenPaya Gateway is not configured. Set VITE_CENPAYA_GATEWAY_URL to the public CenPaya Gateway URL.');
-  }
-  return `${GATEWAY_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return GATEWAY_BASE ? `${GATEWAY_BASE}${normalized}` : normalized;
 }
 
 async function getGatewaySession(forceRefresh = false): Promise<string> {
