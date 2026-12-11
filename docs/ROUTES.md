@@ -18,4 +18,4 @@ Source of truth: `workers/cenpaya-gateway/src/routes.ts` and route tests in `wor
 | cenpaya-supabase-worker (financial) | remaining `/api/v1/*` (wallet, ledger, checkout, payments, me/profile, payment preferences, staff invitations) |
 | cenpaya-jobs | private cron only |
 | cenpaya-cache | private, called by other Workers |
-| legacy `cenpaya-api` | unmatched paths only while `LEGACY_FALLBACK` is not `off`; each fallback is logged |
+| unmatched paths | JSON 404 from `cenpaya-gateway`; no fallback |
