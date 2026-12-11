@@ -9759,11 +9759,6 @@ export type Database = {
         Returns: undefined
       }
       credit_wallet_topup: { Args: { p_topup_id: string }; Returns: boolean }
-      d1_dump: {
-        Args: { chunk?: number; tbl: string; where_clause?: string }
-        Returns: string
-      }
-      d1_q: { Args: { v: string }; Returns: string }
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: Json }
       engineering_admin_list: {
         Args: Record<PropertyKey, never>
