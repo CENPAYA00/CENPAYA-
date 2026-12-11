@@ -1,32 +1,29 @@
-# CenPaya backend — 15 Cloudflare Workers
+# CenPaya backend — six-Worker target
 
-The backend source is maintained in the 15 Worker folders. Shared TypeScript helpers live once in `workers/shared/src`; domain packages reference them instead of maintaining duplicate copies. The former `worker/` financial package is now `workers/cenpaya-supabase/`, retaining its deployed Cloudflare Worker name `cenpaya-supabase`.
+The backend is being consolidated into six deployed Cloudflare Workers. Shared TypeScript helpers remain in `workers/shared/src`. During the migration, the former domain folders remain as source modules so their working route handlers and background processors can be reused without rewriting business logic.
 
-## Public entry
-Only `cenpaya-gateway` is public. It uses Cloudflare Service Bindings to call private domain Workers. Unmatched routes return a JSON 404; there is no legacy API fallback. The full route map is in `docs/ROUTES.md`; required bindings/secrets are in `docs/CLOUDFLARE-BINDINGS.md`. The gateway's Wrangler config declares bindings for all 14 backend services.
+## Six deployed Workers
 
-## Source ownership
-- `cenpaya-auth`: Supabase session exchange, email OTP, password-reset OTP and SMS verification (Cameroon: SMSPro then Zomloa; other CEMAC countries: Termii then eSMS Africa).
-- `cenpaya-social`: profiles, social and community handlers.
-- `cenpaya-chat`: chat handlers (Supabase schema + Realtime transport) plus the notification center, push subscriptions and the private email-delivery endpoint.
-- `cenpaya-marketplace`: marketplace and order workflow handlers.
-- `cenpaya-storage`: media, video and video lifecycle handlers.
-- `cenpaya-ai`: AI assistant, AI indicators and search handlers.
-- `cenpaya-admin`: admin, moderation and team workspace handlers.
-- `cenpaya-control`: admin/financial control-plane facade.
-- `cenpaya-supabase`: existing financial Worker moved intact from `worker/`.
-- `cenpaya-growth`: referrals and Boosting Engine campaign lifecycle, targeting, activation/expiration and performance reporting. Payment authorization and charging remain in Financial.
-- `cenpaya-escrow`: validated product and freelance escrow request orchestration, delivery/dispute routing and protected reconciliation coordination. Financial Worker and Supabase remain the sole settlement authority.
-- `cenpaya-jobs`: scheduled video, moderation, retention, cache/media queue, escrow reconciliation and notification delivery processing. The repository schedule is assigned here; live Cloudflare cutover remains a separate deployment step.
-- `cenpaya-feed`: dedicated Feed Engine entry point, preserving organic ranking, visibility checks, engagement events and interest signals; also selects clearly labelled sponsored placements from Growth.
-- `cenpaya-cache`: private KV cache interface; KV remains non-authoritative.
-- `cenpaya-gateway`: public router, CORS and service binding dispatch.
+1. **`cenpaya-gateway`** — the only public entry point. CORS, rate limiting, route ownership and dispatch through five private Service Bindings.
+2. **`cenpaya-auth`** — Supabase Auth sessions, OTP verification, password reset and email/SMS provider delivery.
+3. **`cenpaya-social`** — profiles, social feed, posts, community, chat, notifications and push delivery. The Chat and Feed source modules are imported by this Worker.
+4. **`cenpaya-commerce`** — marketplace, listings, order workflows, referrals, boosts, subscriptions and escrow request orchestration. It calls Financial for all money operations.
+5. **`cenpaya-supabase`** — the existing Financial Worker, retaining its deployed name for compatibility. Owns wallet, ledger, payments, provider integrations and escrow settlement authority.
+6. **`cenpaya-platform`** — media/video storage routes, AI, admin/moderation, control-plane routing, cache operations and scheduled platform processing.
+
+## Source modules retained during consolidation
+
+The existing `cenpaya-chat`, `cenpaya-feed`, `cenpaya-marketplace`, `cenpaya-growth`, `cenpaya-escrow`, `cenpaya-storage`, `cenpaya-ai`, `cenpaya-admin`, `cenpaya-control`, `cenpaya-jobs` and `cenpaya-cache` folders are being used as internal code modules by the six target Workers. They must not be independently deployed after cutover. Their code is retained until the consolidated Workers pass CI and production smoke tests.
 
 ## Critical constraints
-Supabase remains the source of truth. KV/Redis are disposable cache only, never authoritative for wallet balances, payment confirmation or escrow ownership. R2 holds media objects and Supabase holds metadata. Tigris/Backblaze video storage integration and the 180-second video cap must be preserved by the storage migration. No production secrets, database rows, SQL migrations, fee logic or payment balances were changed by this source update.
 
-## Deployment sequencing
-Do not change public DNS/routes or deploy the gateway until all Worker secrets/bindings and Service Bindings are configured and the CI checks pass. The Gateway is the only public API entry point; all domain Workers must be deployed and bound before routing production traffic. Do not activate the `cenpaya-jobs` cron while the old API Worker cron is still active, to avoid duplicate processing.
+- Supabase PostgreSQL and Supabase Auth remain the only application database and identity source. No D1 database is introduced.
+- Financial is the sole authority for balances, ledger writes, payment confirmation and escrow settlement.
+- KV/Redis are disposable caches only, never authoritative for financial state.
+- Tigris remains primary video storage and Backblaze B2 remains backup. The server-side 180-second video duration cap must remain enforced by the processor.
+- Keep all existing admin, moderation, team, support-agent and operational staff features.
+- Do not delete source modules, applied migrations, live database records or Cloudflare resources until the consolidated replacement is verified.
 
-## Routing rule
-The repository contains no `api-worker/` source and the Gateway has no compatibility fallback. Every public route must have an explicit owner in `workers/cenpaya-gateway/src/routes.ts`; unknown paths return 404.
+## Deployment safety
+
+GitHub changes do not deploy Cloudflare Workers or copy secrets, R2/KV bindings, AI bindings or Service Bindings. Before production cutover, copy the existing secrets and resource bindings to the new Commerce and Platform Workers, verify the video processor URL/token, then deploy the private services and finally the Gateway. Remove old Cloudflare Worker deployments only after successful smoke tests. The Gateway is configured as the only Worker with `workers_dev = true`; private Workers use `workers_dev = false`.
