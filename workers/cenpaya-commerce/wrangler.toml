@@ -1,0 +1,19 @@
+name = "cenpaya-commerce"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+workers_dev = false
+keep_vars = true
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+
+# Secrets are configured in Cloudflare; never commit secret values.
+# Required: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ALLOWED_ORIGINS.
+# Escrow routing requires ESCROW_INTERNAL_SECRET.
+
+[[services]]
+binding = "FINANCIAL"
+service = "cenpaya-supabase"
