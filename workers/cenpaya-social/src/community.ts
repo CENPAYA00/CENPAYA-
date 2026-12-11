@@ -39,8 +39,8 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
         reason: videoBlockedReason,
       },
       ai_assistant: {
-        ready: !!env.CENPAYA_API,
-        reason: env.CENPAYA_API ? null : "The Cenpaya API service binding is not configured yet.",
+        ready: !!env.AI_WORKER,
+        reason: env.AI_WORKER ? null : "The Cenpaya API service binding is not configured yet.",
       },
     };
     return json({ success: true, data: rows.results.map(row => {
@@ -67,7 +67,7 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
       (!env.VIDEO_PROCESSOR || typeof env.VIDEO_PROCESSOR_TOKEN !== "string" || env.VIDEO_PROCESSOR_TOKEN.length < 32)) {
       return fail("Video processing is not configured. Connect the FFmpeg processor service and authentication secret first.", 409);
     }
-    if (b.is_enabled_globally && key === "ai_assistant" && !env.CENPAYA_API) {
+    if (b.is_enabled_globally && key === "ai_assistant" && !env.AI_WORKER) {
       return fail("The Cenpaya API service binding is not configured yet.", 409);
     }
     const result = await env.DB.prepare("UPDATE feature_flags SET enabled=? WHERE key=?").bind(b.is_enabled_globally ? 1 : 0, key).run();
