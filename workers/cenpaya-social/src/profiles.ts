@@ -102,14 +102,19 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
   }
   if(path==="/api/countries"&&method==="GET"){
     try{
-      const rows=await env.DB.prepare("SELECT s.country_code,s.name,s.currency_code,s.phone_prefix,s.status,c.currency_value_in_xaf,c.flag_emoji,c.regions_json,c.enabled_methods_json,c.config_version FROM supported_countries s LEFT JOIN country_configuration_projection c ON c.country_code=s.country_code WHERE s.status='active' AND (c.status IS NULL OR c.status='active') ORDER BY s.name").all<Record<string,unknown>>();
+      const rows=await env.DB.prepare("SELECT country_iso,country_iso AS country_code,name,currency_code,phone_prefix,is_active,currency_value_in_xaf,flag_emoji,regions AS regions_json,enabled_methods AS enabled_methods_json FROM supported_countries WHERE is_active=true ORDER BY name").all<Record<string,unknown>>();
+      const parseArray=(value:unknown):unknown[]=>{
+        if(Array.isArray(value))return value;
+        if(typeof value!=="string"||!value)return [];
+        try{const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:[];}catch{return [];}
+      };
       const data=rows.results.map(row=>({
         ...row,
         flag_emoji:row.flag_emoji||null,
         currency_value_in_xaf:Number(row.currency_value_in_xaf||1),
-        regions:(()=>{try{return JSON.parse(String(row.regions_json||"[]"));}catch{return [];}})(),
-        enabled_methods:(()=>{try{return JSON.parse(String(row.enabled_methods_json||"[]"));}catch{return [];}})(),
-        is_active:row.status==="active",
+        regions:parseArray(row.regions_json),
+        enabled_methods:parseArray(row.enabled_methods_json),
+        is_active:Boolean(row.is_active),
       }));
       return json({success:true,data});
     }catch{
