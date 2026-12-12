@@ -77,7 +77,7 @@ export async function handleMarketplaceRoutes(request:Request,env:Env,context:Ro
   }
   if(path==="/api/market/config"&&method==="GET"){
     const country=str(url.searchParams.get("country"),2).toUpperCase();
-    const row=country?await env.DB.prepare("SELECT country_code,currency_code,phone_prefix FROM supported_countries WHERE country_code=? AND status='active'").bind(country).first():null;
+    const row=country?await env.DB.prepare("SELECT country_iso AS country_code,currency_code,phone_prefix FROM supported_countries WHERE country_iso=? AND is_active=true").bind(country).first():null;
     return json({success:true,data:row||null});
   }
   if(path==="/api/feed"&&method==="GET"){
