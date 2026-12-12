@@ -14,10 +14,9 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Required: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ALLOWED_ORIGINS.
 # Required for listing media and AI indicators: MEDIA_URL_SIGNING_SECRET, GEMINI_API_KEY.
 # Escrow routing requires ESCROW_INTERNAL_SECRET. Preserve INTERNAL_CALL_SECRET.
-# Bind the same existing R2 media bucket as MEDIA_BUCKET (copy its exact name from Cloudflare).
-# [[r2_buckets]]
-# binding = "MEDIA_BUCKET"
-# bucket_name = "<EXISTING_R2_BUCKET_NAME>"
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "cenpaya-media"
 
 [[services]]
 binding = "FINANCIAL"

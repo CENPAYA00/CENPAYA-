@@ -15,10 +15,9 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Also preserve GEMINI_API_KEY, SUPABASE_AI_HMAC_SECRET, SUPABASE_AI_READ_URL,
 # AI_SEARCH_NAME, MEDIA_URL_SIGNING_SECRET, INTERNAL_CALL_SECRET, ESCROW_INTERNAL_SECRET,
 # VAPID keys, Resend credentials, VIDEO_PROCESSOR_URL and VIDEO_PROCESSOR_TOKEN.
-# Bind the same existing R2 media bucket used by Social and Commerce:
-# [[r2_buckets]]
-# binding = "MEDIA_BUCKET"
-# bucket_name = "<EXISTING_R2_BUCKET_NAME>"
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "cenpaya-media"
 # Bind the existing KV namespace if used:
 # [[kv_namespaces]]
 # binding = "CACHE"

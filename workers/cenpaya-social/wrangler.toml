@@ -17,10 +17,9 @@ SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 # Required where applicable: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY,
 # INTERNAL_CALL_SECRET, ALLOWED_ORIGINS.
 
-# Optional binding templates: use real Cloudflare resource identifiers before deployment.
-# [[r2_buckets]]
-# binding = "MEDIA_BUCKET"
-# bucket_name = "<YOUR_R2_BUCKET_NAME>"
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "cenpaya-media"
 # [[kv_namespaces]]
 # binding = "CACHE"
 # id = "<YOUR_KV_NAMESPACE_ID>"

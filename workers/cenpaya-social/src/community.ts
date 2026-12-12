@@ -27,10 +27,13 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
     if (!user) return fail("Unauthorized", 401);
     if (!["owner", "super_admin"].includes(user.role)) return fail("Forbidden", 403);
     const rows = await env.DB.prepare("SELECT key,enabled FROM feature_flags WHERE key IN ('voice_calls','video_posts','ai_assistant') ORDER BY key").all<{ key: string; enabled: number }>();
-    const videoReady=!!env.VIDEO_PROCESSOR && typeof env.VIDEO_PROCESSOR_TOKEN === "string" && env.VIDEO_PROCESSOR_TOKEN.length >= 32;
-    const videoBlockedReason=!env.VIDEO_PROCESSOR ? "The FFmpeg video processor service binding is not configured." :
-      !(typeof env.VIDEO_PROCESSOR_TOKEN === "string" && env.VIDEO_PROCESSOR_TOKEN.length >= 32)
-        ? "The video processor authentication secret is not configured." : null;
+    const videoProcessorConfigured = !!env.VIDEO_PROCESSOR || !!env.VIDEO_PROCESSOR_URL?.trim();
+    const videoReady = videoProcessorConfigured && typeof env.VIDEO_PROCESSOR_TOKEN === "string" && env.VIDEO_PROCESSOR_TOKEN.length >= 32;
+    const videoBlockedReason = !videoProcessorConfigured
+      ? "The FFmpeg video processor HTTPS URL or service binding is not configured."
+      : !(typeof env.VIDEO_PROCESSOR_TOKEN === "string" && env.VIDEO_PROCESSOR_TOKEN.length >= 32)
+        ? "The video processor authentication secret is not configured."
+        : null;
     const readiness: Record<string, { ready: boolean; reason: string | null }> = {
       voice_calls: { ready: true, reason: null },
       video_global: { ready: videoReady, reason: videoBlockedReason },
@@ -64,8 +67,8 @@ export async function handleCommunityRoutes(request:Request,env:Env,context:Rout
     const b = await body(request);
     if (!b || Object.keys(b).length !== 1 || typeof b.is_enabled_globally !== "boolean") return fail("Invalid feature flag value");
     if (b.is_enabled_globally && (key === "video_global" || key === "video_posts") &&
-      (!env.VIDEO_PROCESSOR || typeof env.VIDEO_PROCESSOR_TOKEN !== "string" || env.VIDEO_PROCESSOR_TOKEN.length < 32)) {
-      return fail("Video processing is not configured. Connect the FFmpeg processor service and authentication secret first.", 409);
+      (!(env.VIDEO_PROCESSOR || env.VIDEO_PROCESSOR_URL?.trim()) || typeof env.VIDEO_PROCESSOR_TOKEN !== "string" || env.VIDEO_PROCESSOR_TOKEN.length < 32)) {
+      return fail("Video processing is not configured. Connect the FFmpeg processor HTTPS URL or service binding and authentication secret first.", 409);
     }
     if (b.is_enabled_globally && key === "ai_assistant" && !env.AI_WORKER) {
       return fail("The Cenpaya API service binding is not configured yet.", 409);
