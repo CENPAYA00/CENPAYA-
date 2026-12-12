@@ -1,6 +1,7 @@
 name = "cenpaya-supabase"
 main = "src/index.ts"
 workers_dev = true
+keep_vars = true
 compatibility_date = "2026-11-20"
 compatibility_flags = ["nodejs_compat"]
 
@@ -9,6 +10,7 @@ enabled = true
 
 [vars]
 SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+CENPAYA_ORIGINS = "https://cenpaya.pages.dev"
 # Set CENPAYA_ORIGINS to exact deployed frontend origins.
 # Set SUPABASE_JWT_ALGORITHM to the active Supabase signing algorithm.
 # Set PAYMENT_ENVIRONMENT to sandbox or production.
