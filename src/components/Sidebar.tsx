@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import {
   X, User, Wallet, Store, ShoppingBag, Sparkles, Users, Bot,
   Video, Bookmark, Settings, Shield, ChevronRight,
-  MessageCircle, HeadphonesIcon, Globe, Link2, Crown, FileText, Briefcase, PlusCircle, Zap, Ticket
+  MessageCircle, HeadphonesIcon, Globe, Link2, Crown, FileText, Briefcase, Zap, Ticket
 } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { supabaseGetCurrentUser } from '../lib/supabaseApi';
@@ -164,7 +164,6 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           <Section label="Market">
             <Item icon={<Store size={18} />} label="Market" onClick={() => go('/market')} />
             <Item icon={<Briefcase size={18} />} label="Freelance Services" onClick={() => go('/services')} />
-            <Item icon={<PlusCircle size={18} />} label="Create listing" onClick={() => go('/create-listing')} />
             <Item icon={<Zap size={18} />} label="Boost" onClick={() => go('/boosted')} />
             <Item icon={<Ticket size={18} />} label="Coupons" onClick={() => go('/coupons')} />
           </Section>
