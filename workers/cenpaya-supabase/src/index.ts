@@ -18,6 +18,8 @@ function configuredOrigins(env: Env): string[] {
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
+  // Same safe default as the Gateway so a redeploy can never leave the allow-list empty.
+  if (!values.includes("https://cenpaya.pages.dev")) values.push("https://cenpaya.pages.dev");
   return [...new Set(values)];
 }
 
