@@ -695,6 +695,27 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
     return json({ success: true });
   }
 
+  if (path === "/api/me/activity" && method === "GET") {
+    if (!user) return fail("Unauthorized", 401);
+    const rows = await env.DB.prepare(`SELECT kind,title,detail,link,at FROM (
+      SELECT 'post' AS kind,'You published a post' AS title,substr(COALESCE(p.content,''),1,80) AS detail,'/post/'||p.id AS link,COALESCE(p.published_at,p.created_at) AS at
+      FROM posts p WHERE p.author_id=? AND p.deleted_at IS NULL
+      UNION ALL
+      SELECT 'comment','You commented on a post',substr(COALESCE(c.content,''),1,80),'/post/'||c.post_id,c.created_at
+      FROM post_comments c WHERE c.author_id=? AND c.deleted_at IS NULL
+      UNION ALL
+      SELECT 'follow','You followed @'||u.username,NULL,'/seller/'||u.id,f.created_at
+      FROM user_follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=?
+      UNION ALL
+      SELECT 'listing','You listed '||l.title,NULL,'/listing/'||l.id,l.created_at
+      FROM marketplace_listings l WHERE l.seller_id=? AND l.deleted_at IS NULL
+      UNION ALL
+      SELECT 'login','You signed in',NULL,NULL,s.created_at
+      FROM user_sessions s WHERE s.user_id=?
+    ) activity ORDER BY at DESC LIMIT 60`).bind(user.id, user.id, user.id, user.id, user.id).all();
+    return json({ success: true, data: rows.results });
+  }
+
   if (path === "/api/me/deactivate" && method === "POST") {
     if (!user) return fail("Unauthorized", 401);
     await env.DB.batch([

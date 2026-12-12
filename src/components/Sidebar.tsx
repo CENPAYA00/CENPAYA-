@@ -156,7 +156,6 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
 
           <Section label="My Account">
             <Item icon={<User size={18} />} label="Profile" onClick={() => go('/profile')} />
-            <Item icon={<FileText size={18} />} label="Posts" onClick={() => go('/my-posts')} />
             <Item icon={<Store size={18} />} label="My Listings" onClick={() => go('/my-listings')} />
             <Item icon={<ShoppingBag size={18} />} label="Orders" onClick={() => go('/my-orders')} />
           </Section>

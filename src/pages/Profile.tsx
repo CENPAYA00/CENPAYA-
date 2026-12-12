@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
-  Share2, Settings, Camera, Calendar, MapPin, Briefcase,
+  Share2, Camera, Calendar, MapPin, Briefcase,
   Store, ChevronRight, BadgeCheck, ShieldCheck, Star
 } from 'lucide-react';
 import { getCachedUser, setCached } from '../lib/cache';
@@ -193,9 +193,6 @@ export default function Profile() {
           <div className="flex gap-2 pb-2">
             <button onClick={handleShare} className="bg-white dark:bg-darkcard text-navy dark:text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm border border-gray-100 dark:border-darkline">
               <Share2 size={12} /> {t('share_profile')}
-            </button>
-            <button onClick={() => navigate('/settings')} className="bg-white dark:bg-darkcard text-navy dark:text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm border border-gray-100 dark:border-darkline">
-              <Settings size={12} /> {t('settings')}
             </button>
           </div>
         </div>

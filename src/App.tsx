@@ -70,6 +70,7 @@ const StaffTicketThread = lazy(() => import('./pages/StaffTicketThread'));
 const StaffReports = lazy(() => import('./pages/StaffReports'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Follow = lazy(() => import('./pages/Follow'));
+const ActivityLog = lazy(() => import('./pages/ActivityLog'));
 const SuperAdminDashboard = lazy(() => import('./pages/SuperAdminDashboard'));
 const AdminStaff = lazy(() => import('./pages/admin/AdminStaff'));
 const StaffAccept = lazy(() => import('./pages/StaffAccept'));
@@ -164,6 +165,7 @@ export default function App() {
             <Route path="/saved" element={<Saved />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/follow" element={<Follow />} />
+            <Route path="/activity" element={<ActivityLog />} />
 
             <Route path="/archive" element={<ArchivedPosts />} />
           </Route>

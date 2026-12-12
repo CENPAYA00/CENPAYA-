@@ -15,8 +15,20 @@ function cleanRequest(request: Request, path: string): Request {
   for (const name of INTERNAL_HEADERS) headers.delete(name);
   return new Request(request, { headers });
 }
+/** Adds CORS headers to every response, including Gateway-generated errors. */
+function withCors(response: Response, origin: string | null, env: Env): Response {
+  if (!origin || !origins(env).includes(origin) || response.headers.has("Access-Control-Allow-Origin")) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Access-Control-Allow-Origin", origin);
+  headers.set("Access-Control-Allow-Credentials", "true");
+  headers.append("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    return withCors(await handle(request, env), request.headers.get("Origin"), env);
+}
+async function handle(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get("Origin");
     const allowed = origins(env);
     if (origin && !allowed.includes(origin)) return json({ success: false, error: "origin_not_allowed" }, 403);
@@ -25,7 +37,7 @@ export default {
       return new Response(null, { status: 204, headers: {
         "Access-Control-Allow-Origin": origin,
         "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type,Authorization",
+        "Access-Control-Allow-Headers": request.headers.get("Access-Control-Request-Headers") || "Content-Type,Authorization",
         "Access-Control-Allow-Credentials": "true", "Access-Control-Max-Age": "86400", "Vary": "Origin",
       } });
     }
