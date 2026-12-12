@@ -116,7 +116,7 @@ export async function handleBoostCampaignRoutes(
     if (category !== null && !UUID.test(category)) return fail("Invalid target category");
     try {
       if (hasTarget && country) {
-        const supported = await env.DB.prepare("SELECT 1 FROM supported_countries WHERE country_code=? AND status='active' LIMIT 1")
+        const supported = await env.DB.prepare("SELECT 1 FROM supported_countries WHERE country_iso=? AND is_active=true LIMIT 1")
           .bind(country).first();
         if (!supported) return fail("Target country is not enabled", 409);
       }
