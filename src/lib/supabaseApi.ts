@@ -70,19 +70,28 @@ function refreshCenPayaGatewaySession(forceAuthRefresh = false): Promise<string 
       ? await refreshSupabaseSession(true)
       : authAccessToken || await refreshSupabaseSession();
     if (!jwt) { sessionToken = null; return null; }
+    
     const response = await fetch(getCenPayaGatewayUrl('/api/session/exchange'), {
       method: 'POST',
-      headers: { Authorization: `Bearer ${jwt}` },
+      headers: { 
+        Authorization: `Bearer ${jwt}`,
+        'Content-Type': 'application/json'
+      },
       credentials: 'omit',
       cache: 'no-store',
     });
+    
     const payload = await response.json().catch(() => ({})) as { success?: boolean; token?: string; error?: string };
+    
     if (!response.ok || !payload.success || !payload.token) {
+      console.error("Session Exchange Error:", payload.error || response.status);
       throw new SupabaseApiError(payload.error || `Session exchange failed (${response.status})`, response.status);
     }
+    
     sessionToken = payload.token;
     return sessionToken;
-  })().catch(() => {
+  })().catch((error) => {
+    console.error("Gateway Session Error:", error);
     sessionToken = null;
     return null;
   }).finally(() => { exchanging = null; });
