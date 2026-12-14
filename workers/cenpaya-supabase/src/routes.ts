@@ -38,107 +38,19 @@ const defineRpc = (
 // Each RPC has an exact argument contract. High-impact actions are intentionally
 // excluded from the generic gateway and must use their dedicated typed routes.
 const ADMIN_RPC_SCHEMAS: Record<string, AdminRpcSchema> = {
-  admin_add_country: defineRpc(
-    ["p_country_iso","p_currency_code","p_base_fee_pct","p_premium_fee_pct","p_withdrawal_fee_pct"], [],
-    (a) => isText(a.p_country_iso,2) && /^[A-Z]{2}$/.test(String(a.p_country_iso)) &&
-      isText(a.p_currency_code,3) && /^[A-Z]{3}$/.test(String(a.p_currency_code)) &&
-      isPercent(a.p_base_fee_pct) && isPercent(a.p_premium_fee_pct) && isPercent(a.p_withdrawal_fee_pct)),
-  admin_add_payment_method: defineRpc(["p_method_name","p_display_label"], [],
-    (a) => isText(a.p_method_name,80) && isText(a.p_display_label,120)),
-  admin_assign_role: defineRpc(["p_target_user_id","p_new_role"], [],
-    (a) => isUuid(a.p_target_user_id) && isText(a.p_new_role,40), false),
   admin_available_gains: defineRpc([], [], noArgs),
-  admin_ban_user: defineRpc(["p_target_id","p_reason"], [],
-    (a) => isUuid(a.p_target_id) && isText(a.p_reason,1000,10), false),
-  admin_escrow_action: defineRpc(["p_kind","p_id","p_action","p_reason"], [],
-    (a) => ["service","order"].includes(String(a.p_kind)) && isUuid(a.p_id) &&
-      ["release","refund","cancel","dispute"].includes(String(a.p_action)) && isText(a.p_reason,1000,10), false),
   admin_gains_breakdown: defineRpc([], [], noArgs),
-  admin_grant_membership: defineRpc(["p_target_user_id","p_reason"], [],
-    (a) => isUuid(a.p_target_user_id) && isText(a.p_reason,1000,5), false),
-  admin_grant_permission: defineRpc(["p_target_user_id","p_permission_key"], [],
-    (a) => isUuid(a.p_target_user_id) && isText(a.p_permission_key,100)),
-  admin_invite_staff: defineRpc(["p_email","p_role","p_permissions"], ["p_title","p_department","p_supervisor_id"],
-    (a) => isText(a.p_email,254) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(a.p_email)) &&
-      ["support_agent","staff_member","vice_admin"].includes(String(a.p_role)) &&
-      Array.isArray(a.p_permissions) && a.p_permissions.length <= 30 &&
-      nullableText(a.p_title,100) && nullableText(a.p_department,100) && nullableUuid(a.p_supervisor_id) &&
-      a.p_permissions.every((p) => typeof p === "string" &&
-        (a.p_role === "support_agent"
-          ? ["can_resolve_disputes","can_manage_tickets","can_review_reports","can_escalate","can_supervise_staff"].includes(p)
-          : a.p_role === "staff_member"
-            ? ["can_manage_listings","can_review_reports","can_review_kyc","can_submit_reports"].includes(p)
-            : ["can_manage_support_agents","can_manage_staff","can_manage_departments","can_manage_tasks","can_review_reports","can_manage_escalations","can_view_team_metrics","can_manage_team_communications"].includes(p)))),
-  accept_staff_invitation: defineRpc(["p_token"], [], (a) => isText(a.p_token,256,16)),
-  staff_my_profile: defineRpc([], [], noArgs),
-  staff_list_tickets: defineRpc(["p_scope"], [], (a) => ["all","mine"].includes(String(a.p_scope))),
-  staff_claim_ticket: defineRpc(["p_ticket_id"], [], (a) => isUuid(a.p_ticket_id)),
-  get_ticket_thread: defineRpc(["p_ticket_id"], [], (a) => isUuid(a.p_ticket_id)),
-  send_ticket_message: defineRpc(["p_ticket_id","p_body"], [], (a) => isUuid(a.p_ticket_id) && isText(a.p_body,10000)),
-  set_ticket_status: defineRpc(["p_ticket_id","p_status"], [], (a) => isUuid(a.p_ticket_id) && ["open","in_progress","resolved","closed"].includes(String(a.p_status))),
-  admin_set_team_member_status: defineRpc(["p_invitation_id","p_status"], [], (a) => isUuid(a.p_invitation_id) && ["active","suspended","removed"].includes(String(a.p_status))),
-  admin_update_team_permissions: defineRpc(["p_invitation_id","p_permissions"], [], (a) => isUuid(a.p_invitation_id) && Array.isArray(a.p_permissions) && a.p_permissions.length <= 30 && a.p_permissions.every(p => typeof p === "string" && isText(p,100))),
-  admin_update_team_appointment: defineRpc(["p_invitation_id","p_title","p_department","p_supervisor_id"], [], (a) => isUuid(a.p_invitation_id) && isText(a.p_title,100) && nullableText(a.p_department,100) && nullableUuid(a.p_supervisor_id)),
-  admin_upsert_team_department: defineRpc(["p_name","p_description"], [], (a) => isText(a.p_name,100) && nullableText(a.p_description,500)),
-  team_list_departments: defineRpc([], [], noArgs),
-  team_available_colleagues: defineRpc([], [], noArgs),
-  team_my_tasks: defineRpc([], [], noArgs),
-  team_assign_task: defineRpc(["p_title","p_description","p_assigned_to","p_due_at","p_department_id"], [], (a) => isText(a.p_title,160,3) && nullableText(a.p_description,5000) && isUuid(a.p_assigned_to) && nullableIsoDate(a.p_due_at) && nullableUuid(a.p_department_id)),
-  team_update_task: defineRpc(["p_task_id","p_status","p_body","p_attachment_url"], [], (a) => isUuid(a.p_task_id) && ["todo","in_progress","blocked","submitted","completed","cancelled"].includes(String(a.p_status)) && nullableText(a.p_body,5000) && nullableHttpsUrl(a.p_attachment_url)),
-  team_admin_overview: defineRpc([], [], noArgs),
-  team_create_conversation: defineRpc(["p_type","p_title","p_member_ids","p_department_id"], [], (a) => ["direct","department","announcement","escalation"].includes(String(a.p_type)) && nullableText(a.p_title,160) && isUuidArray(a.p_member_ids) && nullableUuid(a.p_department_id)),
-  team_list_conversations: defineRpc([], [], noArgs),
-  team_get_messages: defineRpc(["p_conversation_id"], [], (a) => isUuid(a.p_conversation_id)),
-  team_send_message: defineRpc(["p_conversation_id","p_body","p_attachment_url"], [], (a) => isUuid(a.p_conversation_id) && isText(a.p_body,10000) && nullableHttpsUrl(a.p_attachment_url)),
-  team_raise_escalation: defineRpc(["p_reason","p_level","p_ticket_id","p_task_id","p_assigned_to"], [], (a) => isText(a.p_reason,5000,5) && ["vice_admin","super_admin","owner"].includes(String(a.p_level)) && nullableUuid(a.p_ticket_id) && nullableUuid(a.p_task_id) && nullableUuid(a.p_assigned_to)),
-  team_list_escalations: defineRpc([], [], noArgs),
-  team_update_escalation: defineRpc(["p_id","p_status","p_note"], [], (a) => isUuid(a.p_id) && ["open","in_progress","resolved","dismissed"].includes(String(a.p_status)) && nullableText(a.p_note,5000)),
-  team_my_notifications: defineRpc(["p_limit"], [], (a) => integerIn(a.p_limit,1,100)),
-  team_mark_notification_read: defineRpc(["p_id"], [], (a) => isUuid(a.p_id)),
-  team_search_messages: defineRpc(["p_query","p_limit"], [], (a) => isText(a.p_query,100,2) && integerIn(a.p_limit,1,100)),
-  admin_call_status: defineRpc([], [], noArgs),
-  admin_video_status: defineRpc([], [], noArgs),
-  admin_set_call_host: defineRpc(["p_host"], [], (a) => isText(a.p_host,80)),
-  admin_set_video_host: defineRpc(["p_host"], [], (a) => isText(a.p_host,80)),
-  admin_toggle_calls: defineRpc(["p_enabled"], ["p_max_minutes"],
-    (a) => isBool(a.p_enabled) && (a.p_max_minutes === undefined || integerIn(a.p_max_minutes,1,120))),
-  admin_toggle_video: defineRpc(["p_enabled"], ["p_max_seconds"],
-    (a) => isBool(a.p_enabled) && (a.p_max_seconds === undefined || integerIn(a.p_max_seconds,15,600))),
-  admin_list_staff_permissions: defineRpc([], [], noArgs),
-  admin_revoke_permission: defineRpc(["p_target_user_id","p_permission_key"], [],
-    (a) => isUuid(a.p_target_user_id) && isText(a.p_permission_key,100)),
-  admin_list_invitations: defineRpc([], [], noArgs),
   admin_list_ledger: defineRpc(["p_limit","p_offset","p_flow"], [],
     (a) => integerIn(a.p_limit,1,MAX_PAGE_SIZE) && integerIn(a.p_offset,0,100_000) &&
       (a.p_flow === null || a.p_flow === "CASH_IN" || a.p_flow === "CASH_OUT")),
   admin_list_open_escrows: defineRpc(["p_limit"], [],
     (a) => integerIn(a.p_limit,1,MAX_PAGE_SIZE)),
   admin_list_providers: defineRpc([], [], noArgs),
-  admin_list_users: defineRpc(["p_search","p_role_filter","p_banned_only","p_limit","p_offset"], [],
-    (a) => (a.p_search === null || isText(a.p_search,120)) &&
-      (a.p_role_filter === null || isText(a.p_role_filter,40)) && isBool(a.p_banned_only) &&
-      integerIn(a.p_limit,1,MAX_PAGE_SIZE) && integerIn(a.p_offset,0,100_000)),
-  admin_moderate_user: defineRpc(
-    ["p_target_user_id","p_action","p_reason","p_duration_hours","p_evidence_urls","p_ip_address"], [],
-    (a) => isUuid(a.p_target_user_id) && isText(a.p_action,40) && isText(a.p_reason,1000,5) &&
-      (a.p_duration_hours === null || integerIn(a.p_duration_hours,1,87600)) &&
-      (a.p_evidence_urls === null || isStringArray(a.p_evidence_urls)) &&
-      (a.p_ip_address === null || isText(a.p_ip_address,64)), false),
   admin_money_circulation: defineRpc([], [], noArgs),
   admin_money_circulation_full: defineRpc([], [], noArgs),
   admin_remove_gateway_credentials: defineRpc(["p_provider_name"], ["p_environment"],
     (a) => isText(a.p_provider_name,80) &&
       (a.p_environment === undefined || ["sandbox","production"].includes(String(a.p_environment))), false),
-  admin_remove_support_agent: defineRpc(["p_user_id"], [],
-    (a) => isUuid(a.p_user_id), false),
-  admin_resolve_dispute: defineRpc(["p_dispute_id","p_outcome","p_notes"], [],
-    (a) => isUuid(a.p_dispute_id) && isText(a.p_outcome,40) && isText(a.p_notes,2000,5), false),
-  admin_review_kyc: defineRpc(["p_kyc_id","p_decision","p_reason"], [],
-    (a) => isUuid(a.p_kyc_id) && isText(a.p_decision,30) && isText(a.p_reason,1000,3), false),
-  admin_revoke_invitation: defineRpc(["p_id"], [],
-    (a) => isUuid(a.p_id)),
-  admin_revoke_membership: defineRpc(["p_target_id"], [],
-    (a) => isUuid(a.p_target_id), false),
   admin_set_gateway_credentials: defineRpc(
     ["p_provider_name","p_api_public_key","p_api_secret_key"], ["p_webhook_secret","p_environment"],
     (a) => isText(a.p_provider_name,80) && isText(a.p_api_public_key,2048) &&
@@ -161,23 +73,11 @@ const ADMIN_RPC_SCHEMAS: Record<string, AdminRpcSchema> = {
     (a) => isText(a.p_provider_name,80) && isBool(a.p_active)),
   admin_toggle_payment_method: defineRpc(["p_method_name","p_active"], [],
     (a) => isText(a.p_method_name,80) && isBool(a.p_active)),
-  admin_topup_my_wallet: defineRpc(["p_amount","p_reason"], [],
-    (a) => isNumericAmount(a.p_amount) && isText(a.p_reason,500,3), false),
-  admin_unban_user: defineRpc(["p_target_id"], [],
-    (a) => isUuid(a.p_target_id), false),
   admin_update_region: defineRpc(
     ["p_country_iso","p_base_fee_pct","p_premium_fee_pct","p_withdrawal_fee_pct","p_is_operational"], [],
     (a) => isText(a.p_country_iso,2) && /^[A-Z]{2}$/.test(String(a.p_country_iso)) &&
       isPercent(a.p_base_fee_pct) && isPercent(a.p_premium_fee_pct) &&
       isPercent(a.p_withdrawal_fee_pct) && isBool(a.p_is_operational)),
-  admin_withdraw_from_my_wallet: defineRpc(["p_amount","p_momo_number","p_provider"], [],
-    (a) => isNumericAmount(a.p_amount) && isText(a.p_momo_number,32,7) &&
-      ["mtn_momo","orange_money","airtel_money","moov_money"].includes(String(a.p_provider)), false),
-  admin_withdraw_gains_to_wallet: defineRpc(["p_amount"], [],
-    (a) => isNumericAmount(a.p_amount), false),
-  admin_withdraw_platform_gains: defineRpc(["p_amount","p_gateway","p_destination"], [],
-    (a) => isNumericAmount(a.p_amount) && isText(a.p_gateway,40) &&
-      isText(a.p_destination,80,5), false),
 };
 function validAdminRpcArgs(name: string, args: Record<string, unknown>): boolean {
   const schema = ADMIN_RPC_SCHEMAS[name];
