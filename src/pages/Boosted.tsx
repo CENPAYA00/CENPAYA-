@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, Store, FileText, Check, Sparkles } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { getBoostEligibility, listBoostTiers } from '../lib/boostCatalog';
 import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
@@ -58,18 +59,18 @@ export default function Boosted() {
     const load = async () => {
       setLoadError(null);
       try {
-        const [tiersRes, eligRes, listingsRes, postsRes, campaignsRes] = await Promise.all([
-          supabaseApiRequest<{ data: Tier[] }>('/api/v1/boosts/tiers').catch(() => ({ data: [] as Tier[] })),
-          supabaseApiRequest<{ data: any }>('/api/v1/boosts/eligibility').catch(() => ({ data: null })),
+        const [tiersResult, eligibilityResult, listingsRes, postsRes, campaignsRes] = await Promise.all([
+          listBoostTiers().catch(() => [] as Tier[]),
+          getBoostEligibility().catch(() => null),
           supabaseApiRequest<{ data: any[] }>('/api/market/my-listings?limit=50').catch(() => ({ data: [] })),
           supabaseApiRequest<{ data: any[] }>('/api/posts/mine?limit=50').catch(() => ({ data: [] })),
           supabaseApiRequest<{ data: Campaign[] }>('/api/v1/boosts/campaigns').catch(() => ({ data: [] as Campaign[] })),
         ]);
         
         // Sort tiers by price so they match the database order
-        const sortedTiers = (tiersRes.data || []).sort((a, b) => a.price - b.price);
+        const sortedTiers = [...(tiersResult || [])].sort((a, b) => a.price - b.price);
         setTiers(sortedTiers);
-        setElig(eligRes.data || null);
+        setElig(eligibilityResult || null);
         setCampaigns(campaignsRes.data || []);
         
         setListings((listingsRes.data || []).filter((l: any) => l.moderation_status === 'approved').map((l: any) => {
@@ -90,7 +91,7 @@ export default function Boosted() {
           };
         }));
         
-        if (!tiersRes.data?.length) setLoadError('Boost plans could not be loaded. Please try again shortly.');
+        if (!tiersResult?.length) setLoadError('Boost plans could not be loaded. Please try again shortly.');
       } catch (error) {
         console.error('[CenPaya] Boost screen load failed:', error);
         setLoadError(error instanceof Error ? error.message : 'Could not load boost options.');

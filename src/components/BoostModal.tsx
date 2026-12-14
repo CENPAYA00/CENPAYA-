@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { getBoostEligibility, listBoostTiers } from '../lib/boostCatalog';
 import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
@@ -23,15 +24,15 @@ export default function BoostModal({
     setLoadError(null);
     
     Promise.all([
-      supabaseApiRequest<{ data: Tier[] }>('/api/v1/boosts/tiers'),
-      supabaseApiRequest<{ data: any }>('/api/v1/boosts/eligibility')
-    ]).then(([tiersRes, eligRes]) => {
+      listBoostTiers(),
+      getBoostEligibility()
+    ]).then(([fetchedTiers, eligibility]) => {
       // Defensively sort tiers by price so they display in order from cheapest to most expensive
-      const fetchedTiers = (tiersRes.data || []).sort((a, b) => a.price - b.price);
-      setTiers(fetchedTiers);
-      setElig(eligRes.data);
+      const sortedTiers = [...fetchedTiers].sort((a, b) => a.price - b.price);
+      setTiers(sortedTiers);
+      setElig(eligibility);
       if (initialPlanId) {
-        const match = fetchedTiers.find((x: Tier) => x.id === initialPlanId);
+        const match = sortedTiers.find((x: Tier) => x.id === initialPlanId);
         if (match) setSelectedTier(match);
       }
     }).catch((error: unknown) => {

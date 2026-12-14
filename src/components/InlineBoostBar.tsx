@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Zap, Sparkles } from 'lucide-react';
-import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
+import { getBoostEligibility, listBoostTiers } from '../lib/boostCatalog';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
 
@@ -21,11 +21,11 @@ export function InlineBoostBar({
     if (!isOwner) return;
     setLoading(true);
     Promise.all([
-      supabaseWorkerRequest<{ data: Tier[] }>('/api/v1/boosts/tiers'),
-      supabaseWorkerRequest<{ data: any }>('/api/v1/boosts/eligibility')
+      listBoostTiers(),
+      getBoostEligibility()
     ]).then(([tiers, eligibility]) => {
-      setPlans(tiers.data || []);
-      setElig(eligibility.data);
+      setPlans(tiers || []);
+      setElig(eligibility);
     }).catch(() => {
       setPlans([]);
       setElig(null);

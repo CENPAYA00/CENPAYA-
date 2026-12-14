@@ -666,7 +666,8 @@ export async function handleAuthenticatedPaymentApi(
       const { data, error } = await db.rpc("worker_list_boost_tiers", { p_user_id: userId });
       if (error) return jsonResponse({ success: false, error: "boost_tiers_unavailable" }, 503, headers);
       return jsonResponse({ success: true, data: Array.isArray(data) ? data : [] }, 200, headers);
-    } catch {
+    } catch (error) {
+      console.error("boost_tiers_lookup_failed", error instanceof Error ? error.message : "unknown");
       return jsonResponse({ success: false, error: "boost_tiers_unavailable" }, 503, headers);
     }
   }
@@ -677,7 +678,8 @@ export async function handleAuthenticatedPaymentApi(
       const { data, error } = await db.rpc("worker_get_boost_eligibility", { p_user_id: userId });
       if (error) return jsonResponse({ success: false, error: "boost_eligibility_unavailable" }, 503, headers);
       return jsonResponse({ success: true, data }, 200, headers);
-    } catch {
+    } catch (error) {
+      console.error("boost_eligibility_lookup_failed", error instanceof Error ? error.message : "unknown");
       return jsonResponse({ success: false, error: "boost_eligibility_unavailable" }, 503, headers);
     }
   }
