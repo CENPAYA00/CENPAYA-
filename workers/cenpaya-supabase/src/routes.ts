@@ -1,6 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { jsonResponse, readJsonObject } from "./http-utils.js";
-import { readUserProfile } from "./profile.js";
+import { readFinancialAdminRole } from "./profile.js";
 import { Env } from "./env.js";
 
 type AdminRpcSchema = {
@@ -503,7 +503,7 @@ export async function handleAuthenticatedApi(
   }
 
   if (method === "GET" && path === "/api/v1/me/profile") {
-    const profile = await readUserProfile(supabase, userId);
+    const role = await readFinancialAdminRole(supabase, userId);
     return profile ? success(profile, headers) : failure("profile_not_found", 404, headers);
   }
   if (method === "GET" && path === "/api/v1/wallet") {
@@ -678,7 +678,7 @@ export async function handleAuthenticatedApi(
   }
   if (path === "/api/v1/admin/countries" || path.startsWith("/api/v1/admin/countries/")) {
     const profile = await readUserProfile(supabase, userId);
-    if (!profile || !["owner", "super_admin"].includes(String(profile.role))) return failure("not_authorized", 403, headers);
+    if (!["owner", "super_admin"].includes(String(role))) return failure("not_authorized", 403, headers);
     if (method === "GET" && path === "/api/v1/admin/countries") {
       const [{ data: countries, error: countryError }, { data: configs, error: configError }, { data: prices, error: priceError }] = await Promise.all([
         supabase.from("supported_countries").select("country_iso,name,phone_prefix,currency_code,currency_value_in_xaf,flag_emoji,regions,enabled_methods,is_active").order("name"),
