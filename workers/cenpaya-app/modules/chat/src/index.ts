@@ -1,7 +1,7 @@
 import type { Env } from "../../../../shared/src/types.js";
 import { auth } from "../../../../shared/src/auth.js";
 import { withDb } from "../../../../shared/src/worker-context.js";
-import { handleCommunityRoutes } from "../../../../cenpaya-social/src/community.js";
+import { handleCommunityRoutes } from "../../../social-src/community.js";
 import { handleNotificationRoutes } from "./notifications.js";
 import { processNotificationEmailQueue, processNotificationPushQueue } from "./notification-delivery.js";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
