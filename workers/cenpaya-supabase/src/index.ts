@@ -1,7 +1,6 @@
 import { Env } from "./env.js";
 import { authenticateSupabaseUser, IdentityError } from "./identity.js";
 import { corsHeaders, jsonResponse, originAllowed } from "./http-utils.js";
-import { checkDatabaseHealth, runDatabaseMaintenance } from "./database.js";
 import { createPublicSupabaseClient, createPaymentWorkerClient } from "./supabase.js";
 import { handleAuthenticatedApi } from "./routes.js";
 import { handleAuthenticatedPaymentApi } from "./payments.js";
@@ -55,19 +54,6 @@ export default {
       return jsonResponse({ status: "ok" }, 200, headers);
     }
 
-    if (url.pathname === "/api/v1/healthz/db" && request.method === "GET") {
-      try {
-        const healthy = await checkDatabaseHealth(createPublicSupabaseClient(env));
-        return jsonResponse(
-          { status: healthy ? "ok" : "unavailable" },
-          healthy ? 200 : 503,
-          headers,
-        );
-      } catch {
-        return jsonResponse({ status: "unavailable" }, 503, headers);
-      }
-    }
-
     if (!url.pathname.startsWith("/api/")) {
       return jsonResponse({ success: false, error: "not_found" }, 404, headers);
     }
@@ -87,14 +73,4 @@ export default {
     }
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil((async () => {
-      const report = await runDatabaseMaintenance(createPublicSupabaseClient(env));
-      console.info("scheduled_supabase_database_maintenance", JSON.stringify(report));
-      if (report.status !== "ok") {
-        console.error("scheduled_supabase_database_maintenance_failed");
-        throw new Error("scheduled_supabase_database_maintenance_failed");
-      }
-    })());
-  },
 } satisfies ExportedHandler<Env>;
