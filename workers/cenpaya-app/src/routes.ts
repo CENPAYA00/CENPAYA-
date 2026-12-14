@@ -18,6 +18,13 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
   if (is(path, "/api/admin") || is(path, "/api/team") || is(path, "/api/moderation") ||
       is(path, "/api/staff/tasks") || is(path, "/api/v1/admin") || is(path, "/api/control")) return "PLATFORM";
 
+  // App-owned media and AI capabilities must precede broad /api/me and /api/chat matches.
+  if (path === "/api/chat/media" || is(path, "/api/chat/videos") ||
+      is(path, "/api/media") || is(path, "/api/videos") || is(path, "/api/video-assets") ||
+      path === "/api/reels" || path === "/api/posts/media" || path === "/api/me/media" ||
+      path === "/api/market/media" || is(path, "/api/ai") || path === "/api/search" ||
+      /^\/api\/market\/listings\/[^/]+\/ai-indicator$/.test(path)) return "PLATFORM";
+
   // Chat is the only social capability that remains Worker-mediated.
   if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") ||
       is(path, "/api/chat") || is(path, "/api/messages")) return "CHAT";
@@ -34,13 +41,6 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
       is(path, "/api/config") || is(path, "/api/market") || is(path, "/api/marketplace") ||
       is(path, "/api/listings") || is(path, "/api/listing") || is(path, "/api/products") ||
       path === "/internal/v1/marketplace/order-events") return "FINANCIAL";
-
-  // App-owned media and AI capabilities.
-  if (path === "/api/chat/media" || is(path, "/api/chat/videos") ||
-      is(path, "/api/media") || is(path, "/api/videos") || is(path, "/api/video-assets") ||
-      path === "/api/reels" || path === "/api/posts/media" || path === "/api/me/media" ||
-      path === "/api/market/media" || is(path, "/api/ai") || path === "/api/search" ||
-      /^\/api\/market\/listings\/[^/]+\/ai-indicator$/.test(path)) return "PLATFORM";
 
   // The entire financial and escrow domain is owned by cenpaya-supabase.
   if (is(path, "/api/v1") || is(path, "/api/ads")) return "FINANCIAL";
