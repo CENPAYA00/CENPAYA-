@@ -55,20 +55,16 @@ export async function handleBoostCampaignApi(
     if (!body || Object.keys(body).some(k => !["campaign_id", "event_type", "surface"].includes(k)) ||
         !UUID.test(campaignId) || !["impression", "click"].includes(eventType) ||
         !["home_feed", "marketplace", "search", "listing_detail"].includes(surface)) return fail("Invalid campaign event", 400, headers);
-    const now = new Date().toISOString();
-    const { data: campaign, error: campaignError } = await db.from("boost_campaigns")
-      .select("id,owner_user_id,status,starts_at,ends_at,listing:listings!inner(status,moderation_status,removed_at,is_active)")
-      .eq("id", campaignId).eq("status", "active").lte("starts_at", now).gt("ends_at", now)
-      .neq("owner_user_id", userId).maybeSingle();
-    const listing = Array.isArray(campaign?.listing) ? campaign?.listing[0] : campaign?.listing;
-    if (campaignError) return fail("Campaign event could not be recorded", 503, headers);
-    if (!campaign || !listing || listing.status !== "active" || listing.moderation_status !== "approved" ||
-        listing.removed_at !== null || listing.is_active === false) return json({ success: true, recorded: false }, 200, headers);
+    // The database RLS policy validates campaign status, listing moderation,
+    // ownership and the authenticated event actor atomically at INSERT time.
     const { error } = await db.from("boost_campaign_events").insert({
       campaign_id: campaignId, user_id: userId, event_type: eventType, surface,
     });
-    if (error && error.code !== "23505") return fail("Campaign event could not be recorded", 503, headers);
-    return json({ success: true, recorded: !error }, 200, headers);
+    if (error && (error.code === "23505" || error.code === "42501")) {
+      return json({ success: true, recorded: false }, 200, headers);
+    }
+    if (error) return fail("Campaign event could not be recorded", 503, headers);
+    return json({ success: true, recorded: true }, 200, headers);
   }
 
   if (collection && method === "GET") {
