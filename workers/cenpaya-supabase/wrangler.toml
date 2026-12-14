@@ -1,6 +1,6 @@
 name = "cenpaya-supabase"
 main = "src/index.ts"
-workers_dev = true
+workers_dev = false
 keep_vars = true
 compatibility_date = "2026-11-20"
 compatibility_flags = ["nodejs_compat"]
