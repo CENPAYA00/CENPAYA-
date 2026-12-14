@@ -1,10 +1,6 @@
 import type { Env } from "../../shared/src/types.js";
-import { auth } from "../../shared/src/auth.js";
 import { withDb } from "../../shared/src/worker-context.js";
 import { selectAppTarget, type AppTarget } from "./routes.js";
-import { handleProfileRoutes } from "../../cenpaya-social/src/profiles.js";
-import { handleSocialRoutes } from "../../cenpaya-social/src/social.js";
-import { handleCommunityRoutes } from "../../cenpaya-social/src/community.js";
 import chat from "../../cenpaya-social/modules/chat/src/index.js";
 import storage from "../../cenpaya-platform/modules/storage/src/index.js";
 import ai from "../../cenpaya-platform/modules/ai/src/index.js";
@@ -95,12 +91,7 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
     return json({ success: false, error: "not_found" }, 404);
   }
 
-  const user = await auth(request, env);
-  const ctx = { url, path, method, user };
-  return await handleProfileRoutes(request, env, ctx) ??
-    await handleSocialRoutes(request, env, ctx) ??
-    await handleCommunityRoutes(request, env, ctx) ??
-    json({ success: false, error: "not_found" }, 404);
+  return json({ success: false, error: "not_found" }, 404);
 }
 async function runScheduled(env: AppEnv): Promise<void> {
   const db = withDb(env).DB;
