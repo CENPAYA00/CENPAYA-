@@ -1,68 +1,54 @@
 # cenpaya-auth
 
-**Responsibility:** CenPaya's identity gateway and independent email/SMS verification engine. Supabase remains the only identity database and password/session authority; Supabase Auth OTP generation, sending and verification are not used.
+**Responsibility:** Identity verification, password recovery, code validation, session security, and email/SMS provider delivery.
 
-## Independent verification design
+## Included features
 
-- The Worker creates cryptographically random six-digit OTPs and stores only keyed hashes in the private Supabase challenge table.
-- Codes expire after 5 minutes, are single-use, and allow at most 5 failed attempts. New codes invalidate previous codes for that user and purpose.
-- Challenge RPCs and table access are service-role only. No OTP or provider secret is returned to the browser or written to logs.
-- Per-address/account send and verify throttles are applied through the shared rate limiter.
-- Email signup accounts are created through the Supabase Auth Admin API with email confirmation disabled. The Worker sends the confirmation code directly through Resend (primary) and Brevo (fallback). After a valid code, it uses the Admin API to confirm the email.
-- Password recovery codes are also generated, stored, sent and verified by this Worker; after a valid code, the Worker updates the password through the trusted Auth Admin API. Responses do not reveal whether an email has an account.
-- SMS uses SMSPro (primary) and Zomloa (fallback). After a valid code, the Worker confirms the phone in Supabase Auth and updates the public profile.
-- Email remains the primary required verification channel for signup/login. Password login is available only after the email is confirmed. Email verification returns the user to the login screen; it does not create an implicit browser session.
-- Phone verification requires an authenticated account and the database-controlled SMS eligibility/global switch. A pending phone number is not confirmed until its OTP is successfully checked.
-- Google/OAuth identity flows and password/session issuance remain with Supabase Auth. Existing CenPaya API sessions continue to be issued by this Worker after a valid Supabase session is presented.
+- Email signup verification codes sent directly through configured email providers; Supabase Auth email OTP delivery is not used.
+- SMS verification codes sent through configured SMS providers.
+- Password-reset codes sent by email, verified by this Worker, then applied through the trusted Supabase Auth Admin API.
+- Cryptographically random six-digit codes. Only keyed hashes are stored in the private Supabase challenge ledger.
+- Codes expire after five minutes, are single-use, and allow at most five failed attempts per challenge. Issuing a replacement invalidates the previous code.
+- Per-address/account and per-IP send/verification rate limits.
+- Session exchange, validation and logout/revocation using Supabase as the identity source and Supabase PostgreSQL as the session record store.
+- Provider credentials are read only from Cloudflare Worker secrets/variables.
 
-## Required Cloudflare secrets and variables
+## Provider configuration
 
-Set these in the `cenpaya-auth` Worker dashboard. Do not put values in GitHub or share them in chat.
+Configure credentials in the Cloudflare `cenpaya-auth` Worker dashboard. Never put secrets in GitHub or frontend `VITE_*` variables.
 
-| Name | Purpose |
-| --- | --- |
-| `SUPABASE_URL` | Supabase project URL (already in Worker vars) |
-| `SUPABASE_ANON_KEY` | Validate existing user JWTs and read caller-scoped eligibility |
-| `SUPABASE_SERVICE_ROLE_KEY` | Trusted Auth Admin API and private OTP RPC access |
-| `OTP_PEPPER` | Long random secret used to hash OTPs; keep stable and private |
-| `RESEND_API_KEY`, `RESEND_FROM` | Primary email delivery |
-| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, optional `BREVO_FROM_NAME` | Email fallback |
-| `SMSPRO_API_KEY`, `SMSPRO_SENDER_ID` | Primary SMS delivery |
-| `ZOMLOA_API_KEY`, optional `ZOMLOA_SENDER_ID` | SMS fallback |
+| Provider | Cloudflare secret/variable | Purpose |
+| --- | --- | --- |
+| Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Validate identity, use trusted Auth Admin API and access private verification RPCs |
+| OTP | `OTP_PEPPER` | Secret key used to hash verification codes |
+| Resend | `RESEND_API_KEY`, `RESEND_FROM` | Primary email delivery |
+| Brevo | `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, optional `BREVO_FROM_NAME` | Email fallback |
+| SMSPro | `SMSPRO_API_KEY`, `SMSPRO_SENDER_ID` | Cameroon SMS primary |
+| Zomloa | `ZOMLOA_API_KEY`, optional `ZOMLOA_SENDER_ID` | Cameroon SMS fallback |
+| Termii | `TERMII_API_KEY`, `TERMII_SENDER_ID`, optional `TERMII_BASE_URL` | Other configured CEMAC SMS primary |
+| eSMS Africa | `ESMS_AFRICA_API_KEY`, `ESMS_AFRICA_SEND_URL`, optional `ESMS_AFRICA_SENDER_ID` | SMS fallback |
 
-At least one email provider and one SMS provider must be configured. For production resilience, configure both providers in each channel. Sender IDs must be approved by the provider/operator. Provider failure triggers the configured fallback; a provider accepting a message is treated as successful acceptance, not proof of handset delivery.
+At least one email provider and one SMS provider must be configured. Provider acceptance confirms submission, not final handset delivery.
 
-## Verification routes
+## Routes
 
-- `POST /api/auth/verification/email/signup` — creates an unconfirmed Supabase Auth user and sends an independent email OTP.
-- `POST /api/auth/verification/email/resend` — invalidates the previous challenge and sends a new code.
-- `POST /api/auth/verification/email/verify` — checks the OTP and confirms the Auth email through the trusted Admin API.
-- `POST /api/auth/verification/password/reset/send` — sends an independent password recovery code without exposing account existence.
-- `POST /api/auth/verification/password/reset/resend` — invalidates the prior code and sends a replacement.
-- `POST /api/auth/verification/password/reset/verify` — checks the recovery code and changes the password through the trusted Admin API.
-- `GET /api/auth/verification/phone/eligibility` — returns the authenticated user's SMS eligibility.
-- `POST /api/auth/verification/phone/send` — checks eligibility and sends an independent SMS OTP.
-- `POST /api/auth/verification/phone/verify` — verifies the OTP, then confirms the phone through the trusted Admin API.
-- `GET/POST /api/auth/sms-admin/settings` — Owner/Super Admin-only global SMS switch.
+- `POST /api/auth/verification/email/signup`
+- `POST /api/auth/verification/email/resend`
+- `POST /api/auth/verification/email/verify`
+- `POST /api/auth/verification/password/reset/send`
+- `POST /api/auth/verification/password/reset/resend`
+- `POST /api/auth/verification/password/reset/verify`
+- `POST /api/auth/verification/phone/send` — requires a signed-in user.
+- `POST /api/auth/verification/phone/verify` — requires a signed-in user.
+- `POST /api/session/exchange`
+- `POST /api/session/logout`
 
-## SMS eligibility
+## Security and database requirements
 
-SMS is available when at least one of these conditions is met:
-
-1. The user has an active paid subscription membership backed by a successful payment.
-2. The user qualifies for the existing marketplace Trust Rating Badge.
-3. The account is at least 365 days old and has completed 52 consecutive account-anchored weeks, with at least one recorded meaningful action in every week. Qualifying actions include publishing a post/listing, sending a substantive chat or marketplace message, commenting, placing an order, submitting a review, or sharing a post. Reactions, follows, favorites, logins, passive browsing, profile reads and page views do not count. A missed week breaks the continuous 52-week qualification. Historical qualification is only granted where verifiable event records exist.
-
-The database is authoritative for eligibility and the global switch. Only the Owner or Super Admin can change the switch. If SMS is not eligible or globally disabled, the Worker rejects the send request before contacting either SMS provider. Email verification is unaffected.
-
-## Database migration
-
-Apply `supabase/migrations/<migration-for-cenpaya-auth-owned-otp>.sql` to create the private challenge ledger and service-role-only atomic RPCs. The challenge table has RLS enabled and no browser-role grants. Never expose it through the Data API.
-
-## Security and operations
-
-- Never configure provider secrets in frontend `VITE_*` variables.
-- Never expose `SUPABASE_SERVICE_ROLE_KEY` or `OTP_PEPPER`.
-- Do not disable email confirmation in Supabase Auth globally; the Worker creates unconfirmed users and confirms them only after validating the independent OTP.
-- Keep the OTP pepper stable. Rotating it invalidates outstanding codes; rotate deliberately.
-- Provider credentials, Sender IDs and account balances are configured by the owner in Cloudflare/provider dashboards. This code change does not deploy the Worker or configure secrets.
+- Supabase Auth remains the identity and password authority. This Worker does not store passwords.
+- Verification challenge storage and RPCs must be private and service-role-only. Do not grant browser roles access to the challenge ledger.
+- Keep `OTP_PEPPER` stable and private. Rotating it invalidates outstanding codes.
+- Do not log OTP values, passwords, access tokens, service-role keys, or provider credentials.
+- Keep provider keys only in Cloudflare Worker secrets/variables.
+- Apply the matching Supabase migration for the private challenge ledger and its atomic issue/verify/user-lookup RPCs before enabling verification.
+- This repository change does not configure Cloudflare secrets or deploy the Worker.
