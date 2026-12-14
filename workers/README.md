@@ -8,13 +8,7 @@ Only these three directories are deployment targets:
 
 ## Shared application modules
 
-The existing source modules are retained in their current paths while the App Worker imports them:
-
-- `cenpaya-commerce/modules/marketplace` and `cenpaya-commerce/modules/escrow`
-- `cenpaya-social/src`, `cenpaya-social/modules/chat` and `cenpaya-social/modules/feed`
-- `cenpaya-platform/modules/admin`, `ai`, `cache`, `control`, `jobs` and `storage`
-
-These paths are source libraries only. They must not be deployed as standalone Workers. The old Gateway, Commerce, Social and Platform Wrangler configurations are retired as part of the three-Worker cutover.
+Chat, community route helpers, AI, storage/video, admin/moderation, cache, control and scheduled-job modules now live inside `cenpaya-app`. The old `cenpaya-social`, `cenpaya-commerce` and `cenpaya-platform` directories have been deleted. Social, feed and marketplace data APIs are owned by Supabase; their frontend screens remain part of the app.
 
 ## Architecture constraints
 
