@@ -80,6 +80,7 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
       return control.fetch(request, {
         FINANCIAL: env.FINANCIAL,
         ADMIN: asFetcher(inner => admin.fetch(inner, env)),
+        ESCROW: env.FINANCIAL,
       });
     }
     if (is(path, "/api/admin") || is(path, "/api/team") || is(path, "/api/moderation") ||
