@@ -1,0 +1,42 @@
+name = "cenpaya-app"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+keep_vars = true
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+# Configure ALLOWED_ORIGINS to the exact production frontend origins.
+# Keep all credentials as Cloudflare secrets; never commit secret values.
+# Required: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, INTERNAL_CALL_SECRET,
+# MEDIA_URL_SIGNING_SECRET, GEMINI_API_KEY, SUPABASE_AI_HMAC_SECRET,
+# ESCROW_INTERNAL_SECRET, VAPID keys and notification provider credentials.
+
+[[services]]
+binding = "AUTH"
+service = "cenpaya-auth"
+
+[[services]]
+binding = "FINANCIAL"
+service = "cenpaya-supabase"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "cenpaya-media"
+
+[ai]
+binding = "AI"
+
+# Add the existing KV namespace ID before deploying if cache is enabled.
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<EXISTING_KV_NAMESPACE_ID>"
+
+[triggers]
+# Preserves the existing four-hour social maintenance schedule and runs
+# platform queues through the same consolidated application Worker.
+crons = ["0 */4 * * *"]
