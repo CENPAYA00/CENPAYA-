@@ -25,3 +25,14 @@ These paths are source libraries only. They must not be deployed as standalone W
 - Preserve all existing posts, feed, chat, marketplace, admin, moderation, staff and support functionality.
 - The App Worker owns the consolidated four-hour application maintenance schedule. Financial database maintenance remains on the Financial Worker schedule.
 - Cloudflare production cutover is separate from GitHub source changes. Keep the old deployed Workers available until the new App, Auth and Financial Workers are deployed and smoke-tested; then remove the retired deployments and their public routes in Cloudflare.
+
+
+## Three-Worker ownership (main)
+
+Only these folders are deployable Worker roles:
+
+- `cenpaya-auth`: authentication and verification.
+- `cenpaya-supabase`: Supabase-backed data and financial API ownership.
+- `cenpaya-app`: application-side chat moderation, offline push delivery, media, AI, admin/moderation operations, and scheduled jobs.
+
+Social/feed and commerce/marketplace are not separate Worker roles. Their data routes are directed to the Supabase service binding. Chat remains in `cenpaya-app`: messages must be checked for blocks, spam, and banned words before persistence; push delivery is sent when the recipient is offline. The `cenpaya-social`, `cenpaya-platform`, and `cenpaya-commerce` directories are legacy source-library locations only, not independently deployed Workers.
