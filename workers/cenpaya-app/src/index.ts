@@ -1,17 +1,17 @@
 import type { Env } from "../../shared/src/types.js";
 import { withDb } from "../../shared/src/worker-context.js";
 import { selectAppTarget, type AppTarget } from "./routes.js";
-import chat from "../../cenpaya-social/modules/chat/src/index.js";
-import storage from "../../cenpaya-platform/modules/storage/src/index.js";
-import ai from "../../cenpaya-platform/modules/ai/src/index.js";
-import admin from "../../cenpaya-platform/modules/admin/src/index.js";
-import control from "../../cenpaya-platform/modules/control/src/index.js";
-import cache from "../../cenpaya-platform/modules/cache/src/index.js";
-import { processVideoQueue } from "../../cenpaya-platform/modules/storage/src/video.js";
-import { processVideoLifecycleCleanupQueue, processListingRetentionQueue } from "../../cenpaya-platform/modules/storage/src/video-lifecycle.js";
-import { processModerationQueue } from "../../cenpaya-platform/modules/admin/src/moderation.js";
-import { processNotificationEmailQueue, processNotificationPushQueue } from "../../cenpaya-social/modules/chat/src/notification-delivery.js";
-import { runSupabaseMaintenance } from "../../cenpaya-platform/modules/jobs/src/supabase-maintenance.js";
+import chat from "../modules/chat/src/index.js";
+import storage from "../modules/storage/src/index.js";
+import ai from "../modules/ai/src/index.js";
+import admin from "../modules/admin/src/index.js";
+import control from "../modules/control/src/index.js";
+import cache from "../modules/cache/src/index.js";
+import { processVideoQueue } from "../modules/storage/src/video.js";
+import { processVideoLifecycleCleanupQueue, processListingRetentionQueue } from "../modules/storage/src/video-lifecycle.js";
+import { processModerationQueue } from "../modules/admin/src/moderation.js";
+import { processNotificationEmailQueue, processNotificationPushQueue } from "../modules/chat/src/notification-delivery.js";
+import { runSupabaseMaintenance } from "../modules/jobs/src/supabase-maintenance.js";
 
 interface AppEnv extends Env {
   AUTH: Fetcher;
