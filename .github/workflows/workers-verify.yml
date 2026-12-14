@@ -20,11 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         worker:
-          - cenpaya-gateway
+          - cenpaya-app
           - cenpaya-auth
-          - cenpaya-social
-          - cenpaya-commerce
-          - cenpaya-platform
           - cenpaya-supabase
     steps:
       - uses: actions/checkout@v4
