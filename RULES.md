@@ -1,19 +1,17 @@
 # CenPaya editing rules
 
 ## 1. Protect existing work
-- Work on the existing `main`, `Api-worker`, and `migration/supabase-worker-api` branches.
-- Do not create a new working branch.
+- Work directly on the existing `main` branch. Do not create a new working branch.
 - Preserve unrelated features, routes, migrations, assets and data.
 - Do not rewrite applied migration history or commit database exports, user rows or secrets.
 - Prefer small, reviewable commits and verify each change.
 
-## 2. One backend authority
-- Supabase Auth is the only identity provider.
-- Supabase PostgreSQL is the only application database.
-- Every Worker and Edge Function must use Supabase for persistent application data.
-- Cloudflare KV and R2 are infrastructure services only; they are not alternate relational stores.
-- Do not add a second identity provider, session authority, database, profile projection or cross-database synchronization path.
-- Use canonical Supabase client and API names in all new code.
+## 2. Three-Worker architecture
+- Exactly three Workers are deployable: `cenpaya-app`, `cenpaya-auth` and `cenpaya-supabase`.
+- App is the only public API entry point.
+- Auth and Financial are private Service Binding targets.
+- Former Commerce, Social and Platform source folders are internal application modules only; do not restore their standalone Worker configurations.
+- Supabase Auth is the only identity provider. Supabase PostgreSQL is the only application database.
 
 ## 3. Authentication and authorization
 - Verify the Supabase Auth access token before trusting the caller.
@@ -28,7 +26,8 @@
 - Do not remove general staff, support-agent or vice-admin functionality when removing department-specific code.
 
 ## 5. Financial safety
-- Wallet balances, ledger, payments, orders, escrow, disputes and settlement remain in Supabase.
+- `cenpaya-supabase` owns wallet balances, ledger, deposits, withdrawals, payments, subscriptions, referrals/rewards/withdrawals, boosts/campaigns, financial configuration, orders' monetary state, escrow and settlement.
+- App may orchestrate marketplace and escrow requests, but all monetary state transitions must be authorized and performed by Financial.
 - Payment initiation and settlement must be idempotent and fail closed when rate limiting, provider credentials or required schema is unavailable.
 - Do not mark uncertain provider outcomes as completed or refund/reserve funds without a verified database transition.
 - Do not deploy payment changes until the required migrations and tests are verified.
