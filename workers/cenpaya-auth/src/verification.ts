@@ -4,11 +4,6 @@ import { digest, hmac } from "../../shared/src/security.js";
 
 type Body = Record<string, unknown>;
 type AuthUser = { id?: string; phone?: string | null; email?: string | null };
-type SmsEligibility = {
-  ok?: boolean; unlocked?: boolean; enabled?: boolean; available?: boolean; reasons?: string[];
-  membership?: { ok?: boolean }; marketplace_trust_rating_badge?: { ok?: boolean };
-  one_year_active?: { ok?: boolean }; [key: string]: unknown;
-};
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
@@ -61,12 +56,6 @@ async function currentIdentity(request: Request, env: Env): Promise<{ id: string
   const user = await response.json().catch(() => null) as AuthUser | null;
   if (!user?.id || !UUID.test(user.id)) return null;
   return { id: user.id.toLowerCase(), jwt };
-}
-async function smsEligibility(env: Env, jwt: string): Promise<SmsEligibility> {
-  const response = await authFetch(env, "/rest/v1/rpc/sms_unlock_status", { method: "POST", body: "{}" }, jwt);
-  const payload = await parse(response);
-  if (!response.ok || payload.ok !== true) throw new Error("sms_eligibility_unavailable");
-  return payload as SmsEligibility;
 }
 async function limited(env: Env, label: string, value: string, max: number, windowSeconds: number) {
   return rateLimit(env, "auth-verification:" + label + ":" + await digest(value.toLowerCase()), max, windowSeconds);
@@ -214,33 +203,7 @@ async function updateProfileVerification(env: Env, userId: string, kind: "email"
   if (!response.ok) throw new Error("profile_verification_sync_failed");
 }
 export async function handleVerificationRoutes(request: Request, env: Env, path: string, method: string): Promise<Response | null> {
-  if (!path.startsWith("/api/auth/verification/") && !path.startsWith("/api/auth/sms-admin/")) return null;
-  if (path.startsWith("/api/auth/sms-admin/")) {
-    const identity = await currentIdentity(request, env);
-    if (!identity) return fail("Sign in before managing SMS settings", 401);
-    if (path === "/api/auth/sms-admin/settings" && method === "GET") {
-      const response = await authFetch(env, "/rest/v1/rpc/admin_get_sms_verification_enabled", { method:"POST", body:"{}" }, identity.jwt);
-      const payload = await parse(response);
-      if (!response.ok || payload.ok !== true) return fail(str(payload.error,160) || "Only the Owner or Super Admin can view this setting", response.ok ? 403 : response.status);
-      return json({ success:true, ...payload });
-    }
-    if (path === "/api/auth/sms-admin/settings" && method === "POST") {
-      const body = await readBody(request);
-      if (!body || Object.keys(body).some(k=>k!=="enabled") || typeof body.enabled!=="boolean") return fail("A boolean enabled value is required");
-      const response = await authFetch(env, "/rest/v1/rpc/admin_set_app_setting", { method:"POST", body:JSON.stringify({p_key:"sms_verification_enabled",p_value:String(body.enabled)}) }, identity.jwt);
-      const payload = await parse(response);
-      if (!response.ok || payload.ok !== true) return fail(str(payload.error,160) || "Only the Owner or Super Admin can change SMS settings", response.ok ? 403 : response.status);
-      return json({success:true,...payload});
-    }
-    return fail("SMS administration route not found",404);
-  }
-  if (path === "/api/auth/verification/phone/eligibility") {
-    if (method !== "GET") return fail("Method not allowed",405);
-    const identity = await currentIdentity(request,env);
-    if (!identity) return fail("Sign in before checking SMS eligibility",401);
-    try { return json({success:true,...await smsEligibility(env,identity.jwt)}); }
-    catch { return fail("Could not check SMS verification eligibility. Please try again.",503); }
-  }
+  if (!path.startsWith("/api/auth/verification/")) return null;
   if (method !== "POST") return fail("Method not allowed",405);
   const body = await readBody(request);
   if (!body) return fail("Valid JSON body required");
@@ -326,11 +289,6 @@ export async function handleVerificationRoutes(request: Request, env: Env, path:
       const identity = await currentIdentity(request,env);
       if (!identity) return fail("Sign in before verifying a phone number",401);
       if (!env.OTP_PEPPER) return fail("The verification engine is not configured",503);
-      const eligibility = await smsEligibility(env,identity.jwt);
-      if (!eligibility.available) {
-        if (eligibility.enabled!==true) return json({success:false,code:"sms_temporarily_disabled",error:"SMS verification is not currently enabled. Email verification remains available.",eligibility},503);
-        return json({success:false,code:"sms_verification_locked",error:"SMS verification unlocks after an active paid subscription, the marketplace Trust Rating Badge, or one year of account activeness.",eligibility},403);
-      }
       if (!await limitedByIp(env,request,"phone-send",10,3600) || !await limited(env,"phone-send",identity.id,3,3600)) return fail("Too many SMS verification requests. Try again later.",429);
       const code = await createChallenge(env,identity.id,"phone_change",phone);
       await sendSms(env,phone,code);
