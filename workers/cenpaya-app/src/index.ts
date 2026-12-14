@@ -6,9 +6,6 @@ import { handleProfileRoutes } from "../../cenpaya-social/src/profiles.js";
 import { handleSocialRoutes } from "../../cenpaya-social/src/social.js";
 import { handleCommunityRoutes } from "../../cenpaya-social/src/community.js";
 import chat from "../../cenpaya-social/modules/chat/src/index.js";
-import feed from "../../cenpaya-social/modules/feed/src/index.js";
-import marketplace from "../../cenpaya-commerce/modules/marketplace/src/index.js";
-import escrow from "../../cenpaya-commerce/modules/escrow/src/index.js";
 import storage from "../../cenpaya-platform/modules/storage/src/index.js";
 import ai from "../../cenpaya-platform/modules/ai/src/index.js";
 import admin from "../../cenpaya-platform/modules/admin/src/index.js";
@@ -77,16 +74,12 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
 
   const env = { ...withDb(raw), ...raw } as AppEnv;
   if (target === "CHAT") return chat.fetch(request, env);
-  if (target === "FEED") return feed.fetch(request, env);
-  if (target === "MARKETPLACE") return marketplace.fetch(request, env);
-  if (target === "ESCROW") return escrow.fetch(request, env);
 
   if (target === "PLATFORM") {
     if (is(path, "/api/v1/admin") || is(path, "/api/control")) {
       return control.fetch(request, {
         FINANCIAL: env.FINANCIAL,
         ADMIN: asFetcher(inner => admin.fetch(inner, env)),
-        ESCROW: asFetcher(inner => escrow.fetch(inner, env)),
       });
     }
     if (is(path, "/api/admin") || is(path, "/api/team") || is(path, "/api/moderation") ||
