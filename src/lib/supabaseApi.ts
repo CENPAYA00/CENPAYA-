@@ -17,6 +17,8 @@ export type SupabaseUser = {
   country_iso?: string | null;
   email_verified: boolean;
   phone_verified: boolean;
+  is_premium: boolean;
+  is_subscribed?: boolean;
   role: string;
   onboarding_completed: boolean;
 };
