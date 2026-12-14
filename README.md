@@ -11,21 +11,22 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 
 ## Worker architecture
 
-- `main` is the source of truth for the frontend and exactly six deployable Cloudflare Workers.
-- `workers/cenpaya-gateway` is the only public API entry point.
-- The five domain Workers are private and reached through Gateway Service Bindings.
-- `workers/shared` contains shared authentication, database and runtime helpers.
-- All browser API traffic uses `VITE_CENPAYA_GATEWAY_URL`; do not configure direct public URLs for individual Workers.
+- `main` is the source of truth for the frontend and exactly three deployable Cloudflare Workers: `cenpaya-app`, `cenpaya-auth` and `cenpaya-supabase`.
+- `workers/cenpaya-app` is the only public application/API entry point. It owns social, marketplace, media, AI, moderation, administration and application background jobs.
+- `workers/cenpaya-auth` privately owns login/session exchange and email/SMS verification.
+- `workers/cenpaya-supabase` privately owns all financial APIs and operations, including wallet, ledger, payments, subscriptions, referrals/rewards/withdrawals, boosts/campaigns and financial administration.
+- `workers/shared` contains shared authentication, database and runtime helpers. Existing domain source modules are imported by `cenpaya-app`; they are not separate deployment targets.
+- All browser API traffic uses `VITE_CENPAYA_GATEWAY_URL`, now pointed directly at the public `cenpaya-app` Worker. Do not expose Auth or Financial Worker URLs to the browser.
 - Unknown API routes return 404. There is no legacy API fallback.
 
 ## Provider ownership
 
 - Brevo: Supabase SMTP provider.
-- Resend: Auth and Chat Workers for verification and notification delivery.
+- Resend: Auth for verification and App for notification delivery.
 - Tigris: primary video object storage.
 - Backblaze B2: video backup only.
-- Gemini, Workers AI and Upstash Redis: configured on the domain Workers that use them.
-- Payment provider credentials: configured as secrets in the financial Worker and stored/managed through the approved Supabase vault flow.
+- Gemini, Workers AI, KV, R2 and Upstash Redis: configured on `cenpaya-app` where used.
+- Payment provider credentials: configured as secrets on `cenpaya-supabase` and managed through the approved Supabase vault flow.
 
 ## Administration and staff
 
