@@ -502,10 +502,6 @@ export async function handleAuthenticatedApi(
     return success({ count: count || 0 }, headers);
   }
 
-  if (method === "GET" && path === "/api/v1/me/profile") {
-    const role = await readFinancialAdminRole(supabase, userId);
-    return profile ? success(profile, headers) : failure("profile_not_found", 404, headers);
-  }
   if (method === "GET" && path === "/api/v1/wallet") {
     // The live financial RPCs still mutate wallets (the XAF legacy wallet).
     // user_balances is currently an empty multi-currency table, so expose its
@@ -677,7 +673,7 @@ export async function handleAuthenticatedApi(
     return success(data || [], headers);
   }
   if (path === "/api/v1/admin/countries" || path.startsWith("/api/v1/admin/countries/")) {
-    const profile = await readUserProfile(supabase, userId);
+    const role = await readFinancialAdminRole(supabase, userId);
     if (!["owner", "super_admin"].includes(String(role))) return failure("not_authorized", 403, headers);
     if (method === "GET" && path === "/api/v1/admin/countries") {
       const [{ data: countries, error: countryError }, { data: configs, error: configError }, { data: prices, error: priceError }] = await Promise.all([
@@ -767,8 +763,8 @@ export async function handleAuthenticatedApi(
   }
 
   if (method === "GET" && path === "/api/v1/admin/regions") {
-    const profile = await readUserProfile(supabase, userId);
-    if (!profile || !["owner", "super_admin"].includes(String(profile.role))) return failure("not_authorized", 403, headers);
+    const role = await readFinancialAdminRole(supabase, userId);
+    if (!["owner", "super_admin"].includes(String(role))) return failure("not_authorized", 403, headers);
     const [{ data: countries, error: countryError }, { data: configs, error: configError }] = await Promise.all([
       supabase.from("supported_countries").select("country_iso,name,phone_prefix,currency_code,currency_value_in_xaf,flag_emoji,is_active").order("country_iso"),
       supabase.from("regional_market_configurations").select("country_iso,base_marketplace_fee_pct,premium_subscriber_fee_pct,withdrawal_fee_pct,is_operational,fee_fixed_premium,fee_fixed_base"),
