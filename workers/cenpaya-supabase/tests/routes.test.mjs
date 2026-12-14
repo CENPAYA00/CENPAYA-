@@ -101,6 +101,8 @@ void describe("CenPaya financial-only API routes", () => {
       "/api/v1/me/profile",
       "/api/v1/admin/users",
       "/api/v1/admin/security/password/status",
+      "/api/v1/admin/settings",
+      "/api/v1/admin/overview",
       "/api/v1/admin/rpc/team_update_task",
     ]) {
       const response = await handleAuthenticatedApi(
