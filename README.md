@@ -15,7 +15,7 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 - `workers/cenpaya-app` is the only public application/API entry point. It owns social, marketplace, media, AI, moderation, administration and application background jobs.
 - `workers/cenpaya-auth` privately owns login/session exchange and email/SMS verification.
 - `workers/cenpaya-supabase` privately owns all financial APIs and operations, including wallet, ledger, payments, subscriptions, referrals/rewards/withdrawals, boosts/campaigns and financial administration.
-- `workers/shared` contains shared authentication, database and runtime helpers. Existing domain source modules are imported by `cenpaya-app`; they are not separate deployment targets.
+- `workers/cenpaya-app/modules` contains the social, commerce and platform source modules bundled into the App Worker. They are not separate deployment targets. `workers/shared` contains helpers shared with the private Auth and Financial Workers.
 - All browser API traffic uses `VITE_CENPAYA_GATEWAY_URL`, now pointed directly at the public `cenpaya-app` Worker. Do not expose Auth or Financial Worker URLs to the browser.
 - Unknown API routes return 404. There is no legacy API fallback.
 
