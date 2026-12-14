@@ -1,7 +1,7 @@
 import { Env } from "./env.js";
 import { authenticateSupabaseUser, IdentityError } from "./identity.js";
 import { corsHeaders, jsonResponse, originAllowed } from "./http-utils.js";
-import { createPublicSupabaseClient, createPaymentWorkerClient } from "./supabase.js";
+import { createPaymentWorkerClient } from "./supabase.js";
 import { handleAuthenticatedApi } from "./routes.js";
 import { handleAuthenticatedPaymentApi } from "./payments.js";
 
