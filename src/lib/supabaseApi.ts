@@ -229,41 +229,6 @@ export async function supabaseVerifyOtp(identifier: string, code: string, purpos
   );
 }
 
-export type PhoneSmsEligibility = {
-  success: boolean;
-  ok: boolean;
-  unlocked: boolean;
-  enabled: boolean;
-  available: boolean;
-  reasons?: string[];
-  membership?: { ok?: boolean };
-  marketplace_trust_rating_badge?: { ok?: boolean; sales?: number; sales_needed?: number; reviews?: number; reviews_needed?: number; avg_rating?: number; rating_needed?: number };
-  one_year_active?: { ok?: boolean; account_age_days?: number; days_needed?: number; active_recently?: boolean; weeks_required?: number; weeks_completed?: number; weeks_with_activity?: number; weeks_missing?: number; last_meaningful_activity_at?: string | null; rule?: string };
-};
-
-export type SmsAdminSetting = { success: boolean; ok: boolean; enabled: boolean };
-
-export async function supabaseGetSmsAdminSetting() {
-  requireAuth();
-  return authVerificationRequest<SmsAdminSetting>(
-    '/api/auth/sms-admin/settings', {}, true, 'GET',
-  );
-}
-
-export async function supabaseSetSmsAdminSetting(enabled: boolean) {
-  requireAuth();
-  return authVerificationRequest<{ success: boolean; ok: boolean; enabled?: boolean; value?: string }>(
-    '/api/auth/sms-admin/settings', { enabled }, true,
-  );
-}
-
-export async function supabaseGetPhoneVerificationEligibility() {
-  requireAuth();
-  return authVerificationRequest<PhoneSmsEligibility>(
-    '/api/auth/verification/phone/eligibility', {}, true, 'GET',
-  );
-}
-
 export async function supabaseStartPhoneVerification(phone: string) {
   requireAuth();
   const normalized = phone.trim();
