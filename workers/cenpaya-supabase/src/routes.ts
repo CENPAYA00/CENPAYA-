@@ -1,6 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { jsonResponse, readJsonObject } from "./http-utils.js";
-import { readFinancialAdminRole } from "./profile.js";
+import { readFinancialAdminRole } from "./financial-authorization.js";
 import { Env } from "./env.js";
 
 type AdminRpcSchema = {
