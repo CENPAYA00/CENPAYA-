@@ -5,6 +5,10 @@ SUPABASE_ANON_KEY=replace-with-project-anon-or-publishable-key
 SUPABASE_JWT_ALGORITHM=HS256
 SUPABASE_JWT_SECRET=replace-with-the-projects-active-hs256-jwt-secret
 PAYMENT_ENVIRONMENT=sandbox
+ESCROW_INTERNAL_SECRET=replace-with-a-long-random-internal-secret
 
 # If the Supabase project uses RS256 or ES256, remove SUPABASE_JWT_SECRET and
 # configure SUPABASE_JWT_PRIVATE_JWK with the matching active private JWK JSON.
+
+# Provider credentials are retrieved from the protected Supabase financial credential store.
+# Never put provider secret keys in frontend variables or commit them here.
