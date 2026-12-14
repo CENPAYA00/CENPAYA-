@@ -265,12 +265,11 @@ export async function handleAuthenticatedApi(
     path === "/api/v1/wallet" ||
     path === "/api/v1/ledger" ||
     path === "/api/v1/orders" ||
+    /^\/api\/v1\/orders\/[0-9a-f-]{36}$/i.test(path) ||
     path === "/api/v1/admin/ledger" ||
     path === "/api/v1/admin/escrows" ||
     /^\/api\/v1\/admin\/escrows\/[0-9a-f-]{36}\/action$/i.test(path) ||
     /^\/api\/v1\/admin\/orders\/[0-9a-f-]{36}\/verify-delivery$/i.test(path) ||
-    path === "/api/v1/admin/settings" ||
-    path === "/api/v1/admin/overview" ||
     path === "/api/v1/admin/finance" ||
     path === "/api/v1/admin/gains" ||
     path === "/api/v1/admin/payment-methods" ||
