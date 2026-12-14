@@ -22,15 +22,15 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
     return "FINANCIAL";
   }
 
-  if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") ||
-      is(path, "/api/chat") || is(path, "/api/messages")) return "CHAT";
-  if (is(path, "/api/feed") || path === "/api/me/feed-interests") return "FEED";
-
-  // Media/video routes are handled by the application media module.
+  // Media/video routes must be checked before the broader chat route.
   if (path === "/api/chat/media" || is(path, "/api/chat/videos") ||
       is(path, "/api/media") || is(path, "/api/videos") || is(path, "/api/video-assets") ||
       path === "/api/reels" || path === "/api/posts/media" || path === "/api/me/media" ||
       path === "/api/market/media") return "PLATFORM";
+
+  if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") ||
+      is(path, "/api/chat") || is(path, "/api/messages")) return "CHAT";
+  if (is(path, "/api/feed") || path === "/api/me/feed-interests") return "FEED";
 
   if (/^\/api\/market\/listings\/[^/]+\/ai-indicator$/.test(path) ||
       is(path, "/api/ai") || path === "/api/search") return "PLATFORM";
