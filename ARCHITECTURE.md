@@ -6,33 +6,34 @@ Supabase Auth owns authentication and sessions. Supabase PostgreSQL owns every a
 
 Cloudflare services are infrastructure around Supabase, not alternate application databases. No Worker may authenticate a user through a second identity system or maintain a separate writable copy of an application profile.
 
-## Six-Worker deployment target
+## Three-Worker deployment target
 
-- `cenpaya-gateway` is the only public entry point. It routes requests to five private Workers using Cloudflare Service Bindings.
-- `cenpaya-auth` owns signup/session exchange, OTP, password reset and verification delivery.
-- `cenpaya-social` owns profiles, posts, community, chat, feed, notifications and push delivery.
-- `cenpaya-commerce` owns marketplace listings, orders, referrals, boosts, subscriptions and escrow request orchestration.
-- `cenpaya-supabase` remains the Financial Worker and sole authority for wallet, ledger, payment and escrow settlement operations.
-- `cenpaya-platform` owns media/video routes, AI, admin/moderation, control-plane routing, cache operations and scheduled platform processing.
+- `cenpaya-app` is the only public entry point. It owns social, posts, feed, chat, notifications, profiles, follows, community, marketplace, listings, order/escrow orchestration, media/video, AI, admin/moderation, staff workspace, cache and application scheduled jobs.
+- `cenpaya-auth` is private. It owns signup/session exchange, OTP, email/SMS verification, password reset and verification delivery.
+- `cenpaya-supabase` is private and is the Financial Worker. It owns wallet, ledger, deposits, withdrawals, payment authorization/provider operations, subscriptions, referral relationships/rewards/withdrawals, boost charges/campaigns, financial settings and escrow settlement.
 
-The former domain Worker code has been moved under the owning six Workers in their `modules/` directories. Those modules are bundled into their owning Worker and have no independent Wrangler deployment configurations or Worker entrypoints.
+The App Worker calls Auth and Financial through private Cloudflare Service Bindings. The browser sends all API requests to App; Auth and Financial URLs must never be exposed to browser code.
+
+## Application source modules
+
+The existing domain source modules are retained under the former Commerce, Social and Platform source paths and imported directly by `cenpaya-app`. Those paths are source libraries only: their old Worker entrypoints, Wrangler configs and deployment packages have been removed. They must not be deployed as separate Workers.
 
 ## Identity and financial security
 
-The Auth Worker verifies Supabase Auth access tokens during signup and session exchange. It issues a short-lived CenPaya API session for the domain Workers, which validate the hashed session token against `public.user_sessions` and confirm the linked account remains active. The Financial Worker verifies the Supabase Auth bearer directly with Supabase Auth and confirms the same UUID exists in `public.users`. The service-role database adapter is server-only; payment-only privileged RPCs use the Financial Worker’s authorization checks and are never exposed to the browser.
+The Auth Worker verifies Supabase Auth access tokens during signup and session exchange. It issues a short-lived CenPaya API session for application routes, which validate the hashed session token against Supabase-backed `public.user_sessions` and confirm the linked account remains active. The Financial Worker verifies the Supabase Auth bearer directly with Supabase Auth and confirms the same UUID exists in `public.users`. The service-role database adapter is server-only; payment-only privileged RPCs use the Financial Worker's authorization checks and are never exposed to the browser.
 
 Never trust user IDs, roles or permissions in request bodies. Never match or merge users by email or phone. Do not auto-create a profile during authentication.
 
-Financial is the sole authority for wallet balances, ledger writes, payment authorization, provider confirmation and escrow settlement. Commerce may request financial operations but must never independently modify balances.
+Financial is the sole authority for wallet balances, ledger writes, payment authorization, provider confirmation, referral monetary rewards/withdrawals, subscription charges, boost charges/campaigns and escrow settlement. App may orchestrate an order but must never independently modify balances or settle funds.
 
 ## Email and storage
 
 - Brevo is configured as the Supabase SMTP provider.
-- Resend is used for application verification and notification delivery.
+- Resend is used by Auth for verification and App for notification delivery.
 - Tigris is primary video storage.
 - Backblaze B2 is backup only.
 - User-uploaded videos have a strict 180-second maximum, enforced server-side and in the processor.
-- R2 remains the shared media bucket for images and attachments; its binding must be copied to Social, Commerce and Platform where their code accesses it.
+- R2 remains the media bucket for images and attachments; App uses the existing `cenpaya-media` bucket.
 
 ## Administration and staff
 
