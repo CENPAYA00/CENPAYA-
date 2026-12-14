@@ -32,8 +32,8 @@ interface AppEnv extends Env {
   MEDIA_URL_SIGNING_SECRET?: string;
   AI?: Env["AI"];
 }
-const json = (body: unknown, status = 200, headers?: HeadersInit) => new Response(JSON.stringify(body), {
-  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...Object.fromEntries(new Headers(headers).entries()) },
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 const allowedOrigins = (env: AppEnv) => {
   const values = (env.ALLOWED_ORIGINS || "").split(",").map(v => v.trim()).filter(Boolean);
