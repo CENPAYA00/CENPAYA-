@@ -1,21 +1,20 @@
 # Public route ownership
 
-Source of truth: `workers/cenpaya-gateway/src/routes.ts` and its route tests. The Gateway is the only public entry point; the five target services below are private Service Binding targets.
+Source of truth: `workers/cenpaya-app/src/routes.ts` and its route tests. `cenpaya-app` is the only public API entry point; Auth and Financial are private Service Binding targets.
 
 | Worker | Route ownership |
 |---|---|
-| `cenpaya-auth` | `/api/auth/*`, `/api/session/*` |
-| `cenpaya-social` | `/api/chat/*` (except media/video), `/api/notifications*`, `/api/push*`, `/api/feed*`, `/api/me/feed-interests`, profiles, posts (reads), follows, community, groups, saved items, legal, support and social staff routes |
-| `cenpaya-commerce` | Marketplace/listings/products, `POST /api/posts`, referrals, boosts, subscriptions, ads, product/service orders, escrow request orchestration, `/internal/v1/marketplace/order-events` |
-| `cenpaya-platform` | Media uploads/downloads, videos/reels, AI assistant/search/indicators, admin/moderation/team/control-plane routes, private cache operations and scheduled platform jobs |
-| `cenpaya-supabase` (Financial) | Remaining `/api/v1/*` financial APIs: wallet, ledger, checkout, payment methods, payment provider operations, financial profile and staff financial permissions |
-| unmatched paths | JSON 404 from `cenpaya-gateway`; no legacy API fallback |
+| `cenpaya-auth` | `/api/auth/*`, `/api/session/*`; registration/login session exchange, email and SMS verification |
+| `cenpaya-supabase` (Financial) | All financial `/api/v1/*` APIs except application-owned order/escrow orchestration: wallet, ledger, checkout, payment methods/providers, subscriptions, referrals/rewards/withdrawals, boosts/campaigns, financial profile and staff financial permissions |
+| `cenpaya-app` | Social, posts, feed, chat, notifications, profiles, follows, community, marketplace/listings, order/escrow orchestration, media/video, AI, admin/moderation, staff workspace, cache and scheduled application jobs |
+| unmatched paths | JSON 404 from `cenpaya-app`; no legacy API fallback |
 
 ## Cross-domain ownership
 
-- Marketplace listing creation remains in Commerce, but media objects are stored in the shared R2 bucket and signed media URLs are validated by the media helpers.
-- Financial remains the sole authority for wallet balances, ledger entries, payment authorization and escrow settlement.
-- Commerce routes escrow requests to the existing escrow orchestration code; it never settles funds itself.
-- Platform owns moderation processing, video processing queues, notification delivery queues, retention, cache invalidation and scheduled maintenance.
-- Social owns chat, feed, notifications and community-facing routes after consolidation; chat and feed implementations are bundled from `workers/cenpaya-social/modules/`.
-- Internal headers are preserved by Gateway only on the explicitly allow-listed internal event routes.
+- The browser sends all API traffic to `cenpaya-app`. Auth and Financial Worker URLs are never exposed to the browser.
+- Supabase PostgreSQL remains the only application database. Cloudflare KV/R2, Workers AI, Gemini and Redis are supporting infrastructure only.
+- `cenpaya-supabase` is the sole authority for wallet balances, ledger entries, payment authorization, subscription payments, referral monetary rewards/withdrawals, boost charges/campaigns and escrow settlement.
+- `cenpaya-app` may orchestrate marketplace orders and escrow requests, but it must call Financial for all monetary state transitions. It must never mutate balances or settle funds itself.
+- Tigris is primary video storage and Backblaze B2 is backup. The 180-second upload limit remains enforced by the application media pipeline.
+- App background jobs run from the consolidated App Worker; database/financial maintenance remains on the Financial Worker schedule.
+- Internal service bindings are used for Auth and Financial calls. Public clients cannot supply trusted internal headers.
