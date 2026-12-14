@@ -3,6 +3,7 @@ import { Env } from "./env.js";
 import { jsonResponse, readJsonObject } from "./http-utils.js";
 import { createPaymentWorkerClient } from "./supabase.js";
 import { dynamicPayout, dynamicStatus, dynamicTopup } from "./dynamic-gateway.js";
+import { handleBoostCampaignApi } from "./boost-campaigns.js";
 
 type Gateway = string;
 type Credentials = Record<string, unknown> & { api_public_key?: string; api_secret_key?: string; __adapter_config?: unknown };
@@ -238,7 +239,8 @@ export async function handleAuthenticatedPaymentApi(
   request: Request, userId: string, userDb: SupabaseClient, env: Env, headers: Headers,
 ): Promise<Response | null> {
   const url = new URL(request.url), method = request.method.toUpperCase();
-
+  const campaignResponse = await handleBoostCampaignApi(request, userId, userDb, headers);
+  if (campaignResponse) return campaignResponse;
 
   if (method === "GET" && url.pathname === "/api/v1/referrals") {
     const [{ data: referrals, error }, { data: profile, error: profileError }] = await Promise.all([
