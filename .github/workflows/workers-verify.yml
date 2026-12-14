@@ -30,7 +30,7 @@ jobs:
           node-version: 22.19.0
       - name: Install worker dependencies
         working-directory: workers/${{ matrix.worker }}
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Type-check worker
         working-directory: workers/${{ matrix.worker }}
         run: npm run typecheck

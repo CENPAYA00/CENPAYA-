@@ -1,32 +1,49 @@
-# CenPaya backend — exactly three deployable Cloudflare Workers
+# CenPaya backend — three deployable Cloudflare Workers
 
-Only these three directories are deployment targets:
+The only deployment targets are `cenpaya-app`, `cenpaya-auth`, and
+`cenpaya-supabase`.
 
-1. **cenpaya-app** — the sole public entry point for the frontend and all application APIs. It hosts social, posts, feed, chat, marketplace, media/video, AI, admin/moderation, staff workspace, cache and application background jobs.
-2. **cenpaya-auth** — private authentication service for Supabase Auth session exchange, email verification, SMS verification, password reset and provider delivery.
-3. **cenpaya-supabase** — private Financial service and sole owner of wallet balances, ledger, payments, subscriptions, referrals/rewards/withdrawals, boost charges/campaigns, financial configuration and settlement.
+## Worker responsibilities
 
-## Shared application modules
+### `cenpaya-app`
 
-Chat, community route helpers, AI, storage/video, admin/moderation, cache, control and scheduled-job modules now live inside `cenpaya-app`. The old `cenpaya-social`, `cenpaya-commerce` and `cenpaya-platform` directories have been deleted. Social, feed and marketplace data APIs are owned by Supabase; their frontend screens remain part of the app.
+- The single public Worker entry point for browser-to-Worker requests.
+- Chat message moderation checks and offline notification delivery; message
+  history and live delivery use Supabase Postgres and Supabase Realtime.
+- Media upload/download, video processing and lifecycle, AI features,
+  application moderation/admin tools, cache and application background jobs.
+- Forwards authentication and financial requests through private service
+  bindings. It does not perform money movements or hold payment-provider keys.
 
-## Architecture constraints
+### `cenpaya-auth`
 
-- Supabase PostgreSQL and Supabase Auth remain the only application database and identity source; no D1.
-- The browser talks only to `cenpaya-app`. Auth and Financial are private Service Binding targets.
-- All financial operations are owned by `cenpaya-supabase`. The App Worker can orchestrate an order but cannot mutate balances, issue rewards, charge boosts or settle funds.
-- Tigris is primary video storage and Backblaze B2 is backup. Preserve the server-enforced 180-second video duration cap.
-- Preserve all existing posts, feed, chat, marketplace, admin, moderation, staff and support functionality.
-- The App Worker owns the consolidated four-hour application maintenance schedule. Financial database maintenance remains on the Financial Worker schedule.
-- Cloudflare production cutover is separate from GitHub source changes. Keep the old deployed Workers available until the new App, Auth and Financial Workers are deployed and smoke-tested; then remove the retired deployments and their public routes in Cloudflare.
+- Email and SMS verification, password-reset codes, code attempt limits,
+  session exchange/security, and email/SMS provider delivery.
+- Supabase Auth remains the identity and password source of truth.
 
+### `cenpaya-supabase`
 
-## Three-Worker ownership (main)
+- The only owner of deposits, withdrawals, referral rewards/withdrawals,
+  escrow/order payments, subscriptions/membership payments and boost charges.
+- Payment-provider initiation, verification/confirmation, financial
+  authorization, ledger/settlement and all payment-provider credentials.
+- Non-financial application data is accessed from the browser through the
+  Supabase client and authenticated Supabase APIs protected by RLS.
 
-Only these folders are deployable Worker roles:
+## Shared rules
 
-- `cenpaya-auth`: authentication and verification.
-- `cenpaya-supabase`: Supabase-backed data and financial API ownership.
-- `cenpaya-app`: application-side chat moderation, offline push delivery, media, AI, admin/moderation operations, and scheduled jobs.
-
-Social/feed and commerce/marketplace are not separate Worker roles. Their data routes are directed to the Supabase service binding. Chat remains in `cenpaya-app`: messages must be checked for blocks, spam, and banned words before persistence; push delivery is sent when the recipient is offline. The `cenpaya-social`, `cenpaya-platform`, and `cenpaya-commerce` directories are legacy source-library locations only, not independently deployed Workers.
+- Supabase PostgreSQL and Supabase Auth are the only application database and
+  identity source. Do not add D1.
+- The browser uses the public `cenpaya-app` Worker for Worker-owned features.
+  Auth and Financial remain private service-binding targets.
+- The browser may access non-financial Supabase data directly only through
+  authenticated sessions, safe RPCs and RLS-protected tables/views.
+- Payment-provider credentials, wallet mutations, payment initiation,
+  confirmations and settlement stay inside `cenpaya-supabase`.
+- Keep secrets in Cloudflare Worker secrets. Never commit secret values or put
+  privileged credentials in frontend `VITE_` variables.
+- Tigris remains primary video storage and Backblaze B2 the backup. Preserve
+  the server-enforced 180-second video duration cap.
+- Keep the four-hour application maintenance schedule in `cenpaya-app`.
+- GitHub source changes do not deploy Workers or alter the live Supabase
+  database. Perform production cutover only after approval and smoke tests.

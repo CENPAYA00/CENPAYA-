@@ -9,6 +9,8 @@ enabled = true
 
 [vars]
 SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
+ALLOWED_ORIGINS = "https://cenpaya.pages.dev"
+FRONTEND_URL = "https://cenpaya.pages.dev"
 
 # Configure these as Cloudflare Worker secrets/vars; never commit secret values.
 # Required: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, OTP_PEPPER, ALLOWED_ORIGINS.

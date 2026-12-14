@@ -1,1 +1,1 @@
-export * from "../../cenpaya-platform/modules/ai/src/ai-indicator.js";
+export * from "../modules/ai/src/ai-indicator.js";

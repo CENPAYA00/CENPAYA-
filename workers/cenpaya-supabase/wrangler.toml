@@ -11,14 +11,13 @@ enabled = true
 [vars]
 SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 CENPAYA_ORIGINS = "https://cenpaya.pages.dev"
-# Set CENPAYA_ORIGINS to exact deployed frontend origins.
-# Set SUPABASE_JWT_ALGORITHM to the active Supabase signing algorithm.
-# Set PAYMENT_ENVIRONMENT to sandbox or production.
+SUPABASE_JWT_ALGORITHM = "HS256"
+# PAYMENT_ENVIRONMENT is set only in the Cloudflare dashboard (sandbox or production).
 
 
 # Configure as Cloudflare Worker secrets, never commit values:
 # SUPABASE_ANON_KEY
 # ESCROW_INTERNAL_SECRET (private Jobs -> Escrow -> Financial reconciliation call)
-# HS256: SUPABASE_JWT_SECRET
+# SUPABASE_JWT_SECRET (must match the active Supabase HS256 signing secret)
 # RS256/ES256: SUPABASE_JWT_PRIVATE_JWK
 # Optional: SUPABASE_JWT_KID
