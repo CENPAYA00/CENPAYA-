@@ -8,9 +8,8 @@ const is = (path: string, prefix: string) => path === prefix || path.startsWith(
  * Chat remains in cenpaya-app because it performs pre-save moderation and
  * offline-recipient push delivery.
  */
-export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget | null {
+export function selectAppTarget(rawPath: string, _rawMethod: string): AppTarget | null {
   const path = rawPath.replace(/\/+$/, "") || "/";
-  const method = rawMethod.toUpperCase();
 
   if (is(path, "/api/auth") || is(path, "/api/session")) return "AUTH";
 
