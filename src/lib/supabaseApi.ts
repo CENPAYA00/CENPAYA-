@@ -337,6 +337,8 @@ export async function supabaseGetCurrentUser(): Promise<{ user: SupabaseUser }> 
     country_iso: data.country_iso,
     email_verified: Boolean(data.email_verified || data.is_email_verified || authData.user.email_confirmed_at),
     phone_verified: Boolean(data.is_phone_verified),
+    is_premium: Boolean(data.is_premium),
+    is_subscribed: Boolean(data.is_premium),
     role: data.role,
     onboarding_completed: Boolean(data.onboarding_completed),
   } };
