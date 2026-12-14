@@ -252,6 +252,43 @@ export async function handleAuthenticatedApi(
   const path = normalizedAdminPath(url.pathname);
   const method = request.method.toUpperCase();
 
+  // This Worker is strictly financial. Non-financial profile, identity-admin,
+  // staff/team, moderation, support, KYC and platform-control APIs are not
+  // exposed here. Supabase RLS/RPC authorization remains authoritative.
+  const financialPath =
+    path === "/api/v1/checkout/quote" ||
+    path === "/api/v1/checkout/orders" ||
+    path === "/api/v1/checkout/service-quote" ||
+    path === "/api/v1/checkout/service-orders" ||
+    /^\/api\/v1\/service-orders\/[0-9a-f-]{36}(?:\/.*)?$/i.test(path) ||
+    path === "/api/v1/me/disputes/active-count" ||
+    path === "/api/v1/wallet" ||
+    path === "/api/v1/ledger" ||
+    path === "/api/v1/orders" ||
+    path === "/api/v1/admin/ledger" ||
+    path === "/api/v1/admin/escrows" ||
+    /^\/api\/v1\/admin\/escrows\/[0-9a-f-]{36}\/action$/i.test(path) ||
+    /^\/api\/v1\/admin\/orders\/[0-9a-f-]{36}\/verify-delivery$/i.test(path) ||
+    path === "/api/v1/admin/settings" ||
+    path === "/api/v1/admin/overview" ||
+    path === "/api/v1/admin/finance" ||
+    path === "/api/v1/admin/gains" ||
+    path === "/api/v1/admin/payment-methods" ||
+    path === "/api/v1/admin/countries" ||
+    /^\/api\/v1\/admin\/countries\/[A-Z]{2}$/.test(path) ||
+    path === "/api/v1/admin/regions" ||
+    path === "/api/v1/admin/payment-adapter" ||
+    path === "/api/v1/admin/providers" ||
+    path === "/api/v1/admin/platform-gains/withdraw" ||
+    path === "/api/v1/admin/wallet/topup" ||
+    path === "/api/v1/admin/wallet/withdraw" ||
+    path === "/api/v1/admin/gains/withdraw-to-wallet" ||
+    path === "/api/v1/admin/gateway-credentials" ||
+    path === "/api/v1/admin/gateway-credentials/remove" ||
+    /^\/api\/v1\/admin\/disputes\/[0-9a-f-]{36}\/resolve$/i.test(path) ||
+    /^\/api\/v1\/admin\/rpc\/(admin_available_gains|admin_gains_breakdown|admin_list_ledger|admin_list_open_escrows|admin_list_providers|admin_money_circulation|admin_money_circulation_full|admin_remove_gateway_credentials|admin_set_gateway_credentials|admin_set_app_setting|admin_set_provider_active|admin_toggle_payment_method|admin_update_region)$/i.test(path);
+  if (!financialPath) return failure("not_found", 404, headers);
+
   if (method === "GET" && path === "/api/v1/checkout/quote") {
     const listingId = url.searchParams.get("listing_id")?.trim() || "";
     if (!isUuid(listingId)) return failure("invalid_checkout_quote_request", 400, headers);
