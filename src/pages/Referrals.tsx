@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getMyWallet } from '../lib/walletBalance';
 import { supabaseApiRequest, supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Check, TrendingUp, Sparkles, Users, Gift, Link2, ArrowDownToLine, Smartphone } from 'lucide-react';
@@ -29,7 +30,7 @@ export default function Referrals() {
         
         const [refRes, walletRes, prefsRes] = await Promise.all([
           supabaseApiRequest<any>('/api/v1/referrals').catch(() => ({ data: null })),
-          supabaseApiRequest<any>('/api/v1/wallet').catch(() => ({ data: null })),
+          getMyWallet().then(data => ({ data })).catch(() => ({ data: null })),
           supabaseApiRequest<any>('/api/v1/me/payment-preferences').catch(() => ({ data: null })),
         ]);
 
