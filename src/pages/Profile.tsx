@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
   Share2, Camera, Calendar, MapPin, Briefcase,
@@ -78,12 +78,8 @@ export default function Profile() {
       const form = new FormData();
       form.append('file', compressed, compressed.name || `${kind}.jpg`);
       form.append('kind', kind);
-      const token = getSupabaseAccessToken();
-      const response = await fetch(getCenPayaGatewayUrl('/api/me/media'), {
-        method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.url) throw new Error(result.error || 'Upload failed');
+      const result = await supabaseApiRequest<{ url: string }>('/api/me/media', { method: 'POST', body: form });
+      if (!result.url) throw new Error('Upload failed');
       const field = kind === 'avatar' ? 'avatar_url' : 'cover_url';
       setUser((current: any) => ({ ...current, [field]: result.url }));
       setCached('home_posts', null);
