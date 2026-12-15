@@ -303,7 +303,7 @@ export async function supabaseGetCurrentUser(): Promise<{ user: SupabaseUser }> 
   return { user: {
     id: data.id,
     username: data.username,
-    display_name: String(metadata.display_name || data.username || ''),
+    display_name: String(metadata.display_name || data.display_name || data.username || ''),
     email: data.email || authData.user.email || null,
     phone: data.phone,
     country_iso: data.country_iso,
