@@ -330,23 +330,23 @@ export default function Boosted() {
         </div>
       )}
 
-      {selected && selectedTier && (
+      {selectedTier && (
         <div className="fixed bottom-[90px] left-0 right-0 px-4 z-50 pointer-events-none">
           <div className="bg-white dark:bg-darkcard rounded-[20px] shadow-[0_8px_30px_rgba(0,0,0,0.15)] p-4 max-w-[600px] mx-auto border border-gray-100 dark:border-darkline pointer-events-auto">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <p className="text-[15px] font-bold text-navy dark:text-white">{selectedTier.label} · {selectedTier.duration_days}d</p>
-                <p className="text-[12px] text-mute mt-0.5">Targeting: {selectedTier.scope}</p>
+                <p className="text-[12px] text-mute mt-0.5">{selected ? `Targeting: ${selectedTier.scope}` : "Choose a listing below to continue."}</p>
               </div>
               <p className="text-[18px] font-bold text-[#12935a]">{selectedTier.price.toLocaleString()} XAF</p>
             </div>
             {isFreeEligible ? (
-              <button onClick={() => purchase(true)} disabled={busy} className="w-full bg-[#12935a] text-white font-bold py-3.5 rounded-[14px] text-[15px] disabled:opacity-50 active:scale-95 transition-transform">
-                {busy ? 'Processing...' : 'Use free premium boost'}
+              <button onClick={() => purchase(true)} disabled={busy || !selected} className="w-full bg-[#12935a] text-white font-bold py-3.5 rounded-[14px] text-[15px] disabled:opacity-50 active:scale-95 transition-transform">
+                {busy ? 'Processing...' : selected ? 'Use free premium boost' : 'Choose a listing to continue'}
               </button>
             ) : (
-              <button onClick={() => purchase(false)} disabled={busy} className="w-full bg-[#12935a] text-white font-bold py-3.5 rounded-[14px] text-[15px] disabled:opacity-50 active:scale-95 transition-transform">
-                {busy ? 'Processing...' : `Pay ${selectedTier.price.toLocaleString()} XAF from wallet`}
+              <button onClick={() => purchase(false)} disabled={busy || !selected} className="w-full bg-[#12935a] text-white font-bold py-3.5 rounded-[14px] text-[15px] disabled:opacity-50 active:scale-95 transition-transform">
+                {busy ? 'Processing...' : selected ? `Pay ${selectedTier.price.toLocaleString()} XAF from wallet` : 'Choose a listing to continue'}
               </button>
             )}
           </div>
