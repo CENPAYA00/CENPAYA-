@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { listCountries } from '../lib/countries';
 import { useNavigate } from 'react-router-dom';
 import { supabaseApiRequest, supabaseUpdateProfile } from '../lib/supabaseApi';
 import { ArrowRight, Phone } from 'lucide-react';
@@ -24,7 +25,7 @@ export default function Onboarding() {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    supabaseApiRequest<{ data: Country[] }>('/api/countries').then(({ data }) => {
+    listCountries().then(data => ({ data })).then(({ data }) => {
       setCountries(data || []);
       if (data?.length && !data.some(item => item.country_code === 'CM')) setCountry(data[0].country_code);
     }).catch(error => setErrorMsg(error instanceof Error ? error.message : 'Unable to load supported countries.'));
