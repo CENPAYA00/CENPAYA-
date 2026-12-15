@@ -147,9 +147,9 @@ export default function CreatePost() {
         content: content.trim() || null,
         post_type: urls.length > 0 ? 'image' : 'text',
         visibility: 'public',
-        status: 'published',
+        status: 'draft',
         comments_enabled: true,
-        published_at: new Date().toISOString(),
+        published_at: null,
         background_id: isColorActive ? bg.id : null,
         feeling: feeling?.option.label || null,
         feeling_emoji: feeling?.option.emoji || null,
@@ -177,6 +177,11 @@ export default function CreatePost() {
         );
         if (error) throw new Error(error.message);
       }
+      const { error: publishError } = await supabase.from('posts').update({
+        status: 'published',
+        published_at: new Date().toISOString(),
+      }).eq('id', createdPost.id).eq('author_id', authData.user.id);
+      if (publishError) throw new Error(publishError.message);
       
       setCached('home_posts_for_you', null);
       setCached('home_posts_following', null);
