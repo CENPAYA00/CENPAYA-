@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { listCountries } from '../lib/countries';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, User, Mail, Phone, MapPin, Info, Crown, Calendar } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
@@ -43,7 +44,7 @@ export default function SettingsPersonal() {
       try {
         const [profileResult, countryResult] = await Promise.all([
           supabaseApiRequest<{ data: any }>('/api/me/personal-details'),
-          supabaseApiRequest<{ data: any[] }>('/api/countries'),
+          listCountries().then(data => ({ data })),
         ]);
         const countryData = (countryResult.data || []).map((c: any) => ({
           ...c, code: c.country_code || c.code, phone_prefix: c.phone_prefix || '',
