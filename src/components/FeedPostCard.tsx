@@ -5,6 +5,7 @@ import {
   Bookmark, EyeOff, Flag, Download, Link as LinkIcon, Crown, AtSign, Globe, Folder, FolderPlus
 } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { savePostToFolder } from '../lib/postInteractions';
 import ImageGrid from './ImageGrid';
 import DocumentCard from './DocumentCard';
 import ReportSheet from './ReportSheet';
@@ -166,7 +167,7 @@ export default function FeedPostCard({
     finally { setSaveFoldersLoading(false); }
   };
   const saveIntoFolder = async (folderId:string) => {
-    try { await supabaseApiRequest('/api/posts/'+encodeURIComponent(post.id)+'/save',{method:'POST',body:JSON.stringify({folder_id:folderId})}); onSaveToFolder?.(post.id,folderId); setShowSaveFolders(false); showToast('Saved to folder'); }
+    try { await savePostToFolder(post.id, folderId, currentUserId || undefined); onSaveToFolder?.(post.id,folderId); setShowSaveFolders(false); showToast('Saved to folder'); }
     catch (error:any) { showToast(error.message||'Could not save to folder'); }
   };
 
