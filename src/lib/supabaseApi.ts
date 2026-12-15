@@ -111,8 +111,9 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const normalizedPath = path.split('?')[0];
-  const financialRequest = normalizedPath === '/api/v1' || normalizedPath.startsWith('/api/v1/') ||
-    normalizedPath === '/api/ads' || normalizedPath.startsWith('/api/ads/');
+  const financialRequest = (normalizedPath === '/api/v1' || normalizedPath.startsWith('/api/v1/') ||
+    normalizedPath === '/api/ads' || normalizedPath.startsWith('/api/ads/')) &&
+    !normalizedPath.startsWith('/api/v1/admin');
   const getRequestToken = (force = false) => financialRequest
     ? refreshSupabaseSession(force)
     : force ? refreshCenPayaGatewaySession(true) : sessionToken || refreshCenPayaGatewaySession();
