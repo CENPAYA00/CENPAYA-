@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getMyWallet } from '../lib/walletBalance';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Smartphone, AlertCircle, Check } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
@@ -25,7 +26,7 @@ export default function ReferralWithdraw() {
       const me = await getCachedUser();
       if (!me) return;
       const [walletRes, profileRes] = await Promise.all([
-        supabaseWorkerRequest<{ data: { referral_earnings_available?: number } }>('/api/v1/wallet'),
+        getMyWallet().then(data => ({ data })),
         supabaseApiRequest<{ data: any }>('/api/me/personal-details'),
       ]);
       const profile = profileRes.data;
