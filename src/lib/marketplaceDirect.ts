@@ -62,7 +62,7 @@ export async function getMyMarketplaceListings(userId: string, kind: 'products' 
 export async function createMarketplaceListing(userId: string, values: Record<string, unknown>) {
   if (!userId) throw new Error('Please sign in again.');
   const { data, error } = await supabase.from('marketplace_listings')
-    .insert({ id: crypto.randomUUID(), seller_id: userId, ...values })
+    .insert({ ...values, id: crypto.randomUUID(), seller_id: userId })
     .select('id')
     .single();
   if (error) throw new Error(error.message);
