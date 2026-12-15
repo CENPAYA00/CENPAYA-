@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { getCachedUser, setCached } from '../lib/cache';
-import { ArrowLeft, Image as ImageIcon, X, Palette, Smile, Video, FileText, Zap } from 'lucide-react';
+import { ArrowLeft, Image as ImageIcon, X, Palette, Smile, Video, FileText } from 'lucide-react';
 import { compressImage } from '../utils/compressImage';
 import { BACKGROUNDS, getBackground } from '../lib/postBackgrounds';
 import { useI18n } from '../contexts/i18n';
@@ -133,7 +133,7 @@ export default function CreatePost() {
           if (status.data.status === 'failed') throw new Error('Video processing failed. Your original upload is retained.');
         }
         if (!ready) throw new Error('Video is still processing. Return to Reels later; do not upload it again.');
-        const published = await supabaseApiRequest<{ data: { post_id: string } }>('/api/videos/publish', { method: 'POST', body: JSON.stringify({ video_id: uploadedVideoId, content: content.trim() }) });
+        await supabaseApiRequest('/api/videos/publish', { method: 'POST', body: JSON.stringify({ video_id: uploadedVideoId, content: content.trim() }) });
         setCached('home_posts_for_you', null);
         setCached('home_posts_following', null);
         navigate('/reels');
