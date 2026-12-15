@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { ArrowLeft, Upload, FileText, X, Image as ImageIcon, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
+import { supabase } from '../lib/supabase';
+import { createMarketplaceListing, getListingCategories } from '../lib/marketplaceDirect';
 import { compressImage } from '../utils/compressImage';
 import { useI18n } from '../contexts/i18n';
 import Select from '../components/Select';
@@ -37,10 +39,12 @@ export default function CreateService() {
 
   useEffect(() => {
     let active = true;
-    supabaseApiRequest<{data:Array<{id:string;name:string;category_type:string}>}>('/api/market/categories')
-      .then(({data}) => {
+    getListingCategories()
+      .then(rows => {
         if (!active) return;
-        const available = (data || []).filter(row => row.category_type === 'service' || row.category_type === 'both');
+        const available = rows
+          .filter(row => row.listing_type === 'service' || row.listing_type === 'both')
+          .map(row => ({ id: row.id, name: row.display_name }));
         setCategories(available);
         setCategory(current => current || available[0]?.id || '');
       })
@@ -78,6 +82,8 @@ export default function CreateService() {
     try {
       const user = await getCachedUser();
       if (!user) throw new Error('Not logged in');
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error('Please sign in again before publishing.');
 
       const uploadFile = async (file: File, folder: string) => {
         const form = new FormData();
@@ -97,28 +103,30 @@ export default function CreateService() {
       for (const doc of docs) docUrls.push(await uploadFile(doc, 'services/documents'));
 
       const finalPrice = usePriceRange ? Number(priceMin) : Number(price);
-      const result = await supabaseApiRequest<{ id: string; ai_indicator?: { text?: { status: string; classification: string }; media?: { status: string; classification: string } } }>('/api/market/listings', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim(),
-          category_id: category,
-          listing_type: 'service',
-          country_code: user.country_code || user.country_iso || 'CM',
-          price_type: usePriceRange ? 'negotiable' : 'fixed',
-          price_amount: finalPrice,
-          currency_code: 'XAF',
-          delivery_days: Number(deliveryDays) || 3,
-          images_json: imageUrls,
-          documents_json: docUrls,
-          price_is_range: usePriceRange,
-          price_min: usePriceRange ? Number(priceMin) : finalPrice,
-          price_max: usePriceRange ? (priceMax ? Number(priceMax) : Number(priceMin)) : finalPrice,
-        }),
+      const selected = categories.find(item => item.id === category);
+      const result = await createMarketplaceListing(authData.user.id, {
+        title: title.trim(),
+        description: description.trim(),
+        category_id: category,
+        listing_type: 'service',
+        country_code: user.country_code || user.country_iso || 'CM',
+        region: user.location_region || user.region || null,
+        city: user.location_city || user.city || null,
+        location: [user.location_city || user.city, user.location_region || user.region].filter(Boolean).join(', '),
+        category_label: selected?.name || null,
+        price_type: usePriceRange ? 'negotiable' : 'fixed',
+        price_amount: finalPrice,
+        currency_code: 'XAF',
+        estimated_delivery_days: Number(deliveryDays) || 3,
+        delivery_required: false,
+        images_json: imageUrls,
+        documents_json: docUrls,
+        price_is_range: usePriceRange,
+        price_min: usePriceRange ? Number(priceMin) : finalPrice,
+        price_max: usePriceRange ? (priceMax ? Number(priceMax) : Number(priceMin)) : finalPrice,
+        status: 'active', moderation_status: 'pending', sale_state: 'available',
+        published_at: new Date().toISOString(), is_active: true,
       });
-
-      const indicator = result.ai_indicator;
-      const indicatorNote = indicator ? ` AI Indicator: text ${indicator.text?.classification || 'pending'}, media ${indicator.media?.classification || 'pending'}.` : '';
       try {
         await supabaseApiRequest(`/api/market/listings/${encodeURIComponent(result.id)}/packages`, {
           method: 'POST',
@@ -129,7 +137,7 @@ export default function CreateService() {
         navigate(`/service/${result.id}`);
         return;
       }
-      alert('Service and package published!' + indicatorNote);
+      alert('Service and package published!');
       navigate(boostAfterPublish ? `/boosted?type=listing&id=${encodeURIComponent(result.id)}` : `/service/${result.id}`);
     } catch (e: any) {
       setErrorMsg(e.message || 'Could not publish service.');
