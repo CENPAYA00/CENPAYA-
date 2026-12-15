@@ -144,7 +144,7 @@ export default function CreatePost() {
       
       // FIX: Send arrays as actual arrays. The backend handles the JSONB conversion.
       // The error you saw was likely because the backend wasn't routing to the correct function.
-      const result = await supabaseApiRequest<{ id: string }>('/api/posts', {
+      await supabaseApiRequest('/api/posts', {
         method: 'POST',
         body: JSON.stringify({
           content: content.trim(),
