@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { getMyWallet } from '../lib/walletBalance';
+import { listCountries } from '../lib/countries';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Wallet, Smartphone, Shield, Check, MapPin } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
@@ -84,7 +86,7 @@ export default function Checkout() {
       }
 
       try {
-        const walletResponse = await supabaseWorkerRequest<{ data: { available_funds?: number } | null }>('/api/v1/wallet');
+        const walletResponse = await getMyWallet().then(data => ({ data }));
         setWalletFunds(Number(walletResponse.data?.available_funds || 0));
       } catch { setWalletFunds(0); }
 
@@ -116,7 +118,7 @@ export default function Checkout() {
       setRegion(profile?.region || '');
       setCity(profile?.city || '');
 
-      const { data: countryData } = await supabaseApiRequest<{ data: Array<Omit<CheckoutCountry, 'code'> & { country_code: string }> }>('/api/countries');
+      const { data: countryData } = await listCountries().then(data => ({ data }));
       const normalizedCountries: CheckoutCountry[] = (countryData || []).map(row => ({ ...row, code: row.country_code }));
       setCountries(normalizedCountries);
       const cRow = normalizedCountries.find(x => x.code === (profile?.country_iso || 'CM'));
