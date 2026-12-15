@@ -6,7 +6,7 @@ import { getBoostEligibility, listBoostTiers, listMyBoostTargets, updateMyBoostC
 import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
-type Campaign = { id:string; listing_title:string; status:string; tier_code:string; amount:number; currency_code:string; ends_at:string; impressions:number; clicks:number; conversions:number; target_country?:string|null; target_city?:string|null };
+type Campaign = { id:string; listing_id:string; listing_title:string; status:string; tier_code:string; amount:number; currency_code:string; ends_at:string; created_at:string };
 type Target = { 
   type: 'listing' | 'post'; 
   id: string; 
