@@ -8,8 +8,19 @@ const is = (path: string, prefix: string) => path === prefix || path.startsWith(
  * Chat remains in cenpaya-app because it performs pre-save moderation and
  * offline-recipient push delivery.
  */
-export function selectAppTarget(rawPath: string, _rawMethod: string): AppTarget | null {
+export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget | null {
   const path = rawPath.replace(/\/+$/, "") || "/";
+  const method = rawMethod.toUpperCase();
+
+  // These endpoints now use the authenticated Supabase client directly.
+  // Do not forward them through either application or financial Worker.
+  if ((path === "/api/posts" && method === "POST") ||
+      /^\/api\/posts\/[^/]+\/(?:like|save|my-state)$/.test(path) ||
+      (path === "/api/market/listings" && method === "POST") ||
+      (path === "/api/market/categories" && method === "GET") ||
+      (path === "/api/market/my-listings" && method === "GET") ||
+      (path === "/api/market/my-services" && method === "GET") ||
+      (path === "/api/v1/me/payment-preferences" && (method === "GET" || method === "PATCH"))) return null;
 
   if (is(path, "/api/auth") || is(path, "/api/session")) return "AUTH";
 
