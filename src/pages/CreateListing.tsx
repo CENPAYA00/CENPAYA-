@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { listCountries } from '../lib/countries';
 import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -71,7 +72,7 @@ export default function CreateListing() {
       try {
         const [catsRes, countryRes] = await Promise.all([
           supabaseApiRequest<{ data: any[] }>('/api/market/categories'),
-          supabaseApiRequest<{ data: any[] }>('/api/countries'),
+          listCountries().then(data => ({ data })),
         ]);
         const categoryRows = (catsRes.data || []).map((c: any) => ({
           ...c, display_name: c.name || c.display_name, listing_type: c.category_type || c.listing_type || 'product',
