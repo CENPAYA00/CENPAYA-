@@ -26,22 +26,48 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
   if(path==="/api/me/profile"&&method==="PATCH"){
     if(!user)return fail("Unauthorized",401);
     const b=await body(request);if(!b)return fail("Valid JSON body required");
-    const allowed=["username","display_name","bio","country_code","preferred_language","location_city","location_region","occupation","profile_visibility"];
-    const fields=allowed.filter(k=>Object.prototype.hasOwnProperty.call(b,k));
+    const fieldMap: Record<string,string> = {
+      username:"username", display_name:"display_name", bio:"bio",
+      country_iso:"country_iso", country_code:"country_iso",
+      preferred_lang:"preferred_lang", preferred_language:"preferred_lang",
+      location_city:"location_city", location_region:"location_region",
+      location_country:"location_country", occupation:"occupation",
+      profile_visibility:"profile_visibility", gender:"gender",
+      date_of_birth:"date_of_birth", onboarding_completed:"onboarding_completed"
+    };
+    const fields=Object.keys(fieldMap).filter(k=>Object.prototype.hasOwnProperty.call(b,k));
     if(!fields.length)return fail("No supported profile fields supplied");
-    const values:(string|null)[]=[];
-    const sets=fields.map(k=>{let v=b[k];if(typeof v!=="string"&&v!==null)return "";v=typeof v==="string"?v.trim().slice(0,k==="bio"?2000: k==="display_name"?100:255):null;values.push(v as string|null);return '"'+k+'"=?';});
+    const values:unknown[]=[];
+    const sets=fields.map(k=>{
+      const column=fieldMap[k];
+      let value=b[k];
+      if(k==="onboarding_completed"){
+        if(typeof value!=="boolean")return "";
+      }else{
+        if(typeof value!=="string"&&value!==null)return "";
+        value=typeof value==="string"?value.trim().slice(0,k==="bio"?2000:k==="display_name"?100:255):null;
+      }
+      if(k==="username"&&value!==null){
+        const username=str(value,30).toLowerCase();
+        if(!/^[a-z0-9_]{3,30}$/.test(username))return "";
+        value=username;
+      }
+      if(k==="country_iso"||k==="country_code"){
+        if(value!==null&&!/^[A-Za-z]{2}$/.test(String(value)))return "";
+        if(value!==null)value=String(value).toUpperCase();
+      }
+      if(k==="profile_visibility"&&value!==null&&![ "public","private","followers" ].includes(String(value)))return "";
+      values.push(value);
+      return '"'+column+'"=?';
+    });
     if(sets.some(x=>!x))return fail("Invalid profile field value");
-    if(b.profile_visibility!==undefined&&!["public","private","followers"].includes(String(b.profile_visibility)))return fail("Invalid profile visibility");
     if(b.username!==undefined){
       const username=str(b.username,30).toLowerCase();
-      if(!/^[a-z0-9_]{3,30}$/.test(username))return fail("Username must be 3-30 characters using letters, numbers, or underscores");
       const taken=await env.DB.prepare("SELECT 1 FROM users WHERE lower(username)=? AND id<>?").bind(username,user.id).first();
       if(taken)return fail("Username is already taken",409);
     }
     values.push(user.id);
-    const onboardingSet=b.onboarding_completed===true?",onboarding_completed=1":"";
-    await env.DB.prepare("UPDATE users SET "+sets.join(",")+onboardingSet+",updated_at="+NOW+" WHERE id=?").bind(...values).run();
+    await env.DB.prepare("UPDATE users SET "+sets.join(",")+",updated_at="+NOW+" WHERE id=?").bind(...values).run();
     const updated=await readUser(env.DB,user.id);const [profile]=updated?await hydrateUserMedia(env,url.origin,[safeUser(updated) as unknown as Record<string,unknown>]):[null];return json({success:true,user:profile});
   }
   if(path==="/api/app-settings/video_posts_enabled"&&method==="GET"){
