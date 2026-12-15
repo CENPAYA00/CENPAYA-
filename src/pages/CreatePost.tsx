@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import { getCachedUser, setCached } from '../lib/cache';
 import { ArrowLeft, Image as ImageIcon, X, Palette, Smile, Video, FileText } from 'lucide-react';
@@ -94,7 +95,8 @@ export default function CreatePost() {
     setLoading(true);
     try {
       const urls: string[] = [];
-      const mediaItems: Array<{ url: string; mime_type: string; file_size_bytes: number; media_type: 'image' | 'document' }> = [];
+      const imageRows: Array<{ r2_object_key: string; mime_type: string; file_size_bytes: number; media_type: 'image'; position: number }> = [];
+      const attachmentRows: Array<{ r2_object_key: string; original_name: string; mime_type: string; file_size_bytes: number }> = [];
       let uploadedVideoId: string | null = null;
       
       for (const img of images) {
@@ -102,21 +104,17 @@ export default function CreatePost() {
         const form = new FormData();
         form.append('file', compressed, compressed.name || 'post-image.jpg');
         form.append('folder', 'posts');
-        const uploaded = await supabaseApiRequest<{ url: string }>('/api/posts/media', { method: 'POST', body: form });
-        if (!uploaded.url) throw new Error('Image upload failed');
+        const uploaded = await supabaseApiRequest<{ url: string; key: string }>('/api/posts/media', { method: 'POST', body: form });
+        if (!uploaded.url || !uploaded.key) throw new Error('Image upload failed');
         urls.push(uploaded.url);
-        const imageUrl = new URL(uploaded.url);
-        mediaItems.push({ url: imageUrl.pathname + imageUrl.search, mime_type: compressed.type || img.type || 'image/jpeg', file_size_bytes: compressed.size, media_type: 'image' });
+        imageRows.push({ r2_object_key: uploaded.key, mime_type: compressed.type || img.type || 'image/jpeg', file_size_bytes: compressed.size, media_type: 'image', position: imageRows.length });
       }
 
-      const documentUrls: string[] = [];
       for (const file of documents) {
         const form = new FormData(); form.append("file", file, file.name); form.append("folder", "posts");
-        const uploaded = await supabaseApiRequest<{ url: string }>('/api/posts/media', { method: 'POST', body: form });
-        if (!uploaded.url) throw new Error('Document upload failed');
-        documentUrls.push(uploaded.url);
-        const documentUrl = new URL(uploaded.url);
-        mediaItems.push({ url: documentUrl.pathname + documentUrl.search, mime_type: file.type || 'application/octet-stream', file_size_bytes: file.size, media_type: 'document' });
+        const uploaded = await supabaseApiRequest<{ url: string; key: string }>('/api/posts/media', { method: 'POST', body: form });
+        if (!uploaded.url || !uploaded.key) throw new Error('Document upload failed');
+        attachmentRows.push({ r2_object_key: uploaded.key, original_name: file.name, mime_type: file.type || 'application/octet-stream', file_size_bytes: file.size });
       }
 
       if (videoFile) {
@@ -142,27 +140,43 @@ export default function CreatePost() {
         return;
       }
 
-      const postType = urls.length > 0 ? 'image' : 'text';
-      
-      // FIX: Send arrays as actual arrays. The backend handles the JSONB conversion.
-      // The error you saw was likely because the backend wasn't routing to the correct function.
-      await supabaseApiRequest('/api/posts', {
-        method: 'POST',
-        body: JSON.stringify({
-          content: content.trim(),
-          post_type: postType,
-          visibility: 'public',
-          media_urls: urls,
-          document_urls: documentUrls,
-          media_items: mediaItems,
-          image_url: urls.join(','),
-          background_id: isColorActive ? bg.id : null,
-          feeling: feeling?.option.label || null,
-          feeling_emoji: feeling?.option.emoji || null,
-          feeling_kind: feeling?.kind || null,
-          tagged_user_ids: taggedUsers.map((tagged: any) => tagged.id),
-        }),
-      });
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error('Please sign in again before publishing.');
+      const { data: createdPost, error: postError } = await supabase.from('posts').insert({
+        author_id: authData.user.id,
+        content: content.trim() || null,
+        post_type: urls.length > 0 ? 'image' : 'text',
+        visibility: 'public',
+        status: 'published',
+        comments_enabled: true,
+        published_at: new Date().toISOString(),
+        background_id: isColorActive ? bg.id : null,
+        feeling: feeling?.option.label || null,
+        feeling_emoji: feeling?.option.emoji || null,
+        feeling_kind: feeling?.kind || null,
+      }).select('id').single();
+      if (postError) throw new Error(postError.message);
+      if (!createdPost?.id) throw new Error('The post was created but its ID was not returned.');
+
+      if (imageRows.length) {
+        const { error } = await supabase.from('post_media').insert(
+          imageRows.map(row => ({ ...row, post_id: createdPost.id })),
+        );
+        if (error) throw new Error(error.message);
+      }
+      if (attachmentRows.length) {
+        const { error } = await supabase.from('post_attachments').insert(
+          attachmentRows.map(row => ({ ...row, post_id: createdPost.id, owner_id: authData.user.id })),
+        );
+        if (error) throw new Error(error.message);
+      }
+      const taggedIds = [...new Set(taggedUsers.map((tagged: any) => tagged.id).filter((id: unknown) => typeof id === 'string' && id !== authData.user.id))].slice(0, 20);
+      if (taggedIds.length) {
+        const { error } = await supabase.from('post_tagged_users').insert(
+          taggedIds.map((tagged_user_id: string) => ({ post_id: createdPost.id, tagged_user_id, tagged_by_user_id: authData.user.id })),
+        );
+        if (error) throw new Error(error.message);
+      }
       
       setCached('home_posts_for_you', null);
       setCached('home_posts_following', null);
