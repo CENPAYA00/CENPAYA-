@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, Store, FileText, Check, Sparkles } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
-import { getBoostEligibility, listBoostTiers } from '../lib/boostCatalog';
+import { getBoostEligibility, listBoostTiers, listMyBoostTargets, updateMyBoostCampaign } from '../lib/boostCatalog';
 import { getCachedUser } from '../lib/cache';
 
 type Tier = { id: number; code: string; price: number; duration_days: number; scope: string; label: string; description: string };
@@ -59,37 +59,34 @@ export default function Boosted() {
     const load = async () => {
       setLoadError(null);
       try {
-        const [tiersResult, eligibilityResult, listingsRes, postsRes, campaignsRes] = await Promise.all([
-          listBoostTiers().catch(() => [] as Tier[]),
-          getBoostEligibility().catch(() => null),
-          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings?limit=50').catch(() => ({ data: [] })),
-          supabaseApiRequest<{ data: any[] }>('/api/posts/mine?limit=50').catch(() => ({ data: [] })),
-          supabaseApiRequest<{ data: Campaign[] }>('/api/v1/boosts/campaigns').catch(() => ({ data: [] as Campaign[] })),
+        const [tiersResult, eligibilityResult, targetsResult] = await Promise.all([
+          listBoostTiers(),
+          getBoostEligibility(),
+          listMyBoostTargets(),
         ]);
         
         // Sort tiers by price so they match the database order
         const sortedTiers = [...(tiersResult || [])].sort((a, b) => a.price - b.price);
         setTiers(sortedTiers);
         setElig(eligibilityResult || null);
-        setCampaigns(campaignsRes.data || []);
-        
-        setListings((listingsRes.data || []).filter((l: any) => l.moderation_status === 'approved').map((l: any) => {
-          const rawImg = Array.isArray(l.images) ? l.images[0] : (typeof l.images === 'string' ? l.images.split(',')[0] : null);
-          return { type: 'listing' as const, id: l.id, title: l.title, image: rawImg ? resolveUrl(rawImg) : null, boosted_until: l.boosted_until };
-        }));
-        
-        setPosts((postsRes.data || []).filter((post: any) => post.moderation_status === 'approved').map((post: any) => {
-          const rawImg = post.image_url ? post.image_url.split(',')[0].trim() : null;
+        const titleById = new Map((targetsResult.listings || []).map((listing: any) => [listing.id, listing.title]));
+        setCampaigns((targetsResult.campaigns || []).map(campaign => ({
+          ...campaign,
+          listing_title: titleById.get(campaign.listing_id) || 'Marketplace listing',
+        })));
+        setListings((targetsResult.listings || []).map((listing: any) => {
+          const rawImg = Array.isArray(listing.images) ? listing.images[0] :
+            (typeof listing.images === 'string' ? listing.images.split(',')[0] : null);
           return {
-            type: 'post' as const,
-            id: post.id,
-            title: post.content || (post.post_type === 'colored' ? 'Colored Post' : 'Media Post'),
+            type: 'listing' as const,
+            id: listing.id,
+            title: listing.title || 'Marketplace listing',
             image: rawImg ? resolveUrl(rawImg) : null,
-            boosted_until: post.boosted_until,
-            post_type: post.post_type,
-            bg_color: post.bg_color,
+            boosted_until: listing.boosted_until,
           };
         }));
+        // Social-post settlement is not implemented in the financial Worker yet.
+        setPosts([]);
         
         if (!tiersResult?.length) setLoadError('Boost plans could not be loaded. Please try again shortly.');
       } catch (error) {
@@ -143,7 +140,7 @@ export default function Boosted() {
       }
     } catch (e) { console.warn('boost notification failed', e); }
 
-    setToast({ kind: 'success', message: `Boosted until ${new Date(data.until).toLocaleDateString()}` });
+    setToast({ kind: 'success', message: `Boosted until ${new Date(data.expires_at || data.until).toLocaleDateString()}` });
     setSelected(null);
     setSelectedTier(null);
     setBusy(false);
@@ -153,9 +150,7 @@ export default function Boosted() {
   const updateCampaign = async (campaign:Campaign) => {
     const next = campaign.status === 'paused' ? 'active' : 'paused';
     try {
-      await supabaseApiRequest('/api/v1/boosts/campaigns/'+encodeURIComponent(campaign.id), {
-        method:'PATCH', body:JSON.stringify({status:next}),
-      });
+      await updateMyBoostCampaign(campaign.id, next);
       setCampaigns(current => current.map(item => item.id === campaign.id ? {...item,status:next} : item));
       setToast({kind:'success',message:next === 'paused' ? 'Campaign paused' : 'Campaign resumed'});
     } catch (error) {
@@ -164,7 +159,7 @@ export default function Boosted() {
   };
 
   const canUseFree = elig?.is_member && elig?.free_boosts_remaining > 0;
-  const isFreeEligible = selectedTier && tiers.length > 0 && selectedTier.id === tiers[0].id && canUseFree;
+  const isFreeEligible = selectedTier && canUseFree && selectedTier.code === (elig?.free_boost_tier || 'boost_3d');
 
   if (loading) return <div className="px-4 py-4 pb-24"><div className="h-40 bg-gray-200 dark:bg-darkcard rounded-[20px] animate-pulse" /></div>;
 
@@ -252,7 +247,7 @@ export default function Boosted() {
           <Sparkles size={20} className="text-[#12935a] mt-0.5 shrink-0" />
           <div className="flex-1">
             <p className="text-[14px] font-bold text-[#0a3d2b] dark:text-white">Premium free boosts</p>
-            <p className="text-[13px] text-[#3e4f47] dark:text-gray-300 mt-0.5">{elig.free_boosts_remaining} of 2 free tier-1 boosts remaining this month</p>
+            <p className="text-[13px] text-[#3e4f47] dark:text-gray-300 mt-0.5">{elig.free_boosts_remaining} free 3-day boost remaining this month</p>
           </div>
         </div>
       )}
@@ -305,11 +300,6 @@ export default function Boosted() {
                   {campaign.status === 'paused' ? 'Resume' : 'Pause'}
                 </button>
               )}
-            </div>
-            <div className="grid grid-cols-3 gap-2 mt-4">
-              <div className="rounded-lg bg-gray-50 dark:bg-darkbg p-2"><p className="text-[15px] font-bold text-navy dark:text-white">{Number(campaign.impressions || 0).toLocaleString()}</p><p className="text-[9px] text-mute">Impressions</p></div>
-              <div className="rounded-lg bg-gray-50 dark:bg-darkbg p-2"><p className="text-[15px] font-bold text-navy dark:text-white">{Number(campaign.clicks || 0).toLocaleString()}</p><p className="text-[9px] text-mute">Clicks</p></div>
-              <div className="rounded-lg bg-gray-50 dark:bg-darkbg p-2"><p className="text-[15px] font-bold text-navy dark:text-white">{Number(campaign.conversions || 0).toLocaleString()}</p><p className="text-[9px] text-mute">Conversions</p></div>
             </div>
           </div>
         ))}
