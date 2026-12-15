@@ -153,7 +153,7 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
       customMetadata: { ownerId: user.id, purpose: mime.startsWith("image/") ? "post_image" : "post_file", originalName: safeFilename(file.name), mimeType: mime, size: String(file.size) }
     });
     const signedUrl = await signMediaUrl(env, url.origin, key);
-    return signedUrl ? json({ success: true, url: signedUrl }) : fail("Could not authorize media URL", 503);
+    return signedUrl ? json({ success: true, url: signedUrl, key }) : fail("Could not authorize media URL", 503);
   }
 
   const allowedFolders = new Set(["listings/images", "listings/documents", "services/images", "services/documents"]);
