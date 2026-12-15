@@ -1,7 +1,7 @@
 import type { SupabaseDatabase } from "./supabase-db.js";
 import type { Env, User } from "./types.js";
 import { uuid } from "./security.js";
-import { hydratePosts } from "./media.js";
+import { extractMediaKey, hydratePosts } from "./media.js";
 
 type RouteContext = { url: URL; path: string; method: string; user: User | null };
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
@@ -373,6 +373,62 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
       return json({success:true});
     }
     return fail("Method not allowed",405);
+  }
+
+  if (path === "/api/posts" && method === "POST") {
+    if (!user) return fail("Unauthorized", 401);
+    const b = await body(request);
+    if (!b) return fail("Valid JSON body required");
+    const content = str(b.content, 1000);
+    const postType = str(b.post_type, 20) || "text";
+    const visibility = str(b.visibility, 20) || "public";
+    if (!["text", "image", "colored"].includes(postType)) return fail("Invalid post type");
+    if (!["public", "followers", "friends", "private"].includes(visibility)) return fail("Invalid post visibility");
+
+    const rawMedia = Array.isArray(b.media_items) ? b.media_items : [];
+    if (rawMedia.length > 15) return fail("A post can contain no more than 15 attachments");
+    if (!content && rawMedia.length === 0) return fail("Write something or add media");
+
+    const mediaRows: Array<{ key: string; type: string; mime: string; size: number | null; position: number }> = [];
+    for (let index = 0; index < rawMedia.length; index += 1) {
+      const item = rawMedia[index];
+      if (!item || typeof item !== "object" || Array.isArray(item)) return fail("Invalid post attachment");
+      const media = item as Record<string, unknown>;
+      const mediaUrl = str(media.url, 2048);
+      const mediaType = str(media.media_type, 20);
+      const mimeType = str(media.mime_type, 150) || "application/octet-stream";
+      const fileSize = media.file_size_bytes == null ? null : Number(media.file_size_bytes);
+      if (!mediaUrl || !["image", "document"].includes(mediaType) ||
+          (fileSize !== null && (!Number.isSafeInteger(fileSize) || fileSize < 1 || fileSize > 100 * 1024 * 1024))) {
+        return fail("Invalid post attachment metadata");
+      }
+      const key = await extractMediaKey(mediaUrl, env, url);
+      if (!key || !key.startsWith("posts/" + user.id + "/")) return fail("Post attachment is invalid or expired", 400);
+      mediaRows.push({ key, type: mediaType, mime: mimeType, size: fileSize, position: index });
+    }
+
+    const postId = uuid();
+    const statements = [
+      env.DB.prepare("INSERT INTO posts(id,author_id,content,post_type,visibility,status,comments_enabled,published_at,background_id,feeling,feeling_emoji,feeling_kind) VALUES(?,?,?,?,?,'published',true,now(),?,?,?,?)")
+        .bind(postId, user.id, content || null, postType, visibility,
+          str(b.background_id, 80) || null, str(b.feeling, 100) || null,
+          str(b.feeling_emoji, 24) || null, str(b.feeling_kind, 20) || null),
+      ...mediaRows.map(media => env.DB.prepare(
+        "INSERT INTO post_media(post_id,media_type,r2_object_key,mime_type,file_size_bytes,position) VALUES(?,?,?,?,?,?)"
+      ).bind(postId, media.type, media.key, media.mime, media.size, media.position)),
+    ];
+    const tagged = Array.isArray(b.tagged_user_ids)
+      ? [...new Set(b.tagged_user_ids.filter((id): id is string => typeof id === "string" && UUID.test(id)))].slice(0, 20)
+      : [];
+    for (const taggedUserId of tagged) {
+      if (taggedUserId !== user.id) {
+        statements.push(env.DB.prepare(
+          "INSERT INTO post_tagged_users(post_id,tagged_user_id,tagged_by_user_id) VALUES(?,?,?)"
+        ).bind(postId, taggedUserId, user.id));
+      }
+    }
+    await env.DB.batch(statements);
+    return json({ success: true, id: postId }, 201);
   }
 
   const postRoute = path.match(/^\/api\/posts\/([^/]+)(?:\/(like|my-state|save|comments|share|archive|restore|not-interested))?$/);
