@@ -106,7 +106,7 @@ export function getCenPayaGatewayUrl(path: string): string {
   return API_BASE ? `${API_BASE}${normalized}` : normalized;
 }
 
-/** API requests carry the current Supabase Auth access token. */
+/** App routes use the gateway session; financial routes use the Supabase Auth JWT. */
 export async function supabaseApiRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
