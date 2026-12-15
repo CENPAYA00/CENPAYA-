@@ -84,7 +84,7 @@ export default function BoostModal({
 
   // Only allow free boost if it's the cheapest tier (assuming ID 1 is the base tier)
   const canUseFree = elig?.is_member && elig?.free_boosts_remaining > 0;
-  const isFreeEligible = selectedTier && tiers.length > 0 && selectedTier.id === tiers[0].id && canUseFree;
+  const isFreeEligible = selectedTier && canUseFree && selectedTier.code === (elig?.free_boost_tier || 'boost_3d');
 
   if (!isOpen) return null;
 
@@ -109,7 +109,7 @@ export default function BoostModal({
               <Sparkles size={20} className="text-[#12935a] mt-0.5 shrink-0" />
               <div className="flex-1">
                 <p className="text-[14px] font-bold text-[#0a3d2b] dark:text-white">Premium free boosts</p>
-                <p className="text-[13px] text-[#3e4f47] dark:text-gray-300 mt-0.5">{elig.free_boosts_remaining} of 2 free tier-1 boosts remaining</p>
+                <p className="text-[13px] text-[#3e4f47] dark:text-gray-300 mt-0.5">{elig.free_boosts_remaining} free 3-day boost remaining</p>
               </div>
             </div>
           )}
