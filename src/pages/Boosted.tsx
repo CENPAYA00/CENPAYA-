@@ -69,7 +69,7 @@ export default function Boosted() {
         const sortedTiers = [...(tiersResult || [])].sort((a, b) => a.price - b.price);
         setTiers(sortedTiers);
         setElig(eligibilityResult || null);
-        const titleById = new Map((targetsResult.listings || []).map((listing: any) => [listing.id, listing.title]));
+        const titleById = new Map<string, string>((targetsResult.listings || []).map((listing: any): [string, string] => [String(listing.id), String(listing.title || 'Marketplace listing')]));
         setCampaigns((targetsResult.campaigns || []).map(campaign => ({
           ...campaign,
           listing_title: titleById.get(campaign.listing_id) || 'Marketplace listing',
