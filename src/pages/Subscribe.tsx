@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getMyWallet } from '../lib/walletBalance';
 import { supabaseApiRequest, supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { MobileMoneyMethod, METHOD_LABELS, payForSubscription } from '../utils/payForSubscription';
@@ -26,7 +27,7 @@ export default function Subscribe() {
 
       const [profileRes, walletRes, optionsRes] = await Promise.all([
         supabaseApiRequest<{ data: { is_subscribed: boolean } }>('/api/v1/me/profile').catch(() => ({ data: { is_subscribed: false } })),
-        supabaseApiRequest<{ data: { available_funds: number } | null }>('/api/v1/wallet').catch(() => ({ data: null })),
+        getMyWallet().then(data => ({ data })).catch(() => ({ data: null })),
         supabaseApiRequest<{ data: { plan_price?: number; options?: Array<{ payment_method: string }> } }>('/api/v1/subscriptions/options').catch(() => ({ data: { plan_price: 3000, options: [] } })),
       ]);
 
