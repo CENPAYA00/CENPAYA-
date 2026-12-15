@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { getMySavedPostIds, setPostLiked, setPostSaved } from '../lib/postInteractions';
 import { getCachedUser } from '../lib/cache';
 import CommentsSheet from '../components/CommentsSheet';
 import { Bookmark, Heart, MessageCircle, RefreshCw, Share2, Star, UserPlus } from 'lucide-react';
@@ -51,7 +52,7 @@ export default function Reels(){
    setItems(previous=>append?[...previous,...incoming.filter(item=>!previous.some(old=>old.video_id===item.video_id))]:incoming);
    setNextCursor(result.next_cursor||null);setHasMore(!!result.next_cursor&&incoming.length>0);
    if(!append){
-    try{const saved=await supabaseApiRequest<{data:any[]}>('/api/posts/saved');setSavedIds(new Set((saved.data||[]).map((post:any)=>post.id)));}
+    try{setSavedIds(await getMySavedPostIds(meId||undefined));}
     catch{setSavedIds(new Set());}
    }
   }catch(e:any){setError(e.message||'Could not load videos');}
@@ -72,10 +73,10 @@ export default function Reels(){
   return()=>{alive=false;instances.forEach(x=>x.destroy());};
  },[items]);
  
- const like=async(item:Reel)=>{const next=!Boolean(item.is_liked);setItems(p=>p.map(v=>v.video_id===item.video_id?{...v,is_liked:next,likes_count:Math.max(0,v.likes_count+(next?1:-1))}:v));try{await supabaseApiRequest('/api/posts/'+encodeURIComponent(item.post_id)+'/like',{method:next?'POST':'DELETE'});}catch(e:any){setItems(p=>p.map(v=>v.video_id===item.video_id?{...v,is_liked:!next,likes_count:Math.max(0,v.likes_count+(next?-1:1))}:v));setError(e.message||'Could not update like');}};
+ const like=async(item:Reel)=>{const next=!Boolean(item.is_liked);setItems(p=>p.map(v=>v.video_id===item.video_id?{...v,is_liked:next,likes_count:Math.max(0,v.likes_count+(next?1:-1))}:v));try{if(!meId)throw new Error('Please sign in to like videos.');await setPostLiked(item.post_id,meId,next);}catch(e:any){setItems(p=>p.map(v=>v.video_id===item.video_id?{...v,is_liked:!next,likes_count:Math.max(0,v.likes_count+(next?-1:1))}:v));setError(e.message||'Could not update like');}};
  const follow=async(item:Reel)=>{try{const r=await supabaseApiRequest<{following?:boolean}>('/api/profiles/'+encodeURIComponent(item.author_id)+'/follow',{method:item.is_following_author?'DELETE':'POST'});setItems(p=>p.map(v=>v.author_id===item.author_id?{...v,is_following_author:!!r.following}:v));}catch(e:any){setError(e.message||'Could not update follow');}};
  const rate=async(item:Reel,stars:number)=>{try{const r=await supabaseApiRequest<{data:{ratings_count:number;average_rating:number;viewer_rating:number}}>('/api/videos/'+encodeURIComponent(item.video_id)+'/rating',{method:'POST',body:JSON.stringify({stars})});setItems(p=>p.map(v=>v.video_id===item.video_id?{...v,...r.data}:v));}catch(e:any){setError(e.message||'Could not save rating');}};
- const save=async(item:Reel)=>{const wasSaved=savedIds.has(item.post_id);setSavedIds(prev=>{const next=new Set(prev);wasSaved?next.delete(item.post_id):next.add(item.post_id);return next;});try{await supabaseApiRequest('/api/posts/'+encodeURIComponent(item.post_id)+'/save',{method:wasSaved?'DELETE':'POST'});}catch(e:any){setSavedIds(prev=>{const next=new Set(prev);wasSaved?next.add(item.post_id):next.delete(item.post_id);return next;});setError(e.message||'Could not save video');}};
+ const save=async(item:Reel)=>{const wasSaved=savedIds.has(item.post_id);setSavedIds(prev=>{const next=new Set(prev);wasSaved?next.delete(item.post_id):next.add(item.post_id);return next;});try{if(!meId)throw new Error('Please sign in to save videos.');await setPostSaved(item.post_id,meId,!wasSaved);}catch(e:any){setSavedIds(prev=>{const next=new Set(prev);wasSaved?next.add(item.post_id):next.delete(item.post_id);return next;});setError(e.message||'Could not save video');}};
  const track= (item:Reel,complete=false)=>{const now=Date.now();if(!complete&&now-(lastWatch.current[item.video_id]||0)<5000)return;lastWatch.current[item.video_id]=now;void supabaseApiRequest('/api/feed/events',{method:'POST',body:JSON.stringify({post_id:item.post_id,event_type:complete?'video_complete':'video_watch',watch_ms:complete?Math.min(300000,Math.round((refs.current[item.video_id]?.duration||0)*1000)):5000,completed:complete,source:'videos'})}).catch(()=>undefined);};
  
  if(loading)return <div className="p-6 text-center text-xs text-gray-500">Loading videos…</div>;
