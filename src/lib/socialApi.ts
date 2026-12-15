@@ -1,4 +1,5 @@
 import { supabaseApiRequest } from './supabaseApi';
+import { togglePostSaved } from './postInteractions';
 
 export const api = {
   getFeed: async (limit = 20, offset = 0) => {
@@ -6,8 +7,8 @@ export const api = {
     return result.data ?? [];
   },
   toggleSave: async (postId: string) => {
-    const state = await supabaseApiRequest<{ saved: boolean }>(`/api/posts/${encodeURIComponent(postId)}/my-state`);
-    return supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/save`, { method: state.saved ? 'DELETE' : 'POST' });
+    const saved = await togglePostSaved(postId);
+    return { success: true, saved };
   },
   trackShare: async (postId: string, channel = 'external') => {
     try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/share`, { method: 'POST', body: JSON.stringify({ channel }) }); }
