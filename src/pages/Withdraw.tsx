@@ -60,7 +60,7 @@ export default function Withdraw() {
       const status = String(result.data?.status || 'pending').toLowerCase();
       if (status === 'completed' || status === 'failed') {
         idempotencyKey.current = null;
-        const refreshed = await supabaseWorkerRequest<{data:any}>('/api/v1/wallet');
+        const refreshed = await getMyWallet().then(data => ({ data }));
         setWallet(refreshed.data);
       }
     } catch (error:any) {
@@ -93,7 +93,7 @@ export default function Withdraw() {
       try {
         const statusResult = await supabaseWorkerRequest<{ data: any }>(`/api/v1/wallet/withdrawals/${encodeURIComponent(result.data.id)}`);
         currentState = statusResult.data || currentState;
-        const refreshedWallet = await supabaseWorkerRequest<{data:any}>('/api/v1/wallet');
+        const refreshedWallet = await getMyWallet().then(data => ({ data }));
         setWallet(refreshedWallet.data);
       } catch { /* Keep the request reference visible even if status lookup is temporarily unavailable. */ }
       setWithdrawal({ ...currentState, requested_amount: currentState.requested_amount ?? parsedAmount });
