@@ -685,7 +685,7 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
 
   if (path === "/api/me/personal-details" && method === "GET") {
     if (!user) return fail("Unauthorized", 401);
-    const row = await env.DB.prepare("SELECT id,username,display_name,email,phone,email_verified,phone_verified,bio,date_of_birth,country_code,location_region,location_city,occupation,is_premium,profile_visibility FROM users WHERE id=? AND deleted_at IS NULL").bind(user.id).first<Record<string, unknown>>();
+    const row = await env.DB.prepare("SELECT id,username,display_name,email,phone,(COALESCE(email_verified,false) OR COALESCE(is_email_verified,false)) AS email_verified,is_phone_verified AS phone_verified,bio,date_of_birth,country_iso AS country_code,location_region,location_city,occupation,is_premium,profile_visibility FROM users WHERE id=? AND deleted_at IS NULL").bind(user.id).first<Record<string, unknown>>();
     return json({ success: true, data: row ? { ...row, country_iso: row.country_code, region: row.location_region, city: row.location_city, is_email_verified: !!row.email_verified, is_phone_verified: !!row.phone_verified } : null });
   }
   if (path === "/api/me/personal-details" && method === "PATCH") {
@@ -694,6 +694,7 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
     const allowed = ["username", "phone", "bio", "date_of_birth", "country_code", "location_region", "location_city", "occupation"];
     const fields = allowed.filter(k => Object.prototype.hasOwnProperty.call(b, k));
     if (!fields.length) return fail("No supported personal details supplied");
+    const columnMap: Record<string, string> = { country_code: "country_iso" };
     const values: unknown[] = [];
     const assignments = fields.map(k => {
       const v = b[k];
@@ -704,10 +705,11 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
         if (!/^[a-z0-9_]{3,30}$/.test(normalized)) return "";
         values.push(normalized); return "username=?";
       }
-      if (k === "date_of_birth" && value !== null && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+      if (k === "date_of_birth" && value !== null && !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return "";
       if (k === "phone" && value !== null && value.length < 7) return "";
+      if (k === "country_code" && value !== null && !/^[A-Za-z]{2}$/.test(value)) return "";
       values.push(value === null ? null : value.slice(0, k === "bio" ? 2000 : 255));
-      return k + "=?";
+      return (columnMap[k] || k) + "=?";
     });
     if (assignments.some(x => !x)) return fail("Invalid personal detail value");
     if (b.username !== undefined) {
@@ -715,7 +717,7 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
       if (taken) return fail("Username is already taken", 409);
     }
     values.push(user.id);
-    await env.DB.prepare("UPDATE users SET " + assignments.join(",") + (fields.includes("phone") ? ",phone_verified=0,phone_verified_at=NULL" : "") + ",updated_at=" + NOW + " WHERE id=?").bind(...values).run();
+    await env.DB.prepare("UPDATE users SET " + assignments.join(",") + (fields.includes("phone") ? ",is_phone_verified=false,phone_verified_at=NULL" : "") + ",updated_at=" + NOW + " WHERE id=?").bind(...values).run();
     return json({ success: true });
   }
 
