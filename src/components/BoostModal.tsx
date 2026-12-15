@@ -117,7 +117,7 @@ export default function BoostModal({
           <div className="grid grid-cols-2 gap-3 mb-6">
             {tiers.map(t => {
               const isSel = selectedTier?.id === t.id;
-              const showFree = t.id === tiers[0]?.id && canUseFree;
+              const showFree = canUseFree && t.code === (elig?.free_boost_tier || 'boost_3d');
               
               return (
                 <button key={t.id} onClick={() => setSelectedTier(t)}
