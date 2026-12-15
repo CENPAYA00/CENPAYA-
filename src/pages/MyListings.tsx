@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { supabase } from '../lib/supabase';
+import { getMyMarketplaceListings } from '../lib/marketplaceDirect';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Zap, MapPin, Eye, Check, Store } from 'lucide-react'; // ADDED Store
 import { getCachedUser } from '../lib/cache';
@@ -15,8 +17,10 @@ export default function MyListings() {
   useEffect(() => {
     const load = async () => {
       try {
-        const result = await supabaseApiRequest<{ data: any[] }>('/api/market/my-listings');
-        setListings(result.data || []);
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError || !authData.user) throw new Error('Please sign in again.');
+        const rows = await getMyMarketplaceListings(authData.user.id, 'products');
+        setListings(rows);
       } catch (error: any) { alert(error.message || 'Could not load your listings'); }
       finally { setLoading(false); }
     };
