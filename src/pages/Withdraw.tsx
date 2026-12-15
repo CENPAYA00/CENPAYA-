@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getMyWallet } from '../lib/walletBalance';
+import { getMyPaymentPreferences } from '../lib/paymentPreferences';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Smartphone, AlertCircle, Check, Clock, RefreshCw } from 'lucide-react';
@@ -29,14 +30,14 @@ export default function Withdraw() {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const [walletRes, prefsRes] = await Promise.all([
-        getMyWallet().then(data => ({ data })),
-        supabaseWorkerRequest<{ data: { profile: any; countries: any[] } }>('/api/v1/me/payment-preferences'),
+      const [walletData, prefsData] = await Promise.all([
+        getMyWallet(),
+        getMyPaymentPreferences(),
       ]);
       if (!active) return;
-      setWallet(walletRes.data);
-      setCountries(prefsRes.data?.countries || []);
-      const profile = prefsRes.data?.profile || {};
+      setWallet(walletData);
+      setCountries(prefsData.countries || []);
+      const profile = prefsData.profile || {};
       setSelectedCountry(profile.country_iso || 'CM');
       const savedPhone = profile.momo_number || profile.phone;
       if (savedPhone) setPhone(String(savedPhone).replace(/^\+\d+\s?/, ''));
