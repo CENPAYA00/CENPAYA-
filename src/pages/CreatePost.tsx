@@ -160,7 +160,7 @@ export default function CreatePost() {
 
       if (imageRows.length) {
         const { error } = await supabase.from('post_media').insert(
-          imageRows.map(row => ({ ...row, post_id: createdPost.id })),
+          imageRows.map(row => ({ ...row, id: crypto.randomUUID(), post_id: createdPost.id })),
         );
         if (error) throw new Error(error.message);
       }
