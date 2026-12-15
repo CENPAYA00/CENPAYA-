@@ -47,6 +47,10 @@ test("chat notifications and app-owned media, AI and admin stay in cenpaya-app",
   assert.equal(selectAppTarget("/api/chat/threads", "GET"), "CHAT");
   assert.equal(selectAppTarget("/api/notifications", "POST"), "CHAT");
   assert.equal(selectAppTarget("/api/media/upload", "POST"), "PLATFORM");
+  assert.equal(selectAppTarget("/api/posts/media", "POST"), "PLATFORM");
+  assert.equal(selectAppTarget("/api/market/media", "POST"), "PLATFORM");
+  assert.equal(selectAppTarget("/api/videos/upload-intent", "POST"), "PLATFORM");
+  assert.equal(selectAppTarget("/api/video-assets/upload-intent", "POST"), "PLATFORM");
   assert.equal(selectAppTarget("/api/ai/assistant", "POST"), "PLATFORM");
   assert.equal(selectAppTarget("/api/v1/admin/settings", "GET"), "PLATFORM");
 });
