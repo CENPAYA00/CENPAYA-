@@ -25,6 +25,7 @@ export default function Profile() {
   const [tab, setTab] = useState<'all' | 'posts' | 'market' | 'services'>('all');
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [savedPosts, setSavedPosts] = useState<Set<string>>(new Set());
 
@@ -73,6 +74,7 @@ export default function Profile() {
   const uploadImage = async (file: File, kind: 'avatar' | 'cover') => {
     if (!user) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const compressed = await compressImage(file, { maxDimension: kind === 'cover' ? 1400 : 800 });
       const form = new FormData();
@@ -83,8 +85,10 @@ export default function Profile() {
       const field = kind === 'avatar' ? 'avatar_url' : 'cover_url';
       setUser((current: any) => ({ ...current, [field]: result.url }));
       setCached('home_posts', null);
-    } catch (e: any) { console.error(e.message || 'Upload failed'); }
-    finally { setUploading(false); }
+    } catch (e: any) {
+      const message = e instanceof Error ? e.message : 'Profile image upload failed. Please try again.';
+      setUploadError(message);
+    } finally { setUploading(false); }
   };
 
   const handleShare = async () => {
@@ -139,6 +143,7 @@ export default function Profile() {
 
   return (
     <div className="pb-24">
+      {uploadError && <div role="alert" className="mx-4 mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">{uploadError}</div>}
       <div className="relative h-40 bg-gradient-to-br from-brand to-brand-dark">
         {user.cover_url && <img src={user.cover_url} alt="" className="w-full h-full object-cover" />}
         <button
@@ -168,6 +173,9 @@ export default function Profile() {
           </div>
 
           <div className="flex gap-2 pb-2">
+            <button onClick={() => navigate('/settings/personal')} className="bg-[#12935a] text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm">
+              Edit profile
+            </button>
             <button onClick={handleShare} className="bg-white dark:bg-darkcard text-navy dark:text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm border border-gray-100 dark:border-darkline">
               <Share2 size={12} /> {t('share_profile')}
             </button>
