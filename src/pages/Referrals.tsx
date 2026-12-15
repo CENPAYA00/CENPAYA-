@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMyWallet } from '../lib/walletBalance';
+import { getMyPaymentPreferences, saveMyPaymentPreferences } from '../lib/paymentPreferences';
 import { supabaseApiRequest, supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Check, TrendingUp, Sparkles, Users, Gift, Link2, ArrowDownToLine, Smartphone } from 'lucide-react';
@@ -31,7 +32,7 @@ export default function Referrals() {
         const [refRes, walletRes, prefsRes] = await Promise.all([
           supabaseApiRequest<any>('/api/v1/referrals').catch(() => ({ data: null })),
           getMyWallet().then(data => ({ data })).catch(() => ({ data: null })),
-          supabaseApiRequest<any>('/api/v1/me/payment-preferences').catch(() => ({ data: null })),
+          getMyPaymentPreferences().catch(() => null),
         ]);
 
         if (!active) return;
@@ -40,11 +41,11 @@ export default function Referrals() {
         const code = refRes.data?.referral_code || user.id.slice(0, 8).toUpperCase();
         setReferralLink(`${window.location.origin}/signup?ref=${encodeURIComponent(code)}`);
         
-        const countriesList = (prefsRes.data?.countries || []).map((item:any) => ({
+        const countriesList = (prefsRes?.countries || []).map((item:any) => ({
           code: item.country_iso, name: item.name, phone_prefix: item.phone_prefix, enabled_methods: item.enabled_methods || [],
         }));
         setCountries(countriesList);
-        const profile = prefsRes.data?.profile || {};
+        const profile = prefsRes?.profile || {};
         setSelectedCountry(profile.country_iso || 'CM');
         if (profile.momo_number) setPhone(String(profile.momo_number).replace(/^\+\d+\s?/, ''));
         if (profile.momo_provider) setProvider(profile.momo_provider);
@@ -79,9 +80,10 @@ export default function Referrals() {
     try {
       const country = countries.find(c => c.code === selectedCountry);
       const prefix = country?.phone_prefix || '+237';
-      await supabaseApiRequest('/api/v1/me/payment-preferences', {
-        method: 'PATCH',
-        body: JSON.stringify({ country_iso: selectedCountry, momo_number: `${prefix} ${phone.trim()}`, momo_provider: provider }),
+      await saveMyPaymentPreferences({
+        country_iso: selectedCountry,
+        momo_number: `${prefix} ${phone.trim()}`,
+        momo_provider: provider,
       });
       setPrefsSaved(true);
       setTimeout(() => setPrefsSaved(false), 2000);
