@@ -6,6 +6,8 @@ import {
   ArrowLeft, Image as ImageIcon, X, MapPin, FileText, Check, Zap
 } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
+import { supabase } from '../lib/supabase';
+import { createMarketplaceListing, getListingCategories } from '../lib/marketplaceDirect';
 import { compressImage } from '../utils/compressImage';
 import Select from '../components/Select';
 import {
@@ -70,16 +72,15 @@ export default function CreateListing() {
       const u = await getCachedUser();
       setUser(u);
       try {
-        const [catsRes, countryRes] = await Promise.all([
-          supabaseApiRequest<{ data: any[] }>('/api/market/categories'),
-          listCountries().then(data => ({ data })),
+        const [categoryRows, countryDataRaw] = await Promise.all([
+          getListingCategories(),
+          listCountries(),
         ]);
-        const categoryRows = (catsRes.data || []).map((c: any) => ({
-          ...c, display_name: c.name || c.display_name, listing_type: c.category_type || c.listing_type || 'product',
-          section: c.section || 'products', display_order: c.position ?? c.display_order ?? 0,
+        const normalizedCategories = categoryRows.map(c => ({
+          ...c, section: c.section || 'products', display_order: c.display_order ?? 0,
         }));
-        setCategories(categoryRows as Category[]);
-        const countryData = (countryRes.data || []).map((c: any) => ({
+        setCategories(normalizedCategories as Category[]);
+        const countryData = (countryDataRaw || []).map((c: any) => ({
           ...c, code: c.country_code || c.code, flag_emoji: c.flag_emoji || '',
           regions: c.regions?.length ? c.regions : ['Other'],
           cities: c.cities || { Other: ['Other'] },
@@ -175,30 +176,28 @@ export default function CreateListing() {
       for (const doc of docs) docUrls.push(await uploadFile(doc, 'listings/documents'));
 
       const priceType = usePriceRange ? 'negotiable' : 'fixed';
-      const result = await supabaseApiRequest<{ id: string; ai_indicator?: { text?: { status: string; classification: string }; media?: { status: string; classification: string } } }>('/api/market/listings', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim() || '',
-          category_id: selectedCategory.id,
-          listing_type: selectedCategory.listing_type === 'service' ? 'service' : 'product',
-          country_code: countryIso,
-          price_type: priceType,
-          price_amount: usePriceRange ? Number(priceMin) : Number(finalPrice),
-          currency_code: 'XAF',
-          region, city, delivery_required: offerShipping,
-          availability: availability === 'in_stock' ? 'in_stock' : 'single',
-          images_json: imageUrls, documents_json: docUrls,
-          price_is_range: usePriceRange, price_min: usePriceRange ? Number(priceMin) : Number(finalPrice),
-          price_max: usePriceRange ? (priceMax ? Number(priceMax) : Number(priceMin)) : Number(finalPrice),
-          hide_from_friends: hideFromFriends,
-        }),
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error('Please sign in again before publishing.');
+      const result = await createMarketplaceListing(authData.user.id, {
+        title: title.trim(),
+        description: description.trim() || '',
+        category_id: selectedCategory.id,
+        listing_type: selectedCategory.listing_type === 'service' ? 'service' : 'product',
+        country_code: countryIso,
+        price_type: priceType,
+        price_amount: usePriceRange ? Number(priceMin) : Number(finalPrice),
+        currency_code: 'XAF',
+        region, city, location: [city, region].filter(Boolean).join(', '),
+        category_label: selectedCategory.display_name,
+        delivery_required: offerShipping,
+        availability: availability === 'in_stock' ? 'in_stock' : 'single',
+        images_json: imageUrls, documents_json: docUrls,
+        price_is_range: usePriceRange, price_min: usePriceRange ? Number(priceMin) : Number(finalPrice),
+        price_max: usePriceRange ? (priceMax ? Number(priceMax) : Number(priceMin)) : Number(finalPrice),
+        hide_from_friends: hideFromFriends,
+        status: 'active', moderation_status: 'pending', sale_state: 'available',
+        published_at: new Date().toISOString(), is_active: true,
       });
-
-      if (result.ai_indicator) {
-        const indicator = result.ai_indicator;
-        alert(`Listing published. AI Indicator: text ${indicator.text?.classification || 'pending'}; media ${indicator.media?.classification || 'pending'}. These are estimates, not proof of AI use.`);
-      }
 
       if (listingVideoFiles.length) {
         try {
