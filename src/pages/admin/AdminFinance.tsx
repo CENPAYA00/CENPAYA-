@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getMyWallet } from '../../lib/walletBalance';
 import { supabaseWorkerRequest } from '../../lib/supabaseWorkerApi';
 import { supabaseApiRequest } from '../../lib/supabaseApi';
 import { TrendingUp, Wallet, Settings as Cog, Globe } from 'lucide-react';
@@ -31,7 +32,7 @@ export default function AdminFinance() {
       supabaseWorkerRequest<{ data: any[] }>('/api/v1/admin/gains'),
       supabaseWorkerRequest<{ data: Array<{ key: string; value: string }> }>('/api/v1/admin/settings'),
       supabaseWorkerRequest<{ data: any[] }>('/api/v1/admin/regions'),
-      supabaseWorkerRequest<{ data: { available_funds?: number } | null }>('/api/v1/wallet'),
+      getMyWallet().then(data => ({ data })),
       supabaseWorkerRequest<{ data: { available_gains?: any; gains_breakdown?: any } }>('/api/v1/admin/finance'),
       supabaseApiRequest<{ data: { momo_number?: string; momo_provider?: string } }>('/api/me/personal-details').catch(() => ({ data: null })),
     ]);
