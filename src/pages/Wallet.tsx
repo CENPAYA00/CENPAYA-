@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMyWallet } from '../lib/walletBalance';
-import { listCountries } from '../lib/countries';
-import { supabaseApiRequest, supabaseGetCurrentUser } from '../lib/supabaseApi';
+import { getMyPaymentPreferences, saveMyPaymentPreferences } from '../lib/paymentPreferences';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, Send, Headphones, MessageCircle, ChevronRight, Phone, Clock } from 'lucide-react';
 import { PaymentMethodLogo } from '../components/PaymentMethodLogo';
@@ -34,20 +33,16 @@ export default function Wallet() {
   useEffect(() => {
     const load = async () => {
       try {
-        const { user } = await supabaseGetCurrentUser();
-        if (!user) { setLoading(false); return; }
-
-        const [walletRes, prefsRes, countryRes] = await Promise.all([
-          getMyWallet().then(data => ({ data })),
-          supabaseApiRequest<{ data: { profile: any; countries: any[] } }>('/api/v1/me/payment-preferences').catch(() => ({ data: { profile: {}, countries: [] } })),
-          listCountries().then(data => ({ data })).catch(() => ({ data: [] })),
+        const [walletData, prefsData] = await Promise.all([
+          getMyWallet(),
+          getMyPaymentPreferences(),
         ]);
 
-        const profile = prefsRes.data?.profile || {};
-        const countryRows = countryRes.data?.length ? countryRes.data : (prefsRes.data?.countries || []);
-        setWallet(walletRes.data);
+        const profile = prefsData.profile || {};
+        const countryRows = prefsData.countries || [];
+        setWallet(walletData);
         setUser(profile);
-        setEscrow(walletRes.data?.escrow_summary || null);
+        setEscrow((walletData as any)?.escrow_summary || null);
         setCountries(countryRows.map((country: any) => ({
           code: country.country_iso || country.code,
           name: country.name,
@@ -77,13 +72,10 @@ export default function Wallet() {
       const digits = momoNumber.trim().replace(/\D/g, '');
       if (!digits) throw new Error('Enter a valid Mobile Money number.');
       
-      await supabaseApiRequest('/api/v1/me/payment-preferences', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          country_iso: momoCountry,
-          momo_number: `${prefix} ${digits}`,
-          momo_provider: momoProvider,
-        }),
+      await saveMyPaymentPreferences({
+        country_iso: momoCountry,
+        momo_number: `${prefix} ${digits}`,
+        momo_provider: momoProvider,
       });
       
       setUser((previous: any) => ({
