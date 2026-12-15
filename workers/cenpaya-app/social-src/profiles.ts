@@ -1,5 +1,4 @@
 import type { Env, User } from "./types.js";
-import { readUser, safeUser } from "./auth.js";
 import { hydrateUserMedia } from "./media.js";
 type RouteContext = { url: URL; path: string; method: string; user: User | null };
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
@@ -13,11 +12,23 @@ async function body(request:Request):Promise<Record<string,unknown>|null>{
   try{const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>64_000)return null;const value:unknown=JSON.parse(raw);return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:null;}catch{return null;}
 }
 
+async function loadOwnProfile(env:Env,url:URL,userId:string):Promise<Record<string,unknown>|null>{
+  const row=await env.DB.prepare(`SELECT id,username,display_name,email,phone,email_verified,is_phone_verified AS phone_verified,
+    is_premium,is_premium AS is_subscribed,role,onboarding_completed,avatar_url,cover_url,bio,country_iso,
+    location_city,location_region,location_country,occupation,gender,date_of_birth,profile_visibility,
+    created_at,followers_count,sales_count,reputation_score
+    FROM users WHERE id=? AND deleted_at IS NULL`).bind(userId).first<Record<string,unknown>>();
+  if(!row)return null;
+  const [profile]=await hydrateUserMedia(env,url.origin,[row]);
+  return profile||null;
+}
+
 export async function handleProfileRoutes(request:Request,env:Env,context:RouteContext):Promise<Response|null>{
   const {url,path,method,user}=context;
   if(path==="/api/me"&&method==="GET"){
     if(!user)return fail("Unauthorized",401);
-    const [profile]=await hydrateUserMedia(env,url.origin,[safeUser(user) as unknown as Record<string,unknown>]);
+    const profile=await loadOwnProfile(env,url,user.id);
+    if(!profile)return fail("Profile not found",404);
     const trust=await env.DB.prepare(`SELECT COUNT(*) AS reviews_count,ROUND(AVG(r.rating),2) AS average_rating
       FROM marketplace_reviews r JOIN marketplace_listings l ON l.id=r.listing_id
       WHERE l.seller_id=? AND r.status='published'`).bind(user.id).first<{reviews_count:number;average_rating:number|null}>();
@@ -68,7 +79,8 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
     }
     values.push(user.id);
     await env.DB.prepare("UPDATE users SET "+sets.join(",")+",updated_at="+NOW+" WHERE id=?").bind(...values).run();
-    const updated=await readUser(env.DB,user.id);const [profile]=updated?await hydrateUserMedia(env,url.origin,[safeUser(updated) as unknown as Record<string,unknown>]):[null];return json({success:true,user:profile});
+    const profile=await loadOwnProfile(env,url,user.id);
+    return json({success:true,user:profile});
   }
   if(path==="/api/app-settings/video_posts_enabled"&&method==="GET"){
     const setting=await env.DB.prepare("SELECT enabled FROM feature_flags WHERE key='video_posts'").first<{enabled:number}>();
