@@ -110,8 +110,14 @@ export function getCenPayaGatewayUrl(path: string): string {
 export async function supabaseApiRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const normalizedPath = path.split('?')[0];
+  const financialRequest = normalizedPath === '/api/v1' || normalizedPath.startsWith('/api/v1/') ||
+    normalizedPath === '/api/ads' || normalizedPath.startsWith('/api/ads/');
+  const getRequestToken = (force = false) => financialRequest
+    ? refreshSupabaseSession(force)
+    : force ? refreshCenPayaGatewaySession(true) : sessionToken || refreshCenPayaGatewaySession();
   if (!headers.has('Authorization')) {
-    const token = sessionToken || await refreshCenPayaGatewaySession();
+    const token = await getRequestToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
   }
   const send = async () => {
@@ -125,7 +131,7 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const callerProvidedAuthorization = new Headers(options.headers).has('Authorization');
   if (response.status === 401 && !callerProvidedAuthorization) {
     sessionToken = null;
-    const renewed = await refreshCenPayaGatewaySession(true);
+    const renewed = await getRequestToken(true);
     if (renewed) {
       headers.set('Authorization', `Bearer ${renewed}`);
       response = await send();
@@ -310,18 +316,33 @@ export async function supabaseGetCurrentUser(): Promise<{ user: SupabaseUser }> 
 }
 
 export async function supabaseUpdateProfile(input: Record<string, unknown>) {
-  const allowed = ['username','country_iso','gender','date_of_birth','avatar_url','cover_url','bio','location_city','location_region','location_country','occupation','preferred_lang','onboarding_completed','momo_number','momo_provider'] as const;
-  const patch: Record<string, unknown> = {};
-  const requestedPhone = Object.prototype.hasOwnProperty.call(input, 'phone') ? String(input.phone ?? '').replace(/[^0-9+]/g, '') : '';
+  const requestedPhone = Object.prototype.hasOwnProperty.call(input, 'phone')
+    ? String(input.phone ?? '').replace(/[^0-9+]/g, '') : '';
   if (Object.prototype.hasOwnProperty.call(input, 'phone')) {
     if (!requestedPhone) throw new Error('Enter a valid phone number before requesting verification.');
     await supabaseStartPhoneVerification(requestedPhone);
   }
-  for (const key of allowed) if (Object.prototype.hasOwnProperty.call(input, key)) patch[key] = input[key];
-  const { user } = await supabaseGetCurrentUser();
+
+  const aliases: Record<string, string> = {
+    country_code: 'country_code',
+    preferred_language: 'preferred_language',
+  };
+  const allowed = [
+    'username', 'display_name', 'bio', 'country_iso', 'country_code', 'gender',
+    'date_of_birth', 'location_city', 'location_region', 'location_country',
+    'occupation', 'preferred_lang', 'preferred_language', 'onboarding_completed',
+    'profile_visibility',
+  ];
+  const patch: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (Object.prototype.hasOwnProperty.call(input, key)) patch[aliases[key] || key] = input[key];
+  }
+
   if (Object.keys(patch).length) {
-    const { error } = await supabase.from('users').update(patch as never).eq('id', user.id);
-    if (error) throw new Error(error.message);
+    await supabaseApiRequest('/api/me/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
   }
   const current = await supabaseGetCurrentUser();
   return { ...current, verification_required: Boolean(requestedPhone), verification_channel: requestedPhone ? 'sms' as const : null };
