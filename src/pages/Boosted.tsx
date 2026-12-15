@@ -325,7 +325,8 @@ export default function Boosted() {
         <div className="bg-white dark:bg-darkcard rounded-[20px] p-8 text-center shadow-sm mt-4 border border-gray-100 dark:border-darkline">
           <Zap size={32} className="mx-auto text-gray-400 mb-3" />
           <p className="text-[15px] font-bold text-navy dark:text-white">Nothing to boost yet</p>
-          <p className="text-[13px] text-mute mt-1">Create a listing or post first.</p>
+          <p className="text-[13px] text-mute mt-1">Create a marketplace listing first. You can boost active product and service listings.</p>
+          <button onClick={() => navigate('/create-listing')} className="mt-4 rounded-xl bg-[#12935a] px-5 py-2.5 text-[12px] font-bold text-white">Create a listing</button>
         </div>
       )}
 
