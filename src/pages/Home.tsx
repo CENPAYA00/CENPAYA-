@@ -1,6 +1,7 @@
 /* src/pages/Home.tsx */
 import { useEffect, useState, useCallback } from 'react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { setPostLiked, setPostSaved } from '../lib/postInteractions';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Search, Play, Film } from 'lucide-react';
 import { getCachedUser, getCached, setCached } from '../lib/cache';
@@ -90,16 +91,23 @@ export default function Home() {
     const currentlyLiked = likedPosts.has(postId);
     setLikedPosts(prev => { const n = new Set(prev); currentlyLiked ? n.delete(postId) : n.add(postId); return n; });
     setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? -1 : 1) } : p));
-    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/like`, { method: currentlyLiked ? 'DELETE' : 'POST' }); }
-    catch (error: any) { alert(error.message || 'Could not update like'); }
+    try { await setPostLiked(postId, userId, !currentlyLiked); }
+    catch (error: any) {
+      setLikedPosts(prev => { const n = new Set(prev); currentlyLiked ? n.add(postId) : n.delete(postId); return n; });
+      setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: Math.max(0, (p.likes_count || 0) + (currentlyLiked ? 1 : -1)) } : p));
+      alert(error.message || 'Could not update like');
+    }
   };
 
   const handleSave = async (postId: string) => {
     if (!userId) return alert('Please log in to save posts.');
     const isSaved = savedPosts.has(postId);
     setSavedPosts(prev => { const n = new Set(prev); isSaved ? n.delete(postId) : n.add(postId); return n; });
-    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/save`, { method: isSaved ? 'DELETE' : 'POST' }); }
-    catch (error: any) { alert(error.message || 'Could not update saved post'); }
+    try { await setPostSaved(postId, userId, !isSaved); }
+    catch (error: any) {
+      setSavedPosts(prev => { const n = new Set(prev); isSaved ? n.add(postId) : n.delete(postId); return n; });
+      alert(error.message || 'Could not update saved post');
+    }
   };
 
   const handleShare = async (postId: string) => {
