@@ -22,6 +22,7 @@ export default function Wallet() {
   const [escrow, setEscrow] = useState<any>(null);
   const [countries, setCountries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
 
   const [momoNumber, setMomoNumber] = useState('');
@@ -59,6 +60,7 @@ export default function Wallet() {
         if (profile.country_iso) setMomoCountry(profile.country_iso);
       } catch (error) {
         console.error("Wallet load error", error);
+        setLoadError(error instanceof Error ? error.message : "Wallet could not be loaded. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -99,7 +101,7 @@ export default function Wallet() {
   };
 
   if (loading) return <div className="p-4 text-center text-xs animate-pulse">Loading wallet...</div>;
-  if (!wallet) return <div className="p-4 text-center text-xs text-red-500">No wallet found. Please contact support.</div>;
+  if (!wallet) return <div className="p-4 text-center text-xs text-red-500">{loadError || "No wallet found. Please contact support."}</div>;
 
   const balance = wallet.available_funds || 0;
   const referrals = wallet.referral_earnings_available || 0;
