@@ -68,6 +68,7 @@ export default function Boosted() {
         // Sort tiers by price so they match the database order
         const sortedTiers = [...(tiersResult || [])].sort((a, b) => a.price - b.price);
         setTiers(sortedTiers);
+        setSelectedTier(current => current || sortedTiers[0] || null);
         setElig(eligibilityResult || null);
         const titleById = new Map<string, string>((targetsResult.listings || []).map((listing: any): [string, string] => [String(listing.id), String(listing.title || 'Marketplace listing')]));
         setCampaigns((targetsResult.campaigns || []).map(campaign => ({
