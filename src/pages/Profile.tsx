@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { supabase } from '../lib/supabase';
 import { getMyMarketplaceListings } from '../lib/marketplaceDirect';
+import { setPostLiked, setPostSaved } from '../lib/postInteractions';
 import { useNavigate } from 'react-router-dom';
 import {
   Share2, Camera, Calendar, MapPin, Briefcase,
@@ -116,7 +117,7 @@ export default function Profile() {
     const currentlyLiked = likedPosts.has(postId);
     setLikedPosts(prev => { const next = new Set(prev); currentlyLiked ? next.delete(postId) : next.add(postId); return next; });
     setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? -1 : 1) } : p));
-    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/like`, { method: currentlyLiked ? 'DELETE' : 'POST' }); }
+    try { await setPostLiked(postId, user.id, !currentlyLiked); }
     catch (error: any) {
       setLikedPosts(prev => { const next = new Set(prev); currentlyLiked ? next.add(postId) : next.delete(postId); return next; });
       setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? 1 : -1) } : p));
@@ -126,7 +127,7 @@ export default function Profile() {
   const handleSave = async (postId: string) => {
     const isSaved = savedPosts.has(postId);
     setSavedPosts(prev => { const next = new Set(prev); isSaved ? next.delete(postId) : next.add(postId); return next; });
-    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(postId)}/save`, { method: isSaved ? 'DELETE' : 'POST' }); }
+    try { await setPostSaved(postId, user.id, !isSaved); }
     catch (error: any) {
       setSavedPosts(prev => { const next = new Set(prev); isSaved ? next.add(postId) : next.delete(postId); return next; });
     }
