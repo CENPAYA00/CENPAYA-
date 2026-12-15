@@ -49,7 +49,7 @@ function normalizeListing(row: any) {
 
 export async function getMyMarketplaceListings(userId: string, kind: 'products' | 'services' = 'products') {
   if (!userId) throw new Error('Please sign in again.');
-  let query = supabase.from('marketplace_listings').select('*')
+  let query = supabase.from('marketplace_listings' as any).select('*')
     .eq('seller_id', userId)
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
@@ -61,7 +61,7 @@ export async function getMyMarketplaceListings(userId: string, kind: 'products' 
 
 export async function createMarketplaceListing(userId: string, values: Record<string, unknown>) {
   if (!userId) throw new Error('Please sign in again.');
-  const { data, error } = await supabase.from('marketplace_listings')
+  const { data, error } = await supabase.from('marketplace_listings' as any)
     .insert({ ...values, id: crypto.randomUUID(), seller_id: userId })
     .select('id')
     .single();
