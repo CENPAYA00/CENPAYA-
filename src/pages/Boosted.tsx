@@ -261,7 +261,7 @@ export default function Boosted() {
         ) : (
           tiers.map(t => {
             const isSel = selectedTier?.id === t.id;
-            const showFree = t.id === tiers[0]?.id && canUseFree;
+            const showFree = t.code === (elig?.free_boost_tier || 'boost_3d') && canUseFree;
             return (
               <button key={t.id} onClick={() => { setSelectedTier(t); }}
                 className={`p-4 rounded-[20px] border-2 text-left transition-all ${isSel ? 'border-[#12935a] bg-[#f1faf5] dark:bg-[#12935a]/10 shadow-sm' : 'border-transparent bg-white dark:bg-darkcard shadow-sm'}`}>
