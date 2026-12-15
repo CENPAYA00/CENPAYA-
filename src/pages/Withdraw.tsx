@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getMyWallet } from '../lib/walletBalance';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Smartphone, AlertCircle, Check, Clock, RefreshCw } from 'lucide-react';
@@ -29,7 +30,7 @@ export default function Withdraw() {
     let active = true;
     const load = async () => {
       const [walletRes, prefsRes] = await Promise.all([
-        supabaseWorkerRequest<{ data: any }>('/api/v1/wallet'),
+        getMyWallet().then(data => ({ data })),
         supabaseWorkerRequest<{ data: { profile: any; countries: any[] } }>('/api/v1/me/payment-preferences'),
       ]);
       if (!active) return;
