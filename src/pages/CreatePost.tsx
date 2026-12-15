@@ -35,7 +35,6 @@ export default function CreatePost() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [videoEnabled, setVideoEnabled] = useState(false);
-  const [boostAfterPublish, setBoostAfterPublish] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -137,7 +136,7 @@ export default function CreatePost() {
         const published = await supabaseApiRequest<{ data: { post_id: string } }>('/api/videos/publish', { method: 'POST', body: JSON.stringify({ video_id: uploadedVideoId, content: content.trim() }) });
         setCached('home_posts_for_you', null);
         setCached('home_posts_following', null);
-        navigate(boostAfterPublish ? `/boosted?type=post&id=${encodeURIComponent(published.data.post_id)}` : '/reels');
+        navigate('/reels');
         return;
       }
 
@@ -165,7 +164,7 @@ export default function CreatePost() {
       
       setCached('home_posts_for_you', null);
       setCached('home_posts_following', null);
-      navigate(boostAfterPublish ? `/boosted?type=post&id=${encodeURIComponent(result.id)}` : '/home');
+      navigate('/home');
     } catch (e: any) {
       setErrorMsg(e.message);
     }
@@ -307,12 +306,9 @@ export default function CreatePost() {
 
       {errorMsg && <div className="bg-red-50 border border-red-200 text-red-600 text-[11px] p-3 rounded-lg mt-3">{errorMsg}</div>}
 
-      <label className="mt-4 flex items-center gap-2 rounded-xl border border-gray-200 dark:border-darkline bg-white dark:bg-darkcard p-3 cursor-pointer">
-        <input type="checkbox" checked={boostAfterPublish} onChange={e => setBoostAfterPublish(e.target.checked)} className="accent-[#12935a]" />
-        <span className="flex-1 text-[11px] font-semibold text-navy dark:text-white">Boost this post after publishing</span>
-        <Zap size={15} className="text-accent" />
-      </label>
-      <p className="text-[9px] text-gray-400 mt-1">You will choose a boost plan and confirm payment on the next step.</p>
+      <p className="mt-4 text-[10px] text-gray-500 dark:text-gray-400">
+        Boosting is currently available for marketplace listings. Post boosting is not enabled yet.
+      </p>
 
       <button onClick={handlePost} disabled={loading || (!content.trim() && images.length === 0 && documents.length===0 && !videoFile)} className="w-full bg-[#12935a] text-white font-bold py-3.5 rounded-xl text-[14px] mt-4 disabled:opacity-50 uppercase tracking-wide cursor-pointer">
         {loading ? t('posting') : t('post')}
