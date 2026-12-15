@@ -12,6 +12,7 @@ export type SupportedCountry = {
   regions: string[];
   enabled_methods: string[];
   is_active: boolean;
+  status: string;
 };
 
 export async function listCountries(): Promise<SupportedCountry[]> {
@@ -21,5 +22,5 @@ export async function listCountries(): Promise<SupportedCountry[]> {
     .eq('is_active', true)
     .order('name');
   if (error) throw new Error(error.message);
-  return (data ?? []) as SupportedCountry[];
+  return (data ?? []).map((country: any) => ({ ...country, status: country.is_active ? 'active' : 'inactive' })) as SupportedCountry[];
 }
