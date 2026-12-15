@@ -18,6 +18,27 @@ export async function getMyPostInteractionState(postId: string, userId?: string)
   return { liked: Boolean(liked.data), saved: Boolean(saved.data) };
 }
 
+export async function setPostLiked(postId: string, userId: string, liked: boolean): Promise<void> {
+  if (!userId) throw new Error('Please sign in to like posts.');
+  if (liked) {
+    const { error } = await supabase.from('post_reactions')
+      .upsert({ post_id: postId, user_id: userId, reaction_type: 'like' }, { onConflict: 'post_id,user_id', ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+    return;
+  }
+  const { error } = await supabase.from('post_reactions').delete()
+    .eq('post_id', postId).eq('user_id', userId).eq('reaction_type', 'like');
+  if (error) throw new Error(error.message);
+}
+
+export async function togglePostSaved(postId: string, userId?: string): Promise<boolean> {
+  const id = await requireUserId(userId);
+  const state = await getMyPostInteractionState(postId, id);
+  const next = !state.saved;
+  await setPostSaved(postId, id, next);
+  return next;
+}
+
 export async function getMySavedPostIds(userId?: string): Promise<Set<string>> {
   const id = await requireUserId(userId);
   const { data, error } = await supabase.from('post_bookmarks').select('post_id').eq('user_id', id);
