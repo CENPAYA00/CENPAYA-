@@ -18,16 +18,16 @@ export async function getMyPostInteractionState(postId: string, userId?: string)
   return { liked: Boolean(liked.data), saved: Boolean(saved.data) };
 }
 
-export async function setPostLiked(postId: string, userId: string, liked: boolean): Promise<void> {
-  if (!userId) throw new Error('Please sign in to like posts.');
+export async function setPostLiked(postId: string, userId: string | undefined, liked: boolean): Promise<void> {
+  const id = await requireUserId(userId);
   if (liked) {
     const { error } = await supabase.from('post_reactions')
-      .upsert({ post_id: postId, user_id: userId, reaction_type: 'like' }, { onConflict: 'post_id,user_id', ignoreDuplicates: true });
+      .upsert({ post_id: postId, user_id: id, reaction_type: 'like' }, { onConflict: 'post_id,user_id', ignoreDuplicates: true });
     if (error) throw new Error(error.message);
     return;
   }
   const { error } = await supabase.from('post_reactions').delete()
-    .eq('post_id', postId).eq('user_id', userId).eq('reaction_type', 'like');
+    .eq('post_id', postId).eq('user_id', id).eq('reaction_type', 'like');
   if (error) throw new Error(error.message);
 }
 
@@ -46,17 +46,17 @@ export async function getMySavedPostIds(userId?: string): Promise<Set<string>> {
   return new Set((data || []).map(row => row.post_id));
 }
 
-export async function setPostSaved(postId: string, userId: string, saved: boolean): Promise<void> {
-  if (!userId) throw new Error('Please sign in to save posts.');
+export async function setPostSaved(postId: string, userId: string | undefined, saved: boolean): Promise<void> {
+  const id = await requireUserId(userId);
   if (saved) {
     const { error } = await supabase.from('post_bookmarks')
-      .upsert({ user_id: userId, post_id: postId }, { onConflict: 'user_id,post_id', ignoreDuplicates: true });
+      .upsert({ user_id: id, post_id: postId }, { onConflict: 'user_id,post_id', ignoreDuplicates: true });
     if (error) throw new Error(error.message);
     return;
   }
   const [bookmarkResult, folderResult] = await Promise.all([
-    supabase.from('post_bookmarks').delete().eq('user_id', userId).eq('post_id', postId),
-    supabase.from('post_saved_folder_items').delete().eq('user_id', userId).eq('post_id', postId),
+    supabase.from('post_bookmarks').delete().eq('user_id', id).eq('post_id', postId),
+    supabase.from('post_saved_folder_items').delete().eq('user_id', id).eq('post_id', postId),
   ]);
   if (bookmarkResult.error) throw new Error(bookmarkResult.error.message);
   if (folderResult.error) throw new Error(folderResult.error.message);
