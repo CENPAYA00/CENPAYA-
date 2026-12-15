@@ -16,11 +16,31 @@ test("financial routes are owned by cenpaya-supabase", () => {
   ]) assert.equal(selectAppTarget(path, "GET"), "FINANCIAL", path);
 });
 
-test("legacy non-financial paths remain compatibility-routed until direct Supabase replacements pass", () => {
-  for (const path of [
-    "/api/market/listings", "/api/posts", "/api/feed", "/api/me/profile",
-    "/api/follows", "/api/countries", "/api/legal", "/api/support",
-  ]) assert.equal(selectAppTarget(path, "GET"), "FINANCIAL", path);
+test("post, marketplace and payment-preference data operations bypass Workers", () => {
+  for (const [path, method] of [
+    ["/api/posts", "POST"],
+    ["/api/posts/post-1/like", "POST"],
+    ["/api/posts/post-1/like", "DELETE"],
+    ["/api/posts/post-1/save", "POST"],
+    ["/api/posts/post-1/save", "DELETE"],
+    ["/api/posts/post-1/my-state", "GET"],
+    ["/api/market/listings", "POST"],
+    ["/api/market/categories", "GET"],
+    ["/api/market/my-listings", "GET"],
+    ["/api/market/my-services", "GET"],
+    ["/api/v1/me/payment-preferences", "GET"],
+    ["/api/v1/me/payment-preferences", "PATCH"],
+  ]) assert.equal(selectAppTarget(path, method), null, path + " " + method);
+});
+
+test("remaining screen-used post and marketplace routes stay Worker-routed", () => {
+  assert.equal(selectAppTarget("/api/posts/post-1", "GET"), "SOCIAL");
+  assert.equal(selectAppTarget("/api/posts/post-1/comments", "POST"), "SOCIAL");
+  assert.equal(selectAppTarget("/api/posts/saved", "GET"), "SOCIAL");
+  assert.equal(selectAppTarget("/api/market/listings/post-1/packages", "GET"), "FINANCIAL");
+  assert.equal(selectAppTarget("/api/market/listings/post-1", "GET"), "FINANCIAL");
+  assert.equal(selectAppTarget("/api/feed", "GET"), "SOCIAL");
+  assert.equal(selectAppTarget("/api/me/profile", "PATCH"), "SOCIAL");
 });
 
 test("chat notifications and app-owned media, AI and admin stay in cenpaya-app", () => {
