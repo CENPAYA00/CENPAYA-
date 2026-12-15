@@ -1,4 +1,4 @@
-export type AppTarget = "AUTH" | "FINANCIAL" | "CHAT" | "PLATFORM";
+export type AppTarget = "AUTH" | "FINANCIAL" | "CHAT" | "PLATFORM" | "SOCIAL";
 const is = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
 
 /**
@@ -27,6 +27,13 @@ export function selectAppTarget(rawPath: string, _rawMethod: string): AppTarget 
   // Chat is the only social capability that remains Worker-mediated.
   if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") ||
       is(path, "/api/chat") || is(path, "/api/messages")) return "CHAT";
+
+  // Social and profile APIs run in the App Worker with Supabase-backed SQL.
+  // The financial Worker intentionally rejects these non-financial endpoints.
+  if (is(path, "/api/feed") || is(path, "/api/posts") || is(path, "/api/me") ||
+      is(path, "/api/profile") || is(path, "/api/profiles") || is(path, "/api/follows") ||
+      is(path, "/api/follow") || is(path, "/api/social") || is(path, "/api/saved") ||
+      is(path, "/api/app-settings") || path === "/api/countries") return "SOCIAL";
 
   // Social, feed, marketplace, escrow and all other data domains go to Supabase.
   if (is(path, "/api/v1") || is(path, "/api/ads") ||
