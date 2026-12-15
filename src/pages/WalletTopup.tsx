@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { listCountries } from '../lib/countries';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { supabaseGetCurrentUser, supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
@@ -30,7 +31,7 @@ export default function WalletTopup() {
       if (!user) return;
       const [profileRes, countriesRes] = await Promise.all([
         supabaseApiRequest<{ data: { country_iso?: string; phone?: string; momo_number?: string } }>('/api/me/personal-details'),
-        supabaseApiRequest<{ data: Array<{ country_code: string; name: string; phone_prefix: string }> }>('/api/countries'),
+        listCountries().then(data => ({ data })),
       ]);
       if (!active) return;
       setCountries((countriesRes.data || []).map(country => ({ code: country.country_code, name: country.name, phone_prefix: country.phone_prefix })));
