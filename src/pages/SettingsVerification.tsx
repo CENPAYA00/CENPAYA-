@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { listCountries } from '../lib/countries';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mail, Phone } from 'lucide-react';
 import { supabaseGetCurrentUser, supabaseApiRequest, supabaseUpdateProfile } from '../lib/supabaseApi';
@@ -18,7 +19,7 @@ export default function SettingsVerification() {
   const [sendingSms, setSendingSms] = useState(false);
 
   useEffect(() => {
-    Promise.all([supabaseGetCurrentUser(), supabaseApiRequest<{ data: Country[] }>('/api/countries')])
+    Promise.all([supabaseGetCurrentUser(), listCountries().then(data => ({ data }))])
       .then(async ([me, countryResult]) => {
         setEmail(me.user.email || '');
         setIsEmailVerified(!!me.user.email_verified);
