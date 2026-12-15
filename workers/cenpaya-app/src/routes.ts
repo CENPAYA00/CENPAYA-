@@ -3,8 +3,8 @@ const is = (path: string, prefix: string) => path === prefix || path.startsWith(
 
 /**
  * Public routing map for the three-Worker architecture.
- * Social, feed, marketplace, commerce, profile and community data are Supabase
- * domains and are routed to cenpaya-supabase; they are not App Worker modules.
+ * Social and profile data are stored in Supabase and served through the App Worker's
+ * authenticated Supabase SQL adapter. Financial actions are routed to cenpaya-supabase.
  * Chat remains in cenpaya-app because it performs pre-save moderation and
  * offline-recipient push delivery.
  */
