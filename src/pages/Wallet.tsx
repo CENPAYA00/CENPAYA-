@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { getMyWallet } from '../lib/walletBalance';
+import { listCountries } from '../lib/countries';
 import { supabaseApiRequest, supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, Send, Headphones, MessageCircle, ChevronRight, Phone, Clock } from 'lucide-react';
@@ -35,9 +37,9 @@ export default function Wallet() {
         if (!user) { setLoading(false); return; }
 
         const [walletRes, prefsRes, countryRes] = await Promise.all([
-          supabaseApiRequest<{ data: any }>('/api/v1/wallet'),
+          getMyWallet().then(data => ({ data })),
           supabaseApiRequest<{ data: { profile: any; countries: any[] } }>('/api/v1/me/payment-preferences').catch(() => ({ data: { profile: {}, countries: [] } })),
-          supabaseApiRequest<{ data: any[] }>('/api/countries').catch(() => ({ data: [] })),
+          listCountries().then(data => ({ data })).catch(() => ({ data: [] })),
         ]);
 
         const profile = prefsRes.data?.profile || {};
