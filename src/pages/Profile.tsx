@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import {
   Share2, Camera, Calendar, MapPin, Briefcase,
@@ -77,13 +78,22 @@ export default function Profile() {
     setUploadError(null);
     try {
       const compressed = await compressImage(file, { maxDimension: kind === 'cover' ? 1400 : 800 });
-      const form = new FormData();
-      form.append('file', compressed, compressed.name || `${kind}.jpg`);
-      form.append('kind', kind);
-      const result = await supabaseApiRequest<{ url: string }>('/api/me/media', { method: 'POST', body: form });
-      if (!result.url) throw new Error('Upload failed');
-      const field = kind === 'avatar' ? 'avatar_url' : 'cover_url';
-      setUser((current: any) => ({ ...current, [field]: result.url }));
+      if (kind === 'avatar') {
+        const path = `${user.id}/avatar-${Date.now()}.jpg`;
+        const { error } = await supabase.storage.from('avatars')
+          .upload(path, compressed, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw new Error(error.message);
+        const { data: url, error: e2 } = await supabase.rpc('set_my_avatar', { p_path: path });
+        if (e2) throw new Error(e2.message);
+        setUser((c: any) => ({ ...c, avatar_url: url }));
+      } else {
+        const form = new FormData();
+        form.append('file', compressed, compressed.name || 'cover.jpg');
+        form.append('kind', kind);
+        const result = await supabaseApiRequest<{ url: string }>('/api/me/media', { method: 'POST', body: form });
+        if (!result.url) throw new Error('Upload failed');
+        setUser((c: any) => ({ ...c, cover_url: result.url }));
+      }
       setCached('home_posts', null);
     } catch (e: any) {
       const message = e instanceof Error ? e.message : 'Profile image upload failed. Please try again.';
