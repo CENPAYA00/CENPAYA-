@@ -105,7 +105,8 @@ export default function CreatePost() {
         const uploaded = await supabaseApiRequest<{ url: string }>('/api/posts/media', { method: 'POST', body: form });
         if (!uploaded.url) throw new Error('Image upload failed');
         urls.push(uploaded.url);
-        mediaItems.push({ url: uploaded.url, mime_type: compressed.type || img.type || 'image/jpeg', file_size_bytes: compressed.size, media_type: 'image' });
+        const imageUrl = new URL(uploaded.url);
+        mediaItems.push({ url: imageUrl.pathname + imageUrl.search, mime_type: compressed.type || img.type || 'image/jpeg', file_size_bytes: compressed.size, media_type: 'image' });
       }
 
       const documentUrls: string[] = [];
@@ -114,7 +115,8 @@ export default function CreatePost() {
         const uploaded = await supabaseApiRequest<{ url: string }>('/api/posts/media', { method: 'POST', body: form });
         if (!uploaded.url) throw new Error('Document upload failed');
         documentUrls.push(uploaded.url);
-        mediaItems.push({ url: uploaded.url, mime_type: file.type || 'application/octet-stream', file_size_bytes: file.size, media_type: 'document' });
+        const documentUrl = new URL(uploaded.url);
+        mediaItems.push({ url: documentUrl.pathname + documentUrl.search, mime_type: file.type || 'application/octet-stream', file_size_bytes: file.size, media_type: 'document' });
       }
 
       if (videoFile) {
