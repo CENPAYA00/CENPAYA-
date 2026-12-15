@@ -54,13 +54,13 @@ export function InlineBoostBar({
           {hasFree && (
             <div className="flex items-center gap-2 p-2.5 bg-[#eaf6ef] dark:bg-[#12935a]/10 rounded-xl text-[#0a3d2b] dark:text-white text-[11px] font-semibold border border-[#12935a]/20">
               <Sparkles size={14} className="text-[#12935a]" /> 
-              {elig.free_boosts_remaining} of 2 free tier-1 boosts remaining
+              {elig.free_boosts_remaining} free 3-day boost remaining
             </div>
           )}
           
           <div className="grid grid-cols-2 gap-2">
             {plans.map(p => {
-              const isFree = hasFree && p.id === 1;
+              const isFree = hasFree && p.code === (elig?.free_boost_tier || 'boost_3d');
               return (
                 <button
                   key={p.id}
