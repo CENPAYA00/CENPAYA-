@@ -18,6 +18,8 @@ export type BoostEligibility = {
   free_boosts_enabled?: boolean;
   free_boosts_used?: number;
   free_boosts_remaining?: number;
+  free_boost_tier?: string;
+  free_boost_duration_hours?: number;
   month_key?: string;
   claimed_at?: string | null;
   expires_at?: string | null;
