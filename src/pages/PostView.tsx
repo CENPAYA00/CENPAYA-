@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { getMyPostInteractionState, setPostLiked, setPostSaved } from '../lib/postInteractions';
 import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Send } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { getBackground, backgroundStyle } from '../lib/postBackgrounds';
@@ -38,7 +39,7 @@ export default function PostView() {
         setMe(u);
         const [postResult, stateResult] = await Promise.all([
           supabaseApiRequest<{ data: any }>(`/api/posts/${encodeURIComponent(id)}`),
-          supabaseApiRequest<{ data?: { liked?: boolean; saved?: boolean } }>(`/api/posts/${encodeURIComponent(id)}/my-state`).catch(() => ({ data: undefined })),
+          getMyPostInteractionState(id, u?.id).catch(() => ({ liked: false, saved: false })),
         ]);
         const row = postResult.data;
         setPost(row);
@@ -47,8 +48,8 @@ export default function PostView() {
           setAuthor(profile.data);
         }
         await loadComments(id);
-        setLiked(!!stateResult.data?.liked);
-        setSaved(!!stateResult.data?.saved);
+        setLiked(stateResult.liked);
+        setSaved(stateResult.saved);
       } catch (error: any) { alert(error.message || 'Could not load post'); }
       finally { setLoading(false); }
     };
@@ -60,7 +61,7 @@ export default function PostView() {
     const next = !liked;
     setLiked(next);
     setPost({ ...post, likes_count: Math.max(0, (post.likes_count || 0) + (next ? 1 : -1)) });
-    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(post.id)}/like`, { method: next ? 'POST' : 'DELETE' }); }
+    try { await setPostLiked(post.id, me?.id, next); }
     catch (error: any) { setLiked(!next); setPost((p: any) => ({ ...p, likes_count: Math.max(0, (p.likes_count || 0) + (next ? -1 : 1)) })); alert(error.message || 'Could not update like'); }
   };
 
@@ -68,7 +69,7 @@ export default function PostView() {
     if (!post) return;
     const next = !saved;
     setSaved(next);
-    try { await supabaseApiRequest(`/api/posts/${encodeURIComponent(post.id)}/save`, { method: next ? 'POST' : 'DELETE' }); }
+    try { await setPostSaved(post.id, me?.id, next); }
     catch (error: any) { setSaved(!next); alert(error.message || 'Could not update saved post'); }
   };
 
