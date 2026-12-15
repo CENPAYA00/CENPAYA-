@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { getCenPayaGatewayUrl, getSupabaseAccessToken, supabaseApiRequest } from '../lib/supabaseApi';
+import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useNavigate } from 'react-router-dom';
 import { getCachedUser, setCached } from '../lib/cache';
 import { ArrowLeft, Image as ImageIcon, X, Palette, Smile, Video, FileText, Zap } from 'lucide-react';
@@ -95,6 +95,7 @@ export default function CreatePost() {
     setLoading(true);
     try {
       const urls: string[] = [];
+      const mediaItems: Array<{ url: string; mime_type: string; file_size_bytes: number; media_type: 'image' | 'document' }> = [];
       let uploadedVideoId: string | null = null;
       
       for (const img of images) {
@@ -102,23 +103,19 @@ export default function CreatePost() {
         const form = new FormData();
         form.append('file', compressed, compressed.name || 'post-image.jpg');
         form.append('folder', 'posts');
-        const token = getSupabaseAccessToken();
-        const response = await fetch(getCenPayaGatewayUrl('/api/posts/media'), {
-          method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
-        });
-        const uploaded = await response.json().catch(() => ({}));
-        if (!response.ok || !uploaded.url) throw new Error(uploaded.error || 'Image upload failed');
-        urls.push(uploaded.url as string);
+        const uploaded = await supabaseApiRequest<{ url: string }>('/api/posts/media', { method: 'POST', body: form });
+        if (!uploaded.url) throw new Error('Image upload failed');
+        urls.push(uploaded.url);
+        mediaItems.push({ url: uploaded.url, mime_type: compressed.type || img.type || 'image/jpeg', file_size_bytes: compressed.size, media_type: 'image' });
       }
 
       const documentUrls: string[] = [];
       for (const file of documents) {
         const form = new FormData(); form.append("file", file, file.name); form.append("folder", "posts");
-        const token = getSupabaseAccessToken();
-        const response = await fetch(getCenPayaGatewayUrl("/api/posts/media"), { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
-        const uploaded = await response.json().catch(() => ({}));
-        if (!response.ok || !uploaded.url) throw new Error(uploaded.error || "Document upload failed");
-        documentUrls.push(uploaded.url as string);
+        const uploaded = await supabaseApiRequest<{ url: string }>('/api/posts/media', { method: 'POST', body: form });
+        if (!uploaded.url) throw new Error('Document upload failed');
+        documentUrls.push(uploaded.url);
+        mediaItems.push({ url: uploaded.url, mime_type: file.type || 'application/octet-stream', file_size_bytes: file.size, media_type: 'document' });
       }
 
       if (videoFile) {
@@ -154,8 +151,9 @@ export default function CreatePost() {
           content: content.trim(),
           post_type: postType,
           visibility: 'public',
-          media_urls: urls, 
+          media_urls: urls,
           document_urls: documentUrls,
+          media_items: mediaItems,
           image_url: urls.join(','),
           background_id: isColorActive ? bg.id : null,
           feeling: feeling?.option.label || null,
