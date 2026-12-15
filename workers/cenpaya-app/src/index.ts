@@ -12,6 +12,9 @@ import { processVideoLifecycleCleanupQueue, processListingRetentionQueue } from 
 import { processModerationQueue } from "../modules/admin/src/moderation.js";
 import { processNotificationEmailQueue, processNotificationPushQueue } from "../modules/chat/src/notification-delivery.js";
 import { runSupabaseMaintenance } from "../modules/jobs/src/supabase-maintenance.js";
+import { auth as authenticateApiUser } from "../../shared/src/auth.js";
+import { handleProfileRoutes } from "../social-src/profiles.js";
+import { handleSocialRoutes } from "../social-src/social.js";
 
 interface AppEnv extends Env {
   AUTH: Fetcher;
@@ -69,6 +72,14 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
   if (target === "FINANCIAL") return raw.FINANCIAL.fetch(request);
 
   const env = { ...withDb(raw), ...raw } as AppEnv;
+  if (target === "SOCIAL") {
+    const user = await authenticateApiUser(request, env);
+    const context = { url, path, method, user };
+    const profileResponse = await handleProfileRoutes(request, env, context);
+    if (profileResponse) return profileResponse;
+    const socialResponse = await handleSocialRoutes(request, env, context);
+    return socialResponse || json({ success: false, error: "not_found" }, 404);
+  }
   if (target === "CHAT") return chat.fetch(request, env);
 
   if (target === "PLATFORM") {
