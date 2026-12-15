@@ -414,8 +414,8 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
           str(b.background_id, 80) || null, str(b.feeling, 100) || null,
           str(b.feeling_emoji, 24) || null, str(b.feeling_kind, 20) || null),
       ...mediaRows.map(media => env.DB.prepare(
-        "INSERT INTO post_media(post_id,media_type,r2_object_key,mime_type,file_size_bytes,position) VALUES(?,?,?,?,?,?)"
-      ).bind(postId, media.type, media.key, media.mime, media.size, media.position)),
+        "INSERT INTO post_media(id,post_id,media_type,r2_object_key,mime_type,file_size_bytes,position) VALUES(?,?,?,?,?,?,?)"
+      ).bind(uuid(), postId, media.type, media.key, media.mime, media.size, media.position)),
     ];
     const tagged = Array.isArray(b.tagged_user_ids)
       ? [...new Set(b.tagged_user_ids.filter((id): id is string => typeof id === "string" && UUID.test(id)))].slice(0, 20)
