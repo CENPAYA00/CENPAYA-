@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { supabase } from '../lib/supabase';
+import { getMyMarketplaceListings } from '../lib/marketplaceDirect';
 import { useNavigate } from 'react-router-dom';
 import {
   Share2, Camera, Calendar, MapPin, Briefcase,
@@ -51,8 +52,8 @@ export default function Profile() {
 
         const [postsResult, listingsResult, servicesResult, socialResult] = await Promise.all([
           supabaseApiRequest<{ data: any[] }>('/api/posts/mine').catch(() => ({ data: [] as any[] })),
-          supabaseApiRequest<{ data: any[] }>('/api/market/my-listings').catch(() => ({ data: [] as any[] })),
-          supabaseApiRequest<{ data: any[] }>('/api/market/my-services').catch(() => ({ data: [] as any[] })),
+          getMyMarketplaceListings(current.id, 'products').then(data => ({ data })).catch(() => ({ data: [] as any[] })),
+          getMyMarketplaceListings(current.id, 'services').then(data => ({ data })).catch(() => ({ data: [] as any[] })),
           supabaseApiRequest<{ data: { followers_count?: number; following_count?: number; liked_post_ids?: string[]; saved_post_ids?: string[] } }>('/api/me/social-summary').catch(() => ({ data: {} as any })),
         ]);
         
