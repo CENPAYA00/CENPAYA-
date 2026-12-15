@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getMyWallet } from '../lib/walletBalance';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
@@ -50,7 +51,7 @@ export default function ServiceOrder() {
         const [svcRes, packagesRes, walletRes] = await Promise.all([
           supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(serviceId)}`),
           supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(serviceId)}/packages`),
-          supabaseWorkerRequest<{ data: { available_funds?: number } }>('/api/v1/wallet'),
+          getMyWallet().then(data => ({ data })),
         ]);
         const selectedPackage = (packagesRes.data || []).find((row: any) => row.id === packageId) || null;
         setService(svcRes.data);
