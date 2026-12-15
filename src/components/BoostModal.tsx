@@ -82,7 +82,7 @@ export default function BoostModal({
     window.location.reload();
   };
 
-  // Only allow free boost if it's the cheapest tier (assuming ID 1 is the base tier)
+  // The database explicitly identifies the monthly free tier by code.
   const canUseFree = elig?.is_member && elig?.free_boosts_remaining > 0;
   const isFreeEligible = selectedTier && canUseFree && selectedTier.code === (elig?.free_boost_tier || 'boost_3d');
 
