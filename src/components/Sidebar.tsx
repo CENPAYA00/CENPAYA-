@@ -1,4 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
+import { getMyWallet } from '../lib/walletBalance';
 import { useEffect, useState, useRef } from 'react';
 import {
   X, User, Wallet, Store, ShoppingBag, Sparkles, Users, Bot,
@@ -28,7 +29,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
 
         // Fetch Wallet Balance
         try {
-          const walletRes = await supabaseApiRequest<{ data: { available_funds: number } }>('/api/v1/wallet');
+          const walletRes = await getMyWallet().then(data => ({ data }));
           setWalletBalance(walletRes.data?.available_funds || 0);
         } catch (e) {
           console.error("Wallet load error", e);
