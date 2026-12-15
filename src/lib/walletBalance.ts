@@ -9,16 +9,15 @@ export type MyWalletBalance = {
 };
 
 export async function getMyWallet(): Promise<MyWalletBalance> {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error('Sign in to view your wallet.');
+
   const { data, error } = await supabase
     .from('wallets')
     .select('available_funds,referral_earnings_available,referral_pending_lock,referral_received_locked,updated_at')
+    .eq('user_id', authData.user.id)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ?? {
-    available_funds: 0,
-    referral_earnings_available: 0,
-    referral_pending_lock: 0,
-    referral_received_locked: 0,
-    updated_at: '',
-  };
+  if (!data) throw new Error('Your wallet has not been created yet. Please contact support.');
+  return data as MyWalletBalance;
 }
