@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabaseApiRequest } from '../lib/supabaseApi';
+import { searchMarket } from '../lib/marketCatalog';
 import { useNavigate } from 'react-router-dom';
 import { Search, Briefcase, Zap, Plus, Eye, EyeOff, Store } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
@@ -22,11 +22,11 @@ export default function Services() {
       try {
         const me = await getCachedUser();
         setMeId(me?.id || null);
-        const result = await supabaseApiRequest<{ data: any[] }>('/api/market/search?type=service&limit=50');
-        setServices((result.data || []).map((row: any) => ({
+        const rows = await searchMarket('service');
+        setServices((rows || []).map((row: any) => ({
           ...row, id: row.listing_id || row.id, title: row.product_title || row.title,
-          price: row.product_price ?? row.price_amount ?? row.price, seller_id: row.seller_id || row.merchant_id,
-          is_active: row.status === 'published' || row.status === 'active',
+          price: row.product_price ?? row.price_amount ?? row.price, starting_price: row.price_amount ?? row.product_price ?? row.price ?? 0, images: Array.isArray(row.images) ? row.images : (row.images ? [row.images] : []), thumbnail_url: row.video_thumb_url, seller_id: row.seller_id || row.merchant_id,
+          is_active: true, boosted_until: row.boosted_until, ai_text_classification: row.ai_text_classification, ai_media_classification: row.ai_media_classification, ai_video_classification: row.ai_video_classification,
         })));
       } catch (error: any) { alert(error.message || 'Could not load services'); }
       finally { setLoading(false); }
@@ -35,7 +35,7 @@ export default function Services() {
   }, []);
 
   const filtered = services.filter(s => 
-    (showDemo || !s.is_demo) && s.title.toLowerCase().includes(search.toLowerCase())
+    (showDemo || !s.is_demo) && (s.title || '').toLowerCase().includes(search.toLowerCase())
   );
 
   return (
