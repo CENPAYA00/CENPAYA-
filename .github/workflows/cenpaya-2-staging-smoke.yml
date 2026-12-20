@@ -1,0 +1,22 @@
+name: CenPaya 2 staging smoke (read-only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staging-smoke:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify staging URL is configured
+        env:
+          CENPAYA_STAGING_URL: ${{ vars.CENPAYA_STAGING_URL }}
+        run: test -n "$CENPAYA_STAGING_URL"
+      - name: Read-only staging routes
+        env:
+          CENPAYA_STAGING_URL: ${{ vars.CENPAYA_STAGING_URL }}
+        run: node --test tests/cenpaya2-staging-smoke.test.mjs
