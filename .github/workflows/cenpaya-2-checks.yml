@@ -1,0 +1,20 @@
+name: CenPaya 2 foundation checks
+on:
+  push:
+    branches: [cenpaya-2-foundation]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/cenpaya2-contracts.test.mjs
+      - run: npm run build
