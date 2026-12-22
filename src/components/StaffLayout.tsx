@@ -108,10 +108,10 @@ export default function StaffLayout() {
   const isTicketThread = pathname.startsWith('/staff/tickets/') && pathname.split('/').length === 4;
   const routeAllowed =
     pathname === '/staff/team' ? true :
-    pathname === '/vice-admin' ? (isSuperAdmin || isViceAdmin) :
+    pathname === '/vice-admin' ? isViceAdmin :
     pathname === '/staff/tasks' ? canSuperviseStaff :
     pathname === '/staff/management' ? (isSuperAdmin || canManageTeam) :
-    pathname === '/staff/reports' ? (isSuperAdmin || workspacePermissions.includes('can_review_reports')) :
+    pathname === '/staff/reports' ? (isSuperAdmin || (['vice_admin','support_agent','staff_member'].includes(workspaceRole) && workspacePermissions.includes('can_review_reports'))) :
     isTicketThread ? canManageTickets :
     pathname === '/staff' ? (canManageTickets || isStaffMember) :
     false;
