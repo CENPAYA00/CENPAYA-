@@ -147,7 +147,7 @@ http.createServer(async(req,res)=>{try{
  if(req.method==="GET"&&u.pathname==="/v1/download"){
   const key=u.searchParams.get("key")||"";
   if(!safe(key)||!key.startsWith("videos/source/"))throw Error("invalid source key");
-  let download;try{download=await getSignedUrl(r2,new GetObjectCommand({Bucket:primaryBucket,Key:key}),{expiresIn:900});}catch{download=await getSignedUrl(tg,new GetObjectCommand({Bucket:backupBucket,Key:key}),{expiresIn:900});}
+  let download,downloadClient=r2,downloadBucket=primaryBucket;try{await r2.send(new HeadObjectCommand({Bucket:primaryBucket,Key:key}));}catch{downloadClient=tg;downloadBucket=backupBucket;await tg.send(new HeadObjectCommand({Bucket:backupBucket,Key:key}));}download=await getSignedUrl(downloadClient,new GetObjectCommand({Bucket:downloadBucket,Key:key}),{expiresIn:900});
   res.writeHead(200,{"content-type":"application/json"}).end(JSON.stringify({url:download,expires_at:new Date(Date.now()+900000).toISOString()}));return;
  }
  const d=await body(req);let out;
