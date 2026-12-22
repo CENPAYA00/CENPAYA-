@@ -84,13 +84,21 @@ export default function Layout() {
         const user = result.user;
         if (user && active) {
           let role = user.role || '';
-          if (role === 'user') {
+          // The authenticated profile is authoritative for Owner/Admin roles.
+          // Appointed team roles must come from the active workspace appointment,
+          // not from a stale client-side role or a locally cached value.
+          if (!['owner', 'super_admin'].includes(role)) {
             try {
-              const workspace = await supabaseApiRequest<{ data: { role: string } }>('/api/staff/profile');
-              if (workspace.data?.role === 'staff_member') role = 'staff_member';
-            } catch { /* ignore */ }
+              const workspace = await supabaseApiRequest<{ data: { ok?: boolean; role?: string } }>('/api/team/workspace/profile');
+              if (workspace.data?.ok && workspace.data.role) role = workspace.data.role;
+            } catch {
+              try {
+                const workspace = await supabaseApiRequest<{ data: { role?: string } }>('/api/staff/profile');
+                if (workspace.data?.role) role = workspace.data.role;
+              } catch { /* no active team appointment */ }
+            }
           }
-          if (['support_agent', 'staff_member', 'super_admin', 'owner'].includes(role)) {
+          if (['support_agent', 'staff_member', 'vice_admin', 'super_admin', 'owner'].includes(role)) {
             setStaffRole(role);
             if (role !== 'staff_member') {
               const [ticketsRes, reportsRes] = await Promise.all([
@@ -178,6 +186,7 @@ export default function Layout() {
 
   const goToPanel = () => {
     if (staffRole === 'owner' || staffRole === 'super_admin') navigate('/admin');
+    else if (staffRole === 'vice_admin') navigate('/vice-admin');
     else if (staffRole === 'support_agent' || staffRole === 'staff_member') navigate('/staff');
   };
 
@@ -206,7 +215,12 @@ export default function Layout() {
         </div>
         <div className="flex items-center gap-3 shrink-0">
           {staffRole && (
-            <button onClick={goToPanel} aria-label="Admin or staff panel" className="text-white/90 relative p-2 rounded-xl hover:bg-white/10">
+            <button
+              onClick={goToPanel}
+              aria-label={staffRole === 'owner' || staffRole === 'super_admin' ? 'Switch to admin panel' : staffRole === 'vice_admin' ? 'Switch to vice admin panel' : staffRole === 'support_agent' ? 'Switch to support panel' : 'Switch to staff panel'}
+              title={staffRole === 'owner' || staffRole === 'super_admin' ? 'Open admin panel' : staffRole === 'vice_admin' ? 'Open vice admin panel' : staffRole === 'support_agent' ? 'Open support panel' : 'Open staff panel'}
+              className="text-white/90 relative p-2 rounded-xl hover:bg-white/10"
+            >
               <Shield size={20} />
               {staffBadge > 0 && <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[9px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center">{staffBadge > 9 ? '9+' : staffBadge}</span>}
             </button>
