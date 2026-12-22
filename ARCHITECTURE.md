@@ -41,7 +41,7 @@ Financial is the sole authority for wallet balances, ledger writes, payment auth
 
 ## Administration and staff
 
-Keep the existing owner/super-admin backend and its financial, user, permissions, security, audit, support and staff-management capabilities. Do not remove general staff, support-agent, vice-admin, team-chat or operational admin features.
+Super Admin is the sole highest system role. The former Owner role is merged into Super Admin; there is no separate Owner role above or alongside it. Preserve Super Admin financial, user, permissions, security, audit, support and staff-management capabilities. Do not remove general staff, support-agent, vice-admin, team-chat or operational admin features.
 
 ## Change and deployment safety
 
