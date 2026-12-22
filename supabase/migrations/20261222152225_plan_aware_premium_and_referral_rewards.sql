@@ -151,3 +151,12 @@ begin
  return public._cenpaya_momo_membership_start_internal(p_user_id,p_idempotency_key,p_provider,p_payment_method,p_phone,p_plan_code);
 end;$function$
 
+
+revoke all on function public._cenpaya_momo_membership_options_internal(uuid,text,text[],text) from public,anon,authenticated;
+revoke all on function public._cenpaya_momo_membership_start_internal(uuid,text,text,text,text,text) from public,anon,authenticated;
+revoke all on function public.cenpaya_activate_membership(uuid,text,text) from public,anon;
+revoke all on function public.cenpaya_momo_membership_options(uuid,text,text[],text) from public,anon;
+revoke all on function public.cenpaya_momo_membership_start(uuid,text,text,text,text,text) from public,anon;
+grant execute on function public.cenpaya_activate_membership(uuid,text,text) to authenticated,service_role;
+grant execute on function public.cenpaya_momo_membership_options(uuid,text,text[],text) to authenticated,service_role;
+grant execute on function public.cenpaya_momo_membership_start(uuid,text,text,text,text,text) to authenticated,service_role;
