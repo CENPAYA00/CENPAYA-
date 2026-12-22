@@ -76,21 +76,3 @@ export const MarketplaceVideoPlayer = ({ videoId }: { videoId: string }) => {
     {src ? <video src={src} controls playsInline preload="metadata" className="w-full max-h-[420px]" /> : <p className="p-3 text-xs text-white">{error || 'Loading video…'}</p>}
   </div>;
 };
-
-export const SharedPostCard = ({ post, onOpen }: { post: any, onOpen: () => void }) => (
-  <div onClick={onOpen} className="w-56 bg-white dark:bg-darkcard rounded-xl overflow-hidden border border-gray-100 dark:border-darkline shadow-sm cursor-pointer hover:opacity-90 transition-opacity">
-    <div className="flex items-center gap-2 p-2.5 bg-gray-50 dark:bg-darkline/50">
-      <div className="w-6 h-6 rounded-full bg-brand/20 flex items-center justify-center text-[10px] font-bold text-brand">
-        {post.avatar_url ? <img src={post.avatar_url} className="w-full h-full object-cover rounded-full" /> : post.username?.[0]?.toUpperCase()}
-      </div>
-      <span className="text-[12px] font-bold text-navy dark:text-white truncate">@{post.username}</span>
-    </div>
-    {post.image_url && (
-      <img src={post.image_url.split(',')[0]} alt="" className="w-full h-32 object-cover bg-gray-100" loading="lazy" />
-    )}
-    <div className="p-3">
-      <p className="text-[12px] text-gray-800 dark:text-gray-200 line-clamp-2">{post.content || 'Shared Post'}</p>
-      <p className="text-[11px] font-bold text-brand mt-2">View Post</p>
-    </div>
-  </div>
-);
