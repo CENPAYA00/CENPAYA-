@@ -38,6 +38,10 @@ const defineRpc = (
 // Each RPC has an exact argument contract. High-impact actions are intentionally
 // excluded from the generic gateway and must use their dedicated typed routes.
 const ADMIN_RPC_SCHEMAS: Record<string, AdminRpcSchema> = {
+  admin_list_staff_permissions: defineRpc([], [], noArgs),
+  admin_revoke_permission: defineRpc(["p_target_user_id","p_permission_key"], [],
+    (a) => isUuid(a.p_target_user_id) && isText(a.p_permission_key,100) &&
+      ["can_resolve_disputes","can_manage_tickets","can_review_reports","can_manage_listings","can_review_kyc"].includes(String(a.p_permission_key))),
   admin_available_gains: defineRpc([], [], noArgs),
   admin_gains_breakdown: defineRpc([], [], noArgs),
   admin_list_ledger: defineRpc(["p_limit","p_offset","p_flow"], [],
