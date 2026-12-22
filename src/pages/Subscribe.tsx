@@ -14,7 +14,7 @@ export default function Subscribe() {
   const [walletBalance, setWalletBalance] = useState(0);
   // FIX: Default to MTN and Orange only
   const [methods, setMethods] = useState<MobileMoneyMethod[]>(['mtn', 'orange', 'wallet']);
-  const [subscriptionFee, setSubscriptionFee] = useState(3000);
+  const [subscriptionFee, setSubscriptionFee] = useState(6000);
   const [paymentPhone, setPaymentPhone] = useState('');
   const [pendingPaymentId, setPendingPaymentId] = useState<string | null>(null);
   const idempotencyKey = useRef<string | null>(null);
@@ -28,13 +28,13 @@ export default function Subscribe() {
       const [profileRes, walletRes, optionsRes] = await Promise.all([
         supabaseApiRequest<{ data: { is_subscribed: boolean } }>('/api/v1/me/profile').catch(() => ({ data: { is_subscribed: false } })),
         getMyWallet().then(data => ({ data })).catch(() => ({ data: null })),
-        supabaseApiRequest<{ data: { plan_price?: number; options?: Array<{ payment_method: string }> } }>('/api/v1/subscriptions/options').catch(() => ({ data: { plan_price: 3000, options: [] } })),
+        supabaseApiRequest<{ data: { plan_price?: number; currency?: string; options?: Array<{ payment_method: string }> } }>('/api/v1/subscriptions/options').catch(() => ({ data: { plan_price: 6000, currency: 'XAF', options: [] } })),
       ]);
 
       if (profileRes.data) setIsSubscribed(profileRes.data.is_subscribed);
       if (walletRes.data) setWalletBalance(walletRes.data.available_funds);
       setPaymentPhone(user.phone || '');
-      setSubscriptionFee(Number(optionsRes.data?.plan_price) || 3000);
+      setSubscriptionFee(Number(optionsRes.data?.plan_price) || 6000);
       
       // Keep it restricted to MTN and Orange, plus Wallet
       const methodMap: Record<string, MobileMoneyMethod> = { mtn_momo: 'mtn', orange_money: 'orange', MTN_MOMO: 'mtn', ORANGE_MONEY: 'orange' };
@@ -89,7 +89,7 @@ export default function Subscribe() {
       <div className="bg-gradient-to-br from-brand to-brand-dark p-5 rounded-2xl shadow-lg text-white mb-3">
         <p className="text-[9px] font-bold text-accent-light uppercase tracking-widest">Premium Plan</p>
         <p className="text-2xl font-black">{subscriptionFee.toLocaleString()} <span className="text-sm">XAF</span></p>
-        <p className="text-[10px] text-white/70 mt-1">One-time yearly payment</p>
+        <p className="text-[10px] text-white/70 mt-1">Yearly Premium · 12 months</p>
       </div>
 
       <div className="bg-white dark:bg-darkcard rounded-xl shadow-sm overflow-hidden mb-3">
