@@ -1,5 +1,6 @@
 import type { Env, User } from "./types.js";
 import { uuid } from "./security.js";
+import { deleteMediaBackups } from "./tigris-backup.js";
 
 type Context={url:URL;path:string;method:string;user:User|null};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
@@ -167,6 +168,7 @@ export async function processListingRetentionQueue(env:Env):Promise<void>{
   const all=[...new Set([...keys.results.map(x=>x.r2_object_key),...jsonKeys])];
   if(all.length&&!env.MEDIA_BUCKET)continue;
   if(all.length&&env.MEDIA_BUCKET)await env.MEDIA_BUCKET.delete(all);
+  if(all.length)await deleteMediaBackups(env,all);
   await env.DB.batch([
    env.DB.prepare("DELETE FROM marketplace_listing_media WHERE listing_id=?").bind(id),
    env.DB.prepare("UPDATE marketplace_listings SET status='removed',deleted_at=COALESCE(deleted_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')),images_json='[]',documents_json='[]',media_purged_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(id)
