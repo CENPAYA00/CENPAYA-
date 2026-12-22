@@ -116,7 +116,7 @@ export default function SupportTicketThread({ mode }: { mode: Mode }) {
   if (!ticket) return <div className="p-4 text-center text-xs">Ticket not found.</div>;
 
   const assignedToMe = ticket.assigned_to_user_id === workspaceUserId;
-  const isPlatformAdmin = ['owner', 'super_admin'].includes(workspaceRole);
+  const isPlatformAdmin = ['super_admin'].includes(workspaceRole);
   const canManage = mode === 'admin' || assignedToMe || isPlatformAdmin;
   const canClaim = mode === 'staff' && workspaceRole === 'support_agent' && !ticket.assigned_to_user_id;
   const isStaffMode = mode === 'staff';
