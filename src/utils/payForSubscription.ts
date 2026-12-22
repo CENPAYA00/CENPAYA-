@@ -28,17 +28,18 @@ export async function payForSubscription(
   method: MobileMoneyMethod,
   phone: string,
   idempotencyKey: string,
+  planCode: 'membership_monthly' | 'membership_yearly' = 'membership_yearly',
 ): Promise<{ success: boolean; paymentUrl?: string; pending?: boolean; paymentId?: string; error?: string }> {
   try {
     if (method === 'wallet') {
       const result = await supabaseWorkerRequest<{ data: { ok?: boolean; event?: string; expires_at?: string } }>('/api/v1/subscriptions', {
         method: 'POST',
-        body: JSON.stringify({ method: 'wallet', idempotency_key: idempotencyKey }),
+        body: JSON.stringify({ method: 'wallet', idempotency_key: idempotencyKey, plan_code: planCode }),
       });
       return { success: result.data?.ok === true };
     }
 
-    const optionsResponse = await supabaseWorkerRequest<{ data: { options: SubscriptionOption[] } }>('/api/v1/subscriptions/options');
+    const optionsResponse = await supabaseWorkerRequest<{ data: { options: SubscriptionOption[] } }>('/api/v1/subscriptions/options?plan_code=' + encodeURIComponent(planCode));
     const paymentMethod = PAYMENT_METHOD[method];
     const option = (optionsResponse.data?.options || []).find(item => item.payment_method === paymentMethod);
     if (!option) return { success: false, error: 'This mobile money option is not currently configured for your country.' };
@@ -47,6 +48,7 @@ export async function payForSubscription(
       method: 'POST',
       body: JSON.stringify({
         method,
+        plan_code: planCode,
         provider: option.provider,
         payment_method: paymentMethod,
         phone,
