@@ -101,6 +101,7 @@ export default function AdminUsers() {
               className="text-[10px] bg-gray-100 dark:bg-darkline p-1 rounded font-bold outline-none"
             >
               <option value="owner" disabled>Owner (protected)</option>
+              <option value="vice_admin" disabled>Vice Admin (appointed in Staff)</option>
               <option value="user">User</option>
               <option value="support_agent">Support Agent</option>
               <option value="staff_member">Staff Member</option>
