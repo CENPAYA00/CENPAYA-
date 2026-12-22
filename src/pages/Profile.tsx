@@ -96,7 +96,7 @@ export default function Profile() {
       <ProfileHeader
         user={user}
         uploading={uploading}
-        postsCount={listings.length + services.length}
+        commerceCount={listings.length + services.length}
         onUpload={handleUpload}
         onEdit={() => navigate('/settings/personal')}
         onShare={handleShare}
