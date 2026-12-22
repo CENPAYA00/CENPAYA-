@@ -9,6 +9,8 @@ export default function ViceAdminPanel() {
   const [escalations, setEscalations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [canSeeMetrics, setCanSeeMetrics] = useState(false);
+  const [canManageEscalations, setCanManageEscalations] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -30,12 +32,14 @@ export default function ViceAdminPanel() {
       setProfile(workspaceProfile);
       const role = workspaceProfile.role;
       const permissions: string[] = workspaceProfile.permissions || [];
-      const canSeeMetrics = ['super_admin'].includes(role) || permissions.includes('can_view_team_metrics');
-      const canManageEscalations = ['super_admin'].includes(role) || permissions.includes('can_manage_escalations');
+      const maySeeMetrics = role === 'super_admin' || permissions.includes('can_view_team_metrics');
+      const mayManageEscalations = role === 'super_admin' || permissions.includes('can_manage_escalations');
+      setCanSeeMetrics(maySeeMetrics);
+      setCanManageEscalations(mayManageEscalations);
       const [workspaceOverview, summary, queue] = await Promise.all([
-        canSeeMetrics ? supabaseApiRequest<{data:any}>('/api/team/workspace/overview').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:false}}),
-        canSeeMetrics ? supabaseWorkerRequest<{ data: any }>('/api/v1/admin/rpc/team_admin_overview', { method: 'POST', body: JSON.stringify({ args: {} }) }).catch(() => ({ data: { ok: false } })) : Promise.resolve({ data: { ok: true, overview: null } }),
-        canManageEscalations ? supabaseApiRequest<{data:any}>('/api/team/escalations').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:true,escalations:[]}}),
+        maySeeMetrics ? supabaseApiRequest<{data:any}>('/api/team/workspace/overview').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:false}}),
+        maySeeMetrics ? supabaseWorkerRequest<{ data: any }>('/api/v1/admin/rpc/team_admin_overview', { method: 'POST', body: JSON.stringify({ args: {} }) }).catch(() => ({ data: { ok: false } })) : Promise.resolve({ data: { ok: true, overview: null } }),
+        mayManageEscalations ? supabaseApiRequest<{data:any}>('/api/team/escalations').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:true,escalations:[]}}),
       ]);
       setOverview(workspaceOverview.data?.ok ? workspaceOverview.data.overview : summary.data?.ok ? summary.data.overview || null : null);
       setEscalations(queue.data?.ok ? queue.data.escalations || [] : []);
@@ -47,6 +51,7 @@ export default function ViceAdminPanel() {
   useEffect(() => { void load(); }, []);
 
   const updateEscalation = async (id: string, status: 'in_progress' | 'resolved') => {
+    if (!canManageEscalations) return;
     const note = status === 'resolved' ? window.prompt('Resolution note (required):') : null;
     if (status === 'resolved' && !note?.trim()) return;
     try {
@@ -82,7 +87,7 @@ export default function ViceAdminPanel() {
         <p className="text-[11px] text-gray-500 mt-2">Supervise daily operations within the permissions granted by the Super Admin. Critical system and financial controls remain restricted.</p>
       </section>
 
-      <section className="grid grid-cols-2 md:grid-cols-3 gap-2">
+      {canSeeMetrics && <section className="grid grid-cols-2 md:grid-cols-3 gap-2">
         {metrics.map(([label,value,Icon]) => (
           <div key={label} className="bg-white dark:bg-darkcard rounded-xl p-3 shadow-sm">
             <Icon size={17} className="text-accent mb-2" />
@@ -90,9 +95,9 @@ export default function ViceAdminPanel() {
             <p className="text-[10px] text-gray-500">{label}</p>
           </div>
         ))}
-      </section>
+      </section>}
 
-      <section className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-sm">
+      {canManageEscalations && <section className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="text-sm font-bold text-navy dark:text-white">Escalation queue</h3>
@@ -121,9 +126,9 @@ export default function ViceAdminPanel() {
             {item.resolution_note && <p className="text-[10px] text-gray-500 mt-2">Resolution: {item.resolution_note}</p>}
           </article>
         ))}
-      </section>
+      </section>}
 
-      {Array.isArray(overview?.member_performance) && overview.member_performance.length > 0 && (
+      {canSeeMetrics && Array.isArray(overview?.member_performance) && overview.member_performance.length > 0 && (
         <section className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-sm">
           <h3 className="text-sm font-bold text-navy dark:text-white mb-2">Team performance</h3>
           <div className="space-y-2">
@@ -137,7 +142,7 @@ export default function ViceAdminPanel() {
         </section>
       )}
 
-      {Array.isArray(overview?.recent_tickets) && overview.recent_tickets.length>0 && (
+      {canSeeMetrics && Array.isArray(overview?.recent_tickets) && overview.recent_tickets.length>0 && (
         <section className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-sm">
           <h3 className="text-sm font-bold text-navy dark:text-white mb-2">Recent customer ticket handling</h3>
           {overview.recent_tickets.map((ticket:any)=><div key={ticket.id} className="border-t border-gray-100 dark:border-darkline py-2">
@@ -147,7 +152,7 @@ export default function ViceAdminPanel() {
           </div>)}
         </section>
       )}
-      {Array.isArray(overview?.recent_tasks) && overview.recent_tasks.length>0 && (
+      {canSeeMetrics && Array.isArray(overview?.recent_tasks) && overview.recent_tasks.length>0 && (
         <section className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-sm">
           <h3 className="text-sm font-bold text-navy dark:text-white mb-2">Recent staff assignments</h3>
           {overview.recent_tasks.map((task:any)=><div key={task.id} className="border-t border-gray-100 dark:border-darkline py-2">
@@ -157,7 +162,7 @@ export default function ViceAdminPanel() {
         </section>
       )}
 
-      <section className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-sm">
+      {canSeeMetrics && <section className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-sm">
         <h3 className="text-sm font-bold text-navy dark:text-white mb-2">Recent team audit</h3>
         {(overview?.recent_audit || []).length === 0 ? <p className="text-xs text-gray-500">No recent team actions.</p> : (overview.recent_audit || []).map((entry: any) => (
           <div key={entry.id} className="border-t border-gray-100 dark:border-darkline py-2">
@@ -165,7 +170,7 @@ export default function ViceAdminPanel() {
             <p className="text-[9px] text-gray-500">{new Date(entry.created_at).toLocaleString()}</p>
           </div>
         ))}
-      </section>
+      </section>}
     </div>
   );
 }
