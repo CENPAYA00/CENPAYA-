@@ -7,7 +7,7 @@ const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,
 const fail=(message:string,status=400)=>json({success:false,error:message},status);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BYTES=500*1024*1024;
-const MAX_DURATION_SECONDS=1200;
+const MAX_DURATION_SECONDS=180;
 const MIME=new Set(["video/mp4","video/quicktime","video/webm","video/x-matroska"]);
 async function readBody(req:Request){try{if(req.headers.get("Content-Type")?.split(";")[0]!=="application/json")return null;const raw=await req.text();if(raw.length>64000)return null;const v=JSON.parse(raw);return v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;}catch{return null;}}
 async function videoEnabled(env:Env){const r=await env.DB.prepare("SELECT enabled FROM feature_flags WHERE key='video_global'").first<{enabled:number}>();return Number(r?.enabled||0)===1;}
@@ -25,9 +25,16 @@ export async function enqueueVideoCleanup(env:Env,videoId:string){
  await env.DB.prepare("INSERT INTO video_cleanup_jobs(id,video_id,status) VALUES(?,?,'queued') ON CONFLICT(video_id) DO UPDATE SET status=CASE WHEN video_cleanup_jobs.status='completed' THEN 'completed' ELSE 'queued' END,last_error=NULL,attempts=CASE WHEN video_cleanup_jobs.status='failed' THEN 0 ELSE video_cleanup_jobs.attempts END,updated_at=CASE WHEN video_cleanup_jobs.status='failed' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE video_cleanup_jobs.updated_at END").bind(uuid(),videoId).run();
 }
 async function authorized(env:Env,user:User,row:Record<string,unknown>){
- if(row.purpose!=="listing")return false;
- const listing=await env.DB.prepare("SELECT 1 FROM marketplace_listings WHERE id=? AND deleted_at IS NULL AND (seller_id=? OR (status='active' AND moderation_status='approved'))").bind(row.related_id,user.id).first();
- return !!listing;
+  if(row.purpose==="listing"){
+   const listing=await env.DB.prepare("SELECT 1 FROM marketplace_listings WHERE id=? AND deleted_at IS NULL AND (seller_id=? OR (status='active' AND moderation_status='approved'))").bind(row.related_id,user.id).first();
+   return !!listing;
+  }
+  if(row.purpose==="chat"){
+   const member=await env.DB.prepare("SELECT 1 FROM chat_thread_members WHERE thread_id=? AND user_id=? AND left_at IS NULL").bind(row.related_id,user.id).first();
+   const message=await env.DB.prepare("SELECT 1 FROM chat_messages WHERE video_asset_id=? AND status<>'deleted'").bind(row.id).first();
+   return !!member&&!!message;
+  }
+  return false;
 }
 export async function handleVideoLifecycleRoutes(req:Request,env:Env,ctx:Context):Promise<Response|null>{
  const {url,path,method,user}=ctx;
@@ -35,28 +42,33 @@ export async function handleVideoLifecycleRoutes(req:Request,env:Env,ctx:Context
  if(!await videoEnabled(env))return fail("All video features are disabled by the platform administrator",503);
  if(!user)return fail("Authentication required",401);
  if(path==="/api/video-assets/upload-intent"&&method==="POST"){
-  const b=await readBody(req);if(!b)return fail("Valid JSON body required");
-  const purpose=String(b.purpose||"");
-  const relatedId=typeof b.related_id==="string"?b.related_id:"";
-  const mime=typeof b.mime_type==="string"?b.mime_type.toLowerCase():"";
-  const size=Number(b.size_bytes);
-  if(purpose!=="listing"||!MIME.has(mime))return fail("Videos are only supported on marketplace and freelance listings");
-  if(!Number.isSafeInteger(size)||size<1||size>MAX_BYTES)return fail("Video must not exceed 500 MB",413);
-  if(!UUID.test(relatedId))return fail("A valid listing is required");
-  const listing=await env.DB.prepare("SELECT id,seller_id,sale_state,deleted_at FROM marketplace_listings WHERE id=?").bind(relatedId).first<{id:string;seller_id:string;sale_state:string;deleted_at:string|null}>();
-  if(!listing||listing.seller_id!==user.id||listing.deleted_at||listing.sale_state==="sold")return fail("Available seller listing not found",404);
-  const maxDuration=MAX_DURATION_SECONDS;
-  const id=uuid(),key="videos/source/"+user.id+"/"+id+"/source";
-  const r=await processor(env,"/v1/uploads",{video_id:id,object_key:key,mime_type:mime,size_bytes:size,max_duration_seconds:maxDuration});
-  if(!r)return fail("Video processor service is not configured",503);
-  if(!r.ok)return fail("Could not create upload URL",502);
-  const data=await r.json() as {upload_url?:string;expires_at?:string};
-  if(!data.upload_url)return fail("Invalid processor response",502);
-  await env.DB.prepare("INSERT INTO video_assets(id,owner_id,status,source_key,source_bytes,mime_type,purpose,related_id,max_duration_seconds,retention_expires_at) VALUES(?,?,'awaiting_upload',?,?,?,?,?,?,NULL)")
-   .bind(id,user.id,key,size,mime,purpose,relatedId,maxDuration).run();
-  return json({success:true,data:{video_id:id,upload_url:data.upload_url,method:"PUT",headers:{"Content-Type":mime},expires_at:data.expires_at,max_duration_seconds:maxDuration}},201);
- }
- const attach=path.match(/^\/api\/market\/listings\/([0-9a-f-]{36})\/videos$/i);
+   const b=await readBody(req);if(!b)return fail("Valid JSON body required");
+   const purpose=String(b.purpose||"");
+   const relatedId=typeof b.related_id==="string"?b.related_id:"";
+   const mime=typeof b.mime_type==="string"?b.mime_type.toLowerCase():"";
+   const size=Number(b.size_bytes);
+   if(!["listing","chat"].includes(purpose)||!MIME.has(mime))return fail("Videos are only supported in chat and marketplace/freelance listings");
+   if(!Number.isSafeInteger(size)||size<1||size>MAX_BYTES)return fail("Video must not exceed 500 MB",413);
+   if(!UUID.test(relatedId))return fail("A valid listing or chat thread is required");
+   if(purpose==="listing"){
+    const listing=await env.DB.prepare("SELECT id,seller_id,sale_state,deleted_at FROM marketplace_listings WHERE id=?").bind(relatedId).first<{id:string;seller_id:string;sale_state:string;deleted_at:string|null}>();
+    if(!listing||listing.seller_id!==user.id||listing.deleted_at||listing.sale_state==="sold")return fail("Available seller listing not found",404);
+   }else{
+    const member=await env.DB.prepare("SELECT 1 FROM chat_thread_members WHERE thread_id=? AND user_id=? AND left_at IS NULL").bind(relatedId,user.id).first();
+    if(!member)return fail("Active chat membership required",403);
+   }
+   const maxDuration=MAX_DURATION_SECONDS;
+   const id=uuid(),key="videos/source/"+user.id+"/"+id+"/source";
+   const r=await processor(env,"/v1/uploads",{video_id:id,object_key:key,mime_type:mime,size_bytes:size,max_duration_seconds:maxDuration});
+   if(!r)return fail("Video processor service is not configured",503);
+   if(!r.ok)return fail("Could not create upload URL",502);
+   const data=await r.json() as {upload_url?:string;expires_at?:string};
+   if(!data.upload_url)return fail("Invalid processor response",502);
+   await env.DB.prepare("INSERT INTO video_assets(id,owner_id,status,source_key,source_bytes,mime_type,purpose,related_id,max_duration_seconds,retention_expires_at) VALUES(?,?,'awaiting_upload',?,?,?,?,?,?,NULL)")
+    .bind(id,user.id,key,size,mime,purpose,relatedId,maxDuration).run();
+   return json({success:true,data:{video_id:id,upload_url:data.upload_url,method:"PUT",headers:{"Content-Type":mime},expires_at:data.expires_at,max_duration_seconds:maxDuration}},201);
+  }
+const attach=path.match(/^\/api\/market\/listings\/([0-9a-f-]{36})\/videos$/i);
  if(attach&&method==="GET"){
   const listing=await env.DB.prepare("SELECT id,seller_id,status,moderation_status FROM marketplace_listings WHERE id=? AND deleted_at IS NULL").bind(attach[1]).first<{id:string;seller_id:string;status:string;moderation_status:string}>();
   if(!listing||!(listing.seller_id===user.id||(listing.status==="active"&&listing.moderation_status==="approved")))return fail("Listing not found",404);
