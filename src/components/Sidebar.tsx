@@ -16,6 +16,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [staffRole, setStaffRole] = useState<string | null>(null);
   
   const panelRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ x: 0, dx: 0, on: false });
@@ -23,7 +24,20 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   useEffect(() => {
     const load = async () => {
       try {
-        const { user } = await supabaseGetCurrentUser();
+        const { user: cachedUser } = await supabaseGetCurrentUser();
+        let user = cachedUser;
+        try {
+          const current = await supabaseApiRequest<{ user: any }>('/api/me');
+          user = current.user || cachedUser;
+        } catch { /* Keep the authenticated cached profile if the profile endpoint is temporarily unavailable. */ }
+        let role = ['super_admin', 'owner'].includes(String(user.role || '').toLowerCase()) ? 'super_admin' : '';
+        if (role !== 'super_admin') {
+          try {
+            const workspace = await supabaseApiRequest<{ data: { ok?: boolean; role?: string } }>('/api/team/workspace/profile');
+            if (workspace.data?.ok && workspace.data.role) role = workspace.data.role;
+          } catch { /* No active team appointment. */ }
+        }
+        setStaffRole(['super_admin', 'vice_admin', 'support_agent', 'staff_member'].includes(role) ? role : null);
         setUsername(user.username || user.display_name || 'User');
         setAvatarUrl(user.avatar_url || null);
         setIsSubscribed(user.is_premium === true);
@@ -60,6 +74,11 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   }, [location.pathname, open]);
 
   const go = (path: string) => { onClose(); navigate(path); };
+  const goToPanel = () => {
+    if (staffRole === 'super_admin') go('/admin');
+    else if (staffRole === 'vice_admin') go('/vice-admin');
+    else if (staffRole === 'support_agent' || staffRole === 'staff_member') go('/staff');
+  };
 
   const handleTouchStart = (e: React.TouchEvent) => {
     drag.current = { x: e.touches[0].clientX, dx: 0, on: true };
@@ -118,7 +137,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
                 ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
                 : username[0]?.toUpperCase() || 'U'}
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-[16px] font-bold text-white truncate">@{username}</p>
               <span className={`inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-widest ${
                 isSubscribed ? 'bg-[#ffd666] text-[#5a3d00]' : 'bg-white/20 text-white'
@@ -126,6 +145,11 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
                 {isSubscribed ? <><Crown size={10}/> PREMIUM</> : 'FREE MEMBER'}
               </span>
             </div>
+            {staffRole && (
+              <button type="button" onClick={goToPanel} className="shrink-0 rounded-xl border border-white/40 bg-white/15 px-3 py-2 text-[11px] font-bold text-white flex items-center gap-1.5" aria-label="Switch to staff or admin panel">
+                <Shield size={15} /> Switch
+              </button>
+            )}
           </div>
 
           <div className="flex gap-2 mt-3">
