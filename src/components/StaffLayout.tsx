@@ -1,4 +1,4 @@
-import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Home, Inbox, Flag, LogOut, Users, MessageCircle, LayoutDashboard } from 'lucide-react';
 import { supabaseGetCurrentUser, supabaseLogout, supabaseApiRequest } from '../lib/supabaseApi';
