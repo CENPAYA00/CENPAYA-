@@ -16,6 +16,8 @@ export default function TeamCommunications(){
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
+ const [canManageGroups,setCanManageGroups]=useState(false);
+ const [canAnnounce,setCanAnnounce]=useState(false);
 
  const loadConversations=async(preferredId?:string)=>{
   const [c,m]=await Promise.all([
@@ -39,7 +41,12 @@ export default function TeamCommunications(){
  };
  useEffect(()=>{
   let active=true;
-  (async()=>{try{const next=await loadConversations();if(active&&next)await loadMessages(next.id);}catch(e:any){if(active)setError(e?.message||'Team chat is unavailable.');}finally{if(active)setLoading(false);}})();
+  (async()=>{try{
+   const profile=await supabaseApiRequest<{data:any}>('/api/team/workspace/profile');
+   const role=profile.data?.role||'';const permissions:string[]=profile.data?.permissions||[];
+   if(active){setCanManageGroups(role==='super_admin'||permissions.includes('can_manage_team_communications'));setCanAnnounce(role==='super_admin');}
+   const next=await loadConversations();if(active&&next)await loadMessages(next.id);
+  }catch(e:any){if(active)setError(e?.message||'Team chat is unavailable.');}finally{if(active)setLoading(false);}})();
   return()=>{active=false;};
  },[]);
  useEffect(()=>{
@@ -84,7 +91,7 @@ export default function TeamCommunications(){
   {showNew&&<section className="bg-white dark:bg-darkcard rounded-xl p-4 shadow-sm mb-3 space-y-3">
    <h3 className="text-sm font-bold text-navy dark:text-white">Start team conversation</h3>
    <select value={type} onChange={e=>setType(e.target.value as any)} className="w-full p-2 rounded-lg bg-gray-50 dark:bg-darkbg text-xs">
-    <option value="direct">Direct message</option><option value="group">Group discussion</option><option value="announcement">Team announcement (Owner/Super Admin)</option>
+    <option value="direct">Direct message</option>{canManageGroups&&<option value="group">Group discussion</option>}{canAnnounce&&<option value="announcement">Team announcement</option>}
    </select>
    <input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Conversation title (for groups)" className="w-full p-2 rounded-lg bg-gray-50 dark:bg-darkbg text-xs"/>
    <div className="max-h-48 overflow-y-auto space-y-1">
