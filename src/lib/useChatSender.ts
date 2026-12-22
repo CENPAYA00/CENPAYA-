@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { supabaseApiRequest } from './supabaseApi';
 import { compressChatImage, uploadChatMedia } from './chatMedia';
+import { getVideoDurationSeconds } from '../utils/listingVideo';
 
 type Args = {
   threadId: string | undefined;
@@ -68,6 +69,8 @@ export function useChatSender({ threadId, userId, setMessages, setIsAway }: Args
     setMessages(prev => [...prev, { id: tempId, thread_id: threadId, sender_id: userId, body: 'Video', message_type: 'video', created_at: new Date().toISOString(), status: 'sending' }]);
     setIsAway(false);
     try {
+      const duration = await getVideoDurationSeconds(file);
+      if (duration > 180) throw new Error('Chat videos must be 3 minutes or shorter.');
       const intent = await supabaseApiRequest<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string> } }>('/api/video-assets/upload-intent', {
         method: 'POST', body: JSON.stringify({ purpose: 'chat', related_id: threadId, mime_type: file.type, size_bytes: file.size, filename: file.name }),
       });
