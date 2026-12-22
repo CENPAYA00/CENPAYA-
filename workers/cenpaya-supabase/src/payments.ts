@@ -266,8 +266,9 @@ export async function handleAuthenticatedPaymentApi(
   }
 
   if (method === "GET" && url.pathname === "/api/v1/subscriptions/options") {
+    const planCode = url.searchParams.get("plan_code") === "membership_monthly" ? "membership_monthly" : "membership_yearly";
     const { data, error } = await userDb.rpc("cenpaya_momo_membership_options", {
-      p_user_id: userId, p_environment: environment(env), p_supported: ["FAPSHI", "CAMPAY"],
+      p_user_id: userId, p_environment: environment(env), p_supported: ["FAPSHI", "CAMPAY"], p_plan_code: planCode,
     });
     const options = object(data);
     if (error || options.ok !== true) return jsonResponse({ success: false, error: "subscription_options_unavailable" }, 503, headers);
@@ -282,8 +283,9 @@ export async function handleAuthenticatedPaymentApi(
     const idem = text(body.idempotency_key, 128);
     if (idem.length < 8) return jsonResponse({ success: false, error: "idempotency_key_required" }, 400, headers);
     const methodName = text(body.method, 32).toLowerCase();
+    const planCode = body.plan_code === "membership_monthly" ? "membership_monthly" : "membership_yearly";
     if (methodName === "wallet") {
-      const { data, error } = await userDb.rpc("cenpaya_activate_membership", { p_user_id: userId, p_idempotency_key: idem });
+      const { data, error } = await userDb.rpc("cenpaya_activate_membership", { p_user_id: userId, p_idempotency_key: idem, p_plan_code: planCode });
       const result = object(data);
       if (error) return jsonResponse({ success: false, error: "subscription_payment_failed" }, 502, headers);
       if (result.ok !== true) {
@@ -301,7 +303,7 @@ export async function handleAuthenticatedPaymentApi(
       return jsonResponse({ success: false, error: "invalid_subscription_payment_request" }, 400, headers);
     }
     const { data: optionData, error: optionError } = await userDb.rpc("cenpaya_momo_membership_options", {
-      p_user_id: userId, p_environment: environment(env), p_supported: ["FAPSHI", "CAMPAY"],
+      p_user_id: userId, p_environment: environment(env), p_supported: ["FAPSHI", "CAMPAY"], p_plan_code: planCode,
     });
     const optionResult = object(optionData);
     const available = Array.isArray(optionResult.options) ? optionResult.options as Array<Record<string, unknown>> : [];
@@ -309,7 +311,7 @@ export async function handleAuthenticatedPaymentApi(
     if (optionError || optionResult.ok !== true || !selected) return jsonResponse({ success: false, error: "subscription_payment_method_unavailable" }, 409, headers);
 
     const { data: startedData, error: startError } = await userDb.rpc("cenpaya_momo_membership_start", {
-      p_user_id: userId, p_idempotency_key: idem, p_provider: provider, p_payment_method: paymentMethod, p_phone: mobile,
+      p_user_id: userId, p_idempotency_key: idem, p_provider: provider, p_payment_method: paymentMethod, p_phone: mobile, p_plan_code: planCode,
     });
     const started = object(startedData);
     if (startError || started.ok !== true || typeof started.payment_id !== "string") {
