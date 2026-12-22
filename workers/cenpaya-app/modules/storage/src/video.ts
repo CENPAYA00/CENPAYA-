@@ -31,7 +31,7 @@ export async function processVideoQueue(env:Env):Promise<void>{
  const jobs=await env.DB.prepare(`SELECT j.id AS job_id,v.id AS video_id,v.source_key,v.source_bytes,v.mime_type,v.purpose,v.max_duration_seconds
   FROM video_processing_jobs j JOIN video_assets v ON v.id=j.video_id
   WHERE (j.status='queued' OR (j.status='processing' AND j.updated_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')))
-    AND v.status='processing' AND v.purpose='listing' ORDER BY j.created_at LIMIT 5`).all<Record<string,unknown>>();
+    AND v.status='processing' AND v.purpose IN ('listing','chat') ORDER BY j.created_at LIMIT 5`).all<Record<string,unknown>>();
  for(const job of jobs.results){
   const claimed=await env.DB.prepare("UPDATE video_processing_jobs SET status='processing',attempts=attempts+1 ,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND (status='queued' OR (status='processing' AND updated_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')))").bind(job.job_id).run();
   if(!claimed.meta.changes)continue;
@@ -39,7 +39,7 @@ export async function processVideoQueue(env:Env):Promise<void>{
    const response=await processor(env,"/v1/process",{video_id:job.video_id,source_key:job.source_key,source_bytes:job.source_bytes,mime_type:job.mime_type,max_duration_seconds:job.max_duration_seconds,gemini_api_key:env.GEMINI_API_KEY||""});
    if(!response||!response.ok)throw new Error("Processor unavailable");
    const result=await response.json() as {status?:string;hls_key?:string;thumbnail_key?:string;duration_seconds?:number;width?:number;height?:number;sha256?:string;backup?:string;video_ai_indicator?:{status?:"completed"|"unavailable";classification?:"possible_ai_generated"|"no_clear_signal"|"inconclusive";confidence?:number|null;reason?:string;model?:string|null;sampled_frames?:number}};
-   if(result.status!=="ready"||!result.hls_key||result.backup!=="verified"||!Number.isFinite(Number(result.duration_seconds))||Number(result.duration_seconds)>Math.min(1200,Number(job.max_duration_seconds||1200)))throw new Error("HLS, duration or backup verification failed");
+   if(result.status!=="ready"||!result.hls_key||result.backup!=="verified"||!Number.isFinite(Number(result.duration_seconds))||Number(result.duration_seconds)>Math.min(180,Number(job.max_duration_seconds||180)))throw new Error("HLS, duration or backup verification failed");
    await env.DB.batch([
     env.DB.prepare("UPDATE video_assets SET status='ready',hls_key=?,thumbnail_key=?,duration_seconds=?,width=?,height=?,failure_code=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='processing'").bind(result.hls_key,result.thumbnail_key||null,result.duration_seconds||null,result.width||null,result.height||null,job.video_id),
     env.DB.prepare("UPDATE video_processing_jobs SET status='completed',last_error=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(job.job_id),
