@@ -13,6 +13,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   const location = useLocation();
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [username, setUsername] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   
@@ -24,6 +25,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
       try {
         const { user } = await supabaseGetCurrentUser();
         setUsername(user.username || user.display_name || 'User');
+        setAvatarUrl(user.avatar_url || null);
         setIsSubscribed(user.is_premium === true);
 
         // Fetch Wallet Balance
@@ -106,9 +108,16 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           </button>
 
           <div className="flex items-center gap-3 pr-10">
-            <div className="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center text-xl font-bold shrink-0">
-              {username[0]?.toUpperCase() || 'U'}
-            </div>
+            <button
+              type="button"
+              onClick={() => go('/profile')}
+              aria-label="View your profile"
+              className="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center text-xl font-bold shrink-0 overflow-hidden"
+            >
+              {avatarUrl
+                ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+                : username[0]?.toUpperCase() || 'U'}
+            </button>
             <div className="min-w-0">
               <p className="text-[16px] font-bold text-white truncate">@{username}</p>
               <span className={`inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-widest ${
