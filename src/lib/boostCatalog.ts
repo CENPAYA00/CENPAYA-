@@ -26,11 +26,6 @@ export type BoostEligibility = {
   error?: string;
 };
 
-/**
- * Read-only RPCs. They use auth.uid() inside Supabase and are executable by
- * authenticated users only; the browser supplies no user id or privileged key.
- * Charging for a boost still goes through the financial Worker.
- */
 export async function listBoostTiers(): Promise<BoostTier[]> {
   const { data, error } = await supabase.rpc('list_boost_tiers');
   if (error) throw new Error(`Could not load boost plans: ${error.message}`);
@@ -61,9 +56,9 @@ export async function listMyBoostTargets(): Promise<{ listings: any[]; campaigns
   const userId = authData.user.id;
 
   const [products, services, campaigns] = await Promise.all([
-    supabase.rpc('market_search', { p_type: 'product', p_query: '', p_limit: 100 }),
-    supabase.rpc('market_search', { p_type: 'service', p_query: '', p_limit: 100 }),
-    supabase.from('boost_campaigns')
+    supabase.from('listings').select('*').eq('seller_id', userId).eq('listing_type', 'product').is('removed_at', null).order('created_at', { ascending: false }).limit(100),
+    supabase.from('listings').select('*').eq('seller_id', userId).eq('listing_type', 'service').is('removed_at', null).order('created_at', { ascending: false }).limit(100),
+    (supabase as any).from('boost_campaigns')
       .select('id,listing_id,tier_code,amount,currency_code,ends_at,status,created_at')
       .eq('owner_user_id', userId)
       .order('created_at', { ascending: false })
@@ -73,15 +68,16 @@ export async function listMyBoostTargets(): Promise<{ listings: any[]; campaigns
   if (services.error) throw new Error(services.error.message);
   if (campaigns.error) throw new Error(campaigns.error.message);
 
-  const listings = [...(products.data ?? []), ...(services.data ?? [])]
-    .filter((listing: any) => listing.seller_id === userId);
-  return { listings, campaigns: (campaigns.data ?? []) as MyBoostCampaign[] };
+  return {
+    listings: [...(products.data ?? []), ...(services.data ?? [])],
+    campaigns: (campaigns.data ?? []) as MyBoostCampaign[],
+  };
 }
 
 export async function updateMyBoostCampaign(campaignId: string, status: 'active' | 'paused') {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) throw new Error('Sign in to manage your boost campaign.');
-  const { data, error } = await supabase.from('boost_campaigns')
+  const { data, error } = await (supabase as any).from('boost_campaigns')
     .update({ status })
     .eq('id', campaignId)
     .eq('owner_user_id', authData.user.id)
