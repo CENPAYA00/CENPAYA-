@@ -98,7 +98,7 @@ export default function Layout() {
               } catch { /* no active team appointment */ }
             }
           }
-          if (['support_agent', 'staff_member', 'vice_admin', 'super_admin', 'owner'].includes(role)) {
+          if (['support_agent', 'staff_member', 'vice_admin', 'super_admin'].includes(role)) {
             setStaffRole(role);
             if (role !== 'staff_member') {
               const [ticketsRes, reportsRes] = await Promise.all([
@@ -185,7 +185,7 @@ export default function Layout() {
   }
 
   const goToPanel = () => {
-    if (staffRole === 'owner' || staffRole === 'super_admin') navigate('/admin');
+    if (staffRole === 'super_admin') navigate('/admin');
     else if (staffRole === 'vice_admin') navigate('/vice-admin');
     else if (staffRole === 'support_agent' || staffRole === 'staff_member') navigate('/staff');
   };
@@ -217,8 +217,8 @@ export default function Layout() {
           {staffRole && (
             <button
               onClick={goToPanel}
-              aria-label={staffRole === 'owner' || staffRole === 'super_admin' ? 'Switch to admin panel' : staffRole === 'vice_admin' ? 'Switch to vice admin panel' : staffRole === 'support_agent' ? 'Switch to support panel' : 'Switch to staff panel'}
-              title={staffRole === 'owner' || staffRole === 'super_admin' ? 'Open admin panel' : staffRole === 'vice_admin' ? 'Open vice admin panel' : staffRole === 'support_agent' ? 'Open support panel' : 'Open staff panel'}
+              aria-label={staffRole === 'super_admin' ? 'Switch to Super Admin panel' : staffRole === 'vice_admin' ? 'Switch to vice admin panel' : staffRole === 'support_agent' ? 'Switch to support panel' : 'Switch to staff panel'}
+              title={staffRole === 'super_admin' ? 'Open Super Admin panel' : staffRole === 'vice_admin' ? 'Open vice admin panel' : staffRole === 'support_agent' ? 'Open support panel' : 'Open staff panel'}
               className="text-white/90 relative p-2 rounded-xl hover:bg-white/10"
             >
               <Shield size={20} />
