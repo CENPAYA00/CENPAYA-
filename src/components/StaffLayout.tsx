@@ -47,7 +47,7 @@ export default function StaffLayout() {
           }
         } catch { /* No staff profile was returned by the admin service. */ }
       }
-      if (!allowed && ['owner','super_admin'].includes(user.role)) {
+      if (!allowed && ['super_admin'].includes(user.role)) {
         role = user.role;
         allowed = true;
       }
@@ -69,7 +69,7 @@ export default function StaffLayout() {
     navigate('/');
   };
 
-  const tabs = workspaceRole === 'owner' || workspaceRole === 'super_admin'
+  const tabs = workspaceRole === 'super_admin'
     ? [{ path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
     : workspaceRole === 'staff_member'
     ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'My Tasks' }, { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
@@ -110,7 +110,7 @@ export default function StaffLayout() {
       <header className="bg-gradient-to-r from-brand to-brand-dark text-white px-3.5 py-2.5 flex justify-between items-center sticky top-0 z-50 shadow-md">
         <div>
           <h1 className="text-[14px] font-black tracking-tight">CenPaya</h1>
-          <p className="text-[9px] text-accent-light font-bold tracking-widest">{workspaceRole === 'owner' || workspaceRole === 'super_admin' ? 'ADMIN TEAM CHAT' : workspaceRole === 'support_agent' ? 'SUPPORT AGENT' : workspaceRole === 'vice_admin' ? 'VICE ADMIN' : 'STAFF MEMBER'}</p>
+          <p className="text-[9px] text-accent-light font-bold tracking-widest">{workspaceRole === 'super_admin' ? 'ADMIN TEAM CHAT' : workspaceRole === 'support_agent' ? 'SUPPORT AGENT' : workspaceRole === 'vice_admin' ? 'VICE ADMIN' : 'STAFF MEMBER'}</p>
         </div>
         <div className="flex items-center gap-3">
           <button
