@@ -14,7 +14,7 @@ import { processNotificationEmailQueue, processNotificationPushQueue } from "../
 import { runSupabaseMaintenance } from "../modules/jobs/src/supabase-maintenance.js";
 import { auth as authenticateApiUser } from "../../shared/src/auth.js";
 import { handleProfileRoutes } from "../social-src/profiles.js";
-import { handleSocialRoutes } from "../social-src/social.js";
+import { handleAccountRoutes } from "../social-src/account.js";
 
 interface AppEnv extends Env {
   AUTH: Fetcher;
@@ -95,7 +95,7 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
       path === "/api/me/personal-details" || path === "/api/me/blocked-users" ||
       path === "/api/me/deactivate" || (path === "/api/me" && method === "DELETE");
     if (retainedSettingsPath) {
-      const settingsResponse = await handleSocialRoutes(request, env, context);
+      const settingsResponse = await handleAccountRoutes(request, env, context);
       if (settingsResponse) return settingsResponse;
     }
     return json({ success: false, error: "not_found" }, 404);
