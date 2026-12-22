@@ -57,6 +57,12 @@ export async function handleVideoLifecycleRoutes(req:Request,env:Env,ctx:Context
   return json({success:true,data:{video_id:id,upload_url:data.upload_url,method:"PUT",headers:{"Content-Type":mime},expires_at:data.expires_at,max_duration_seconds:maxDuration}},201);
  }
  const attach=path.match(/^\/api\/market\/listings\/([0-9a-f-]{36})\/videos$/i);
+ if(attach&&method==="GET"){
+  const listing=await env.DB.prepare("SELECT id,seller_id,status,moderation_status FROM marketplace_listings WHERE id=? AND deleted_at IS NULL").bind(attach[1]).first<{id:string;seller_id:string;status:string;moderation_status:string}>();
+  if(!listing||!(listing.seller_id===user.id||(listing.status==="active"&&listing.moderation_status==="approved")))return fail("Listing not found",404);
+  const rows=await env.DB.prepare("SELECT v.id,v.status,v.duration_seconds,v.thumbnail_key FROM marketplace_listing_videos lv JOIN video_assets v ON v.id=lv.video_id WHERE lv.listing_id=? AND v.purpose='listing' AND v.deleted_at IS NULL ORDER BY lv.created_at").bind(listing.id).all<Record<string,unknown>>();
+  return json({success:true,data:rows.results});
+ }
  if(attach&&method==="POST"){
   const body=await readBody(req);if(!body)return fail("Valid JSON body required");
   const ids=Array.isArray(body.video_ids)?body.video_ids.filter((value):value is string=>typeof value==="string"):[];
