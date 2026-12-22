@@ -201,7 +201,6 @@ export default function Layout() {
             <span className="w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-br from-[#35d5c4] via-[#477cff] to-[#9c55ef] text-white text-[23px] font-black shadow-[0_4px_14px_rgba(71,124,255,0.35)]">C</span>
             <div className="min-w-0 leading-tight">
               <h1 className="text-[20px] font-extrabold tracking-tight text-white">CenPaya</h1>
-              <p className="text-[9px] tracking-[0.12em] uppercase text-emerald-100/85">Marketplace · Freelance · Orders</p>
             </div>
           </div>
         </div>
