@@ -9,14 +9,12 @@ const PREFS = [
   { key: 'email_enabled', label: 'Email notifications', sub: 'Important updates sent to your email' },
   { key: 'sms_enabled', label: 'SMS notifications', sub: 'Critical updates sent by SMS when available' },
   { key: 'chat_notifications_enabled', label: 'Chat messages', sub: 'New direct messages' },
-  { key: 'order_notifications_enabled', label: 'Orders and escrow', sub: 'Purchases, order status and escrow updates' },
+  { key: 'order_notifications_enabled', label: 'Orders, disputes and escrow', sub: 'Purchases, order progress, disputes and escrow updates' },
   { key: 'marketplace_notifications_enabled', label: 'Marketplace activity', sub: 'Listing saves, approvals and marketplace updates' },
   { key: 'financial_notifications_enabled', label: 'Wallet and payments', sub: 'Balance changes and important financial activity' },
-  { key: 'growth_notifications_enabled', label: 'Growth and referrals', sub: 'Boost campaigns, referral status and rewards' },
   { key: 'admin_notifications_enabled', label: 'Account moderation', sub: 'Account status and moderation decisions' },
   { key: 'security_notifications_enabled', label: 'Security alerts', sub: 'Important account and security events' },
   { key: 'system_notifications_enabled', label: 'CenPaya updates', sub: 'Service notices and important platform updates' },
-  { key: 'marketing_notifications_enabled', label: 'Offers and promotions', sub: 'Optional marketing and promotional messages' },
 ] as const;
 
 type PrefKey = typeof PREFS[number]['key'];
