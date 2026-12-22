@@ -3,12 +3,18 @@ import { supabaseWorkerRequest } from '../../lib/supabaseWorkerApi';
 import { AdminPermission } from '../../types/AdminPermission';
 import { UserPlus, Check, Shield } from 'lucide-react';
 
-const AVAILABLE_PERMISSIONS = [
-  { key: 'can_resolve_disputes', label: 'Resolve Disputes' },
-  { key: 'can_review_kyc', label: 'Review KYC' },
-  { key: 'can_manage_listings', label: 'Manage Listings' },
-  { key: 'can_manage_tickets', label: 'Manage Support Tickets' },
-];
+const PERMISSIONS_BY_ROLE: Record<string, { key: string; label: string }[]> = {
+  support_agent: [
+    { key: 'can_resolve_disputes', label: 'Resolve Disputes' },
+    { key: 'can_manage_tickets', label: 'Manage Support Tickets' },
+    { key: 'can_review_reports', label: 'Review Reports' },
+  ],
+  staff_member: [
+    { key: 'can_review_kyc', label: 'Review Verification' },
+    { key: 'can_manage_listings', label: 'Manage Marketplace Listings' },
+    { key: 'can_review_reports', label: 'Review Reports' },
+  ],
+};
 
 export default function AdminPermissions() {
   const [permissions, setPermissions] = useState<AdminPermission[]>([]);
@@ -28,7 +34,7 @@ export default function AdminPermissions() {
         }),
       ]);
       const allUsers = usersResult.data || [];
-      setStaff(allUsers.filter((user: any) => ['owner','super_admin','support_agent','staff_member'].includes(user.role)));
+      setStaff(allUsers.filter((user: any) => ['owner','super_admin','vice_admin','support_agent','staff_member'].includes(user.role)));
       setCandidates(allUsers.filter((user: any) => user.role === 'user' && !user.banned).slice(0,50));
       if (!permissionsResult.data?.ok) throw new Error(permissionsResult.data?.error || 'Could not load staff permissions.');
       setPermissions(permissionsResult.data.permissions || []);
@@ -103,7 +109,7 @@ export default function AdminPermissions() {
     <div>
       <h2 className="text-2xl font-bold text-navy dark:text-white mb-2">🔑 Staff Permissions</h2>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-        Grant specific powers to staff. Only Owner and Super Admin can manage staff permissions.
+        Grant role-specific powers to staff. Only the Owner and Admin can manage staff permissions.
       </p>
 
       {/* Current staff list */}
@@ -126,7 +132,7 @@ export default function AdminPermissions() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[12px] font-bold text-navy dark:text-white truncate">@{s.username}</p>
-              <p className="text-[10px] text-gray-500 uppercase tracking-wider">{s.role}</p>
+              <p className="text-[10px] text-gray-500 uppercase tracking-wider">{s.role === 'super_admin' ? 'Admin' : s.role === 'vice_admin' ? 'Vice Admin' : s.role}</p>
             </div>
 
             {['support_agent','staff_member'].includes(s.role) && (
@@ -173,7 +179,7 @@ export default function AdminPermissions() {
       {selectedAgent && (
         <div className="bg-white dark:bg-darkcard p-4 rounded-xl shadow-sm mb-4">
           <p className="text-[12px] font-bold text-navy dark:text-white mb-3">Available permissions</p>
-          {AVAILABLE_PERMISSIONS.map(perm => {
+          {(PERMISSIONS_BY_ROLE[staff.find(member => member.id === selectedAgent)?.role || ''] || []).map(perm => {
             const granted = hasPermission(selectedAgent, perm.key);
             return (
               <div key={perm.key} className="flex justify-between items-center py-2.5 border-b border-gray-100 dark:border-darkline last:border-b-0">
