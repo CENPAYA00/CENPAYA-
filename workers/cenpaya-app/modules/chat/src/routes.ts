@@ -18,8 +18,6 @@ async function body(request:Request):Promise<Record<string,unknown>|null>{
 
 export async function handleChatRoutes(request:Request,env:Env,context:RouteContext):Promise<Response|null>{
   const {url,path,method,user}=context;
-
-  const {url,path,method,user}=context;
   if(path==="/api/chat/threads"&&method==="GET"){
     if(!user)return fail("Unauthorized",401);
     const rows=await env.DB.prepare(`SELECT t.id,t.thread_type,t.title,t.created_by,t.last_message_at,t.created_at,t.listing_id,t.listing_snapshot,
