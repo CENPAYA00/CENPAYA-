@@ -13,8 +13,7 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
   const method = rawMethod.toUpperCase();
 
   // These endpoints now use the authenticated Supabase client directly.
-  // Do not forward them through either application or financial Worker.
-      (path === "/api/market/listings" && method === "POST") ||
+  if ((path === "/api/market/listings" && method === "POST") ||
       (path === "/api/market/categories" && method === "GET") ||
       (path === "/api/market/my-listings" && method === "GET") ||
       (path === "/api/market/my-services" && method === "GET") ||
@@ -33,17 +32,17 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
       path === "/api/market/media" || is(path, "/api/ai") || path === "/api/search" ||
       /^\/api\/market\/listings\/[^/]+\/ai-indicator$/.test(path)) return "PLATFORM";
 
-  // Chat is the only social capability that remains Worker-mediated.
+  // Direct chat, support tickets and user reports are handled by cenpaya-app.
   if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") ||
-      is(path, "/api/chat") || is(path, "/api/messages")) return "CHAT";
+      is(path, "/api/chat") || is(path, "/api/messages") || is(path, "/api/support") ||
+      path === "/api/reports" || path === "/api/report-reasons" ||
+      path === "/api/staff/profile" || is(path, "/api/staff/tickets")) return "CHAT";
 
   // Profile reads remain app services; social APIs are retired.
   if (is(path, "/api/me") || is(path, "/api/profile") || is(path, "/api/profiles") || path === "/api/countries" || is(path, "/api/legal")) return "PROFILE";
 
   // Commerce and application data domains use their owning Supabase-backed service.
   if (is(path, "/api/app-settings") ||
-      path === "/api/reports" || path === "/api/report-reasons" ||
-      is(path, "/api/support") || path === "/api/staff/profile" || is(path, "/api/staff/tickets") ||
       is(path, "/api/config") || is(path, "/api/market") || is(path, "/api/marketplace") ||
       is(path, "/api/listings") || is(path, "/api/listing") || is(path, "/api/products") ||
       path === "/internal/v1/marketplace/order-events") return "FINANCIAL";
