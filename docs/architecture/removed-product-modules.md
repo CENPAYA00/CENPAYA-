@@ -1,39 +1,31 @@
-# Cenpaya product scope removals
+# CenPaya product scope and launch exclusions
 
-The following user-facing modules are out of scope and must not be rebuilt as part of the D1 + Supabase monolith:
+CenPaya's active launch experience is commerce-first. The launch application focuses on Marketplace, Freelance Services, Orders, Wallet, Profile, buyer–seller chat, support and transactional notifications.
 
-- Communities
-- Social Groups and group invitations/polls
-- Standalone Pages
-- User-facing Activity Log / personal browsing and action history
+## Deferred from the active launch application
 
-## Frontend changes
-
-The integration branch removes their page components, routes, and sidebar links. Requests to the old `/groups`, `/communities`, `/pages`, and `/activity` paths redirect to `/home`. Direct messaging remains available; group conversation creation and group threads have been removed from the D1 chat API.
-
-The placeholder Pages screen was not routed in the app, but its unused component has also been removed.
-
-## Data safety
-
-This is a product-scope removal, not permission to drop tables or erase existing records immediately. Existing D1 community/group tables and Supabase activity-history records are left intact for now. They must not be read or written by new frontend features. A separate reviewed migration can archive/drop obsolete data only after foreign keys, triggers, backups, and retention obligations are checked.
-
-## Commerce launch scope
-
-The following social-first features are deferred from the active launch application:
-
-- Social feed, post creation and post detail pages.
+- Social feed, post creation, post detail pages, comments and reactions.
 - Reels and social video browsing.
 - Follows, follower/following lists and social profile activity.
 - Social saved-post folders and post interactions.
 - Coupons and standalone social boosting entry points.
-- Social comments, likes, mentions and follower notifications.
+- Social notifications such as likes, comments, follows and mentions.
+- Communities, social groups, group invitations/polls and standalone Pages.
+- User-facing Activity Log / personal browsing and action history.
 
-Their source files and historical migrations remain in Git for possible future review. The active frontend routes redirect retired social URLs to Marketplace, and the App Worker rejects the retired social API endpoints. Seller listing/service promotion remains available through commerce-owned listing boost controls.
+The active frontend routes redirect retired social URLs to Marketplace. The App Worker rejects retired social API endpoints. Profile screens show commerce listings and services rather than social posts or follow controls. Search is limited to products and freelance services. Seller listing/service promotion remains available through commerce-owned boost controls.
+
+## Source and data preservation
+
+This is a product-scope exclusion, not permission to erase source code or data. Social page components, supporting modules and historical migrations remain in Git for possible future review. They are not imported or routed by the active launch application, and retired social API endpoints are blocked at the App Worker boundary.
+
+Existing D1 community/group tables, Supabase social records, activity-history records and audit data remain intact. Do not drop tables, delete records, or remove triggers as part of this frontend/Worker gating work. Any later archive or cleanup requires a separate reviewed migration after foreign keys, triggers, backups, retention obligations and downstream consumers are checked.
 
 ## Features deliberately retained
 
 - One-to-one buyer–seller chat and transactional notifications.
 - Marketplace listings, freelance services, orders and seller profiles.
+- Wallet, subscription and referral access.
 - Support tickets and content reports.
 - Admin security audit logs, financial ledger, escrow/payment history, and other financial records.
 
