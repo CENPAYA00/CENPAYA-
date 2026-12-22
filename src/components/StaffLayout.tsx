@@ -1,6 +1,6 @@
-import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Home, Inbox, Flag, LogOut, Users, MessageCircle, AlertTriangle, LayoutDashboard } from 'lucide-react';
+import { Home, Inbox, Flag, LogOut, Users, MessageCircle, LayoutDashboard } from 'lucide-react';
 import { supabaseGetCurrentUser, supabaseLogout, supabaseApiRequest } from '../lib/supabaseApi';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 
@@ -103,7 +103,7 @@ export default function StaffLayout() {
   // These checks also cover manually entered URLs; navigation visibility alone
   // is not an authorization boundary.
   const pathname = location.pathname;
-  const isTicketThread = /^\\/staff\\/tickets\\/[0-9a-f-]{36}$/i.test(pathname);
+  const isTicketThread = pathname.startsWith('/staff/tickets/') && pathname.split('/').length === 4;
   const routeAllowed =
     pathname === '/staff/team' ? true :
     pathname === '/vice-admin' ? (isSuperAdmin || isViceAdmin) :
