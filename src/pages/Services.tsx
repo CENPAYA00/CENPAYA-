@@ -50,7 +50,6 @@ export default function Services() {
       <div className="flex justify-between items-center mb-4 px-1">
         <div>
           <h1 className="text-[20px] font-bold text-navy dark:text-white">Freelance Services</h1>
-          <p className="text-[11px] text-mute mt-0.5">Available everywhere — no country limits</p>
         </div>
         <div className="flex items-center gap-3">
           <button onClick={() => setShowDemo(v => !v)} className="text-[11px] font-semibold text-mute flex items-center gap-1 cursor-pointer">
