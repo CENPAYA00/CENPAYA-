@@ -65,9 +65,11 @@ export async function handleAdminRoutes(
   if (path === "/api/team/escalations" && method === "POST") {
     if (!user) return fail("Team authentication required",401);
     const access = await getTeamTaskContext(env,user);
-    if (access.role === "support_agent" && !access.permissions.includes("can_escalate")) {
-      return fail("Escalation permission required",403);
-    }
+    const mayRaiseEscalation = access.isAdmin ||
+      (access.role === "support_agent" && access.permissions.includes("can_escalate")) ||
+      (access.role === "staff_member" && access.permissions.includes("can_submit_reports")) ||
+      (access.role === "vice_admin" && access.permissions.includes("can_manage_escalations"));
+    if (!mayRaiseEscalation) return fail("Escalation permission required",403);
     const allowedTargets: Record<string,string[]> = {
       support_agent:["vice_admin","super_admin","owner"],
       vice_admin:["super_admin","owner"],
