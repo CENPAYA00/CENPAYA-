@@ -33,8 +33,9 @@
 - Do not deploy payment changes until the required migrations and tests are verified.
 
 ## 6. Media and video
-- Tigris is primary video storage; Backblaze B2 is backup only.
-- Maximum uploaded video duration is 180 seconds.
+- R2 (`cenpaya-media`) is primary for marketplace and freelance listing videos; Tigris is backup only.
+- Maximum listing video duration is 20 minutes (1,200 seconds).
+- Videos are not supported in chat, posts/Reels or order delivery.
 - Enforce the limit in frontend, upload API and processor.
 - Keep private media access signed and ownership-checked.
 
