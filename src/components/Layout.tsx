@@ -1,5 +1,5 @@
 import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { Store, Briefcase, ShoppingBag, MessageCircle, User, Bell, Search, Menu, Shield } from 'lucide-react';
+import { Store, Briefcase, ShoppingBag, MessageCircle, User, Bell, Search, Menu, Shield, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabaseAuth } from '../lib/supabaseAuth';
 import { supabaseApiRequest } from '../lib/supabaseApi';
