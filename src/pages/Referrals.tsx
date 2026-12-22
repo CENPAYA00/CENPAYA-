@@ -45,7 +45,7 @@ export default function Referrals() {
           code: item.country_iso, name: item.name, phone_prefix: item.phone_prefix, enabled_methods: item.enabled_methods || [],
         }));
         setCountries(countriesList);
-        const profile = prefsRes?.profile || {};
+        const profile: any = prefsRes?.profile || {};
         setSelectedCountry(profile.country_iso || 'CM');
         if (profile.momo_number) setPhone(String(profile.momo_number).replace(/^\+\d+\s?/, ''));
         if (profile.momo_provider) setProvider(profile.momo_provider);
