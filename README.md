@@ -23,8 +23,8 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 
 - Brevo: Supabase SMTP provider.
 - Resend: Auth for verification and App for notification delivery.
-- Tigris: primary video object storage.
-- Backblaze B2: video backup only.
+- Cloudflare R2 (`cenpaya-media`): primary storage for marketplace and freelance listing videos.
+- Tigris: verified backup for listing video source files, HLS renditions and thumbnails.
 - Gemini, Workers AI, KV, R2 and Upstash Redis: configured on `cenpaya-app` where used.
 - Payment provider credentials: configured as secrets on `cenpaya-supabase` and managed through the approved Supabase vault flow.
 
