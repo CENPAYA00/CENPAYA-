@@ -27,8 +27,11 @@ export default function ListingDetail() {
       try {
         const me = await getCachedUser();
         setMeId(me?.id || null);
-        const row = await getMarketplaceListingById(id);
-        setListing(row);
+        const [row, videos] = await Promise.all([
+          getMarketplaceListingById(id),
+          supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(id)}/videos`).then(result => result.data).catch(() => []),
+        ]);
+        setListing({ ...row, videos });
         if (row?.seller_id) {
           const profile = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(row.seller_id)}`);
           setSeller(profile.data);
