@@ -1,5 +1,5 @@
 import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { Home, Store, MessageCircle, User, Plus, Bell, Search, Menu, Shield } from 'lucide-react';
+import { Store, Briefcase, ShoppingBag, MessageCircle, User, Bell, Search, Menu, Shield } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabaseAuth } from '../lib/supabaseAuth';
 import { supabaseApiRequest } from '../lib/supabaseApi';
@@ -23,7 +23,7 @@ export default function Layout() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
 
-  const showMainSearch = location.pathname === '/home';
+  const showMainSearch = location.pathname === '/market';
   const { unread } = useMessageAlerts(userId);
 
   useEffect(() => {
@@ -192,7 +192,7 @@ export default function Layout() {
             <span className="w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-br from-[#35d5c4] via-[#477cff] to-[#9c55ef] text-white text-[23px] font-black shadow-[0_4px_14px_rgba(71,124,255,0.35)]">C</span>
             <div className="min-w-0 leading-tight">
               <h1 className="text-[20px] font-extrabold tracking-tight text-white">CenPaya</h1>
-              <p className="text-[9px] tracking-[0.12em] uppercase text-emerald-100/85">Buy · Sell · Connect · Grow</p>
+              <p className="text-[9px] tracking-[0.12em] uppercase text-emerald-100/85">Marketplace · Freelance · Orders</p>
             </div>
           </div>
         </div>
@@ -218,7 +218,7 @@ export default function Layout() {
             className="w-full flex items-center gap-2 px-4 py-3 bg-white dark:bg-darkcard rounded-pill text-[13px] text-gray-600 dark:text-gray-300 text-left shadow-soft border border-gray-100 dark:border-darkline"
           >
             <Search size={16} className="text-gray-500 dark:text-gray-400" />
-            <span className="flex-1">Search people, products, posts...</span>
+            <span className="flex-1">Search products and services...</span>
           </button>
         </div>
       )}
@@ -228,13 +228,9 @@ export default function Layout() {
       </main>
 
       <nav aria-label="Main navigation" className="fixed bottom-3 left-3 right-3 bg-white/95 dark:bg-[#111d32]/95 backdrop-blur-xl border border-[#e3eaf5] dark:border-[#263955] rounded-[24px] flex justify-around items-center py-2 px-1 z-50 shadow-[0_12px_34px_rgba(8,20,38,0.16)]">
-        <NavItem to="/home" icon={<Home size={20} />} label="Home" />
         <NavItem to="/market" icon={<Store size={20} />} label="Market" />
-        <button onClick={() => navigate('/create-post')} aria-label="Create a post" className="flex items-center justify-center rounded-full p-1 bg-transparent">
-          <span className="w-12 h-12 bg-gradient-to-br from-[#14a465] to-[#0a3d2b] rounded-2xl flex items-center justify-center shadow-[0_6px_16px_rgba(18,147,90,0.30)] -mt-4 ring-4 ring-white dark:ring-[#111d32]">
-            <Plus size={25} className="text-white" strokeWidth={2.5} />
-          </span>
-        </button>
+        <NavItem to="/services" icon={<Briefcase size={20} />} label="Freelance" />
+        <NavItem to="/my-orders" icon={<ShoppingBag size={20} />} label="Orders" />
         <NavItem to="/chat" icon={<MessageCircle size={20} />} label="Chat" badge={unread} />
         <NavItem to="/profile" icon={<User size={20} />} label="Profile" />
       </nav>
