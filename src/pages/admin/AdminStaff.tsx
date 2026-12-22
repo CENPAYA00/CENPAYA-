@@ -67,7 +67,7 @@ export default function AdminStaff() {
       setTeamMembers(colleagues);
       setStaffMembers(colleagues.filter((user: any) => user.role === 'staff_member' && user.appointment_status === 'active'));
       setCanAppointViceAdmin(['owner','super_admin'].includes(profileResult.data?.role));
-      setCanConfigureViceAdmin(profileResult.data?.role === 'owner');
+      setCanConfigureViceAdmin(profileResult.data?.role === 'super_admin');
       setCanManageTasks(['owner','super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_tasks') || profileResult.data?.permissions?.includes('can_supervise_staff'));
       setCanManageSupportAgents(['owner','super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_support_agents'));
       setCanManageStaffMembers(['owner','super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_staff'));
