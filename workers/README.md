@@ -42,8 +42,8 @@ The only deployment targets are `cenpaya-app`, `cenpaya-auth`, and
   confirmations and settlement stay inside `cenpaya-supabase`.
 - Keep secrets in Cloudflare Worker secrets. Never commit secret values or put
   privileged credentials in frontend `VITE_` variables.
-- Tigris remains primary video storage and Backblaze B2 the backup. Preserve
-  the server-enforced 180-second video duration cap.
+- R2 (`cenpaya-media`) is primary for marketplace and freelance listing videos; Tigris is backup only.
+- Enforce the 20-minute (1,200-second) video duration cap in frontend, App API and processor.
 - Keep the four-hour application maintenance schedule in `cenpaya-app`.
 - GitHub source changes do not deploy Workers or alter the live Supabase
   database. Perform production cutover only after approval and smoke tests.
