@@ -1,5 +1,6 @@
 import type { Env, User } from "./types.js";
 import { uuid } from "./security.js";
+import { backupMediaToTigris, readMediaBackup } from "./tigris-backup.js";
 
 type RouteContext = { url: URL; path: string; method: string; user: User | null };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
@@ -89,6 +90,16 @@ function safeFilename(value: string): string {
   return value.replace(/[\r\n"]/g, "_").replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 160) || "download";
 }
 
+async function putMediaObject(env: Env, bucket: R2Bucket, key: string, stream: ReadableStream<Uint8Array>, options: R2PutOptions, mime: string): Promise<void> {
+  const [primaryStream, backupStream] = stream.tee();
+  const primary = bucket.put(key, primaryStream, options);
+  const backup = backupMediaToTigris(env, key, backupStream, mime).catch(error => {
+    console.warn("tigris_media_backup_failed", key, error instanceof Error ? error.message : "unknown");
+  });
+  await primary;
+  await backup;
+}
+
 async function upload(request: Request, env: Env, user: User, url: URL, kind: "chat" | "market" | "post" | "profile"): Promise<Response> {
   const bucket = env.MEDIA_BUCKET;
   const signingSecret = env.MEDIA_URL_SIGNING_SECRET || "";
@@ -107,15 +118,16 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
   if (kind === "profile") {
     const profileKind = form.get("kind");
     if (profileKind !== "avatar" && profileKind !== "cover") return fail("Profile media kind must be avatar or cover");
+    if (profileKind === "avatar") return fail("Profile avatars must use the Supabase avatars bucket");
     if (!mime.startsWith("image/")) return fail("Profile photos must be images");
     const maximum = profileKind === "avatar" ? 5 * 1024 * 1024 : 8 * 1024 * 1024;
     if (file.size < 1 || file.size > maximum) return fail("Profile image is too large");
     const key = ["profiles", user.id, profileKind, uuid() + "." + extension].join("/");
-    await bucket.put(key, file.stream(), {
+    await putMediaObject(env, bucket, key, file.stream(), {
       httpMetadata: { contentType: mime },
       customMetadata: { ownerId: user.id, purpose: profileKind === "avatar" ? "profile_avatar" : "profile_cover" }
-    });
-    const column = profileKind === "avatar" ? "avatar_url" : "cover_url";
+    }, mime);
+    const column = "cover_url";
     await env.DB.prepare("UPDATE users SET " + column + "=?,updated_at=" + "strftime('%Y-%m-%dT%H:%M:%fZ','now')" + " WHERE id=?").bind(key,user.id).run();
     const signedUrl = await signMediaUrl(env, url.origin, key);
     return signedUrl ? json({ success: true, url: signedUrl }) : fail("Could not authorize media URL", 503);
@@ -139,7 +151,7 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
     await bucket.put(key, file.stream(), {
       httpMetadata: { contentType: mime },
       customMetadata: { ownerId: user.id, threadId, purpose, originalName: safeFilename(file.name), mimeType: mime, size: String(file.size) }
-    });
+    }, mime);
     const signedUrl = await signMediaUrl(env, url.origin, key);
     return signedUrl ? json({ success: true, url: signedUrl }) : fail("Could not authorize media URL", 503);
   }
@@ -151,7 +163,7 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
     await bucket.put(key, file.stream(), {
       httpMetadata: { contentType: mime },
       customMetadata: { ownerId: user.id, purpose: mime.startsWith("image/") ? "post_image" : "post_file", originalName: safeFilename(file.name), mimeType: mime, size: String(file.size) }
-    });
+    }, mime);
     const signedUrl = await signMediaUrl(env, url.origin, key);
     return signedUrl ? json({ success: true, url: signedUrl, key }) : fail("Could not authorize media URL", 503);
   }
@@ -167,7 +179,7 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
   await bucket.put(key, file.stream(), {
     httpMetadata: { contentType: mime },
     customMetadata: { ownerId: user.id, folder, purpose: isImage ? "listing_image" : "listing_document", originalName: safeFilename(file.name), mimeType: mime, size: String(file.size) }
-  });
+  }, mime);
   const signedUrl = await signMediaUrl(env, url.origin, key);
   return signedUrl ? json({ success: true, url: signedUrl }) : fail("Could not authorize media URL", 503);
 }
@@ -212,16 +224,19 @@ export async function handleMediaRoutes(request: Request, env: Env, context: Rou
     if (!Number.isSafeInteger(expires) || expires <= now || expires > now + MAX_URL_TTL || !/^[a-f0-9]{64}$/i.test(signature)) return fail("Media URL expired or invalid", 403);
     const expected = await sign(signingSecret, key, expires);
     if (!equalConstantTime(expected, signature)) return fail("Media URL expired or invalid", 403);
-    const object = await bucket.get(key);
-    if (!object) return fail("Media not found", 404);
+    let object = await bucket.get(key);
+    let backupResponse: Response | null = null;
+    if (!object) backupResponse = await readMediaBackup(env, key);
+    if (!object && !backupResponse) return fail("Media not found", 404);
     const headers = new Headers();
-    object.writeHttpMetadata(headers);
+    if (object) object.writeHttpMetadata(headers);
+    else if (backupResponse) backupResponse.headers.forEach((value, name) => headers.set(name, value));
     headers.set("Cache-Control", "private, max-age=3600");
     headers.set("X-Content-Type-Options", "nosniff");
-    const objectName = safeFilename(object.customMetadata?.originalName || key.split("/").pop() || "download");
+    const objectName = safeFilename(object?.customMetadata?.originalName || key.split("/").pop() || "download");
     headers.set("Content-Disposition", "attachment; filename=\"" + objectName + "\"");
-    headers.set("Content-Type", object.httpMetadata?.contentType || "application/octet-stream");
-    return new Response(object.body, { status: 200, headers });
+    headers.set("Content-Type", object?.httpMetadata?.contentType || backupResponse?.headers.get("Content-Type") || "application/octet-stream");
+    return new Response(object?.body || backupResponse?.body || null, { status: 200, headers });
   }
   return null;
 }
