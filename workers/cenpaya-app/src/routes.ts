@@ -14,8 +14,6 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
 
   // These endpoints now use the authenticated Supabase client directly.
   // Do not forward them through either application or financial Worker.
-  if ((path === "/api/posts" && method === "POST") ||
-      /^\/api\/posts\/[^/]+\/(?:like|save|my-state)$/.test(path) ||
       (path === "/api/market/listings" && method === "POST") ||
       (path === "/api/market/categories" && method === "GET") ||
       (path === "/api/market/my-listings" && method === "GET") ||
