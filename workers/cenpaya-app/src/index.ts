@@ -90,8 +90,7 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
 
     // Preserve privacy, account and notification-preference settings without restoring social features.
     const retainedSettingsPath =
-      path === "/api/me/privacy" || path === "/api/me/tagging-settings" ||
-      path === "/api/me/notification-preferences" || path === "/api/me/profile-details-visibility" ||
+      path === "/api/me/privacy" || path === "/api/me/notification-preferences" || path === "/api/me/profile-details-visibility" ||
       path === "/api/me/personal-details" || is(path, "/api/legal") || is(path, "/api/me/blocked-users") ||
       path === "/api/me/deactivate" || (path === "/api/me" && method === "DELETE");
     if (retainedSettingsPath) {
