@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, Check, MessageCircle, Heart, Users, ShoppingBag, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Bell, Check, MessageCircle, ShoppingBag, ShieldCheck } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useI18n } from '../contexts/i18n';
 
@@ -34,15 +34,21 @@ function notificationPath(item: Notif): string | null {
   }
 }
 
+function isCommerceNotification(item: Notif): boolean {
+  const category = (item.category || '').toLowerCase();
+  const type = (item.notification_type || '').toLowerCase();
+  const socialCategories = new Set(['social', 'comments', 'followers', 'friends', 'mentions']);
+  const socialTypes = new Set(['post_like', 'post_comment', 'new_follower', 'follow', 'mention', 'comment', 'like']);
+  if (socialCategories.has(category) || socialTypes.has(type) || item.entity_type === 'post') return false;
+  const destination = item.link_url || '';
+  if (/^\/(?:post|reels|follow)(?:\/|\?|$)/.test(destination)) return false;
+  return true;
+}
+
 function CategoryIcon({ category }: { category?: string | null }) {
   const cls = "w-4 h-4";
   switch (category) {
     case 'chat': return <MessageCircle className={cls} />;
-    case 'social':
-    case 'comments': return <Heart className={cls} />;
-    case 'followers':
-    case 'friends':
-    case 'mentions': return <Users className={cls} />;
     case 'orders': return <ShoppingBag className={cls} />;
     case 'security': return <ShieldCheck className={cls} />;
     default: return <Bell className={cls} />;
@@ -59,7 +65,7 @@ export default function Notifications() {
   const load = async () => {
     try {
       const result = await supabaseApiRequest<{ data: Notif[] }>('/api/notifications?limit=50');
-      setItems(result.data || []);
+      setItems((result.data || []).filter(isCommerceNotification));
     } catch (error) {
       console.error('Could not load notifications:', error);
       setItems([]);
@@ -112,7 +118,7 @@ export default function Notifications() {
         <div className="bg-white dark:bg-darkcard rounded-2xl p-6 text-center shadow-sm">
           <Bell size={28} className="mx-auto text-gray-400 mb-2" />
           <p className="text-[11px] font-bold text-navy dark:text-white">{t('no_notifications')}</p>
-          <p className="text-[10px] text-gray-500 mt-1">Social, chat, marketplace and account alerts will appear here.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Order, payment, chat, dispute and account alerts will appear here.</p>
         </div>
       )}
       {items.map(item => (
