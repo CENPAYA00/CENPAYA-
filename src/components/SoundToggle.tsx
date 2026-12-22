@@ -22,7 +22,7 @@ export default function SoundToggle() {
         </div>
         <div>
           <p className="text-[12px] font-bold text-navy dark:text-white">Sound effects</p>
-          <p className="text-[10px] text-gray-500">Play tones on likes, comments, messages</p>
+          <p className="text-[10px] text-gray-500">Play a short sound for important app activity</p>
         </div>
       </div>
       <button
