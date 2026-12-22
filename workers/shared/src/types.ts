@@ -53,6 +53,11 @@ export interface Env {
   SUPABASE_AI_HMAC_SECRET?: string;
   MEDIA_BUCKET?: R2Bucket;
   MEDIA_URL_SIGNING_SECRET?: string;
+  TIGRIS_ENDPOINT?: string;
+  TIGRIS_BUCKET_NAME?: string;
+  TIGRIS_REGION?: string;
+  TIGRIS_ACCESS_KEY_ID?: string;
+  TIGRIS_SECRET_ACCESS_KEY?: string;
   VIDEO_PROCESSOR?: Fetcher;
   VIDEO_PROCESSOR_URL?: string;
   VIDEO_PROCESSOR_TOKEN?: string;
