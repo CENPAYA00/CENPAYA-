@@ -31,14 +31,14 @@ async function authorized(env:Env,user:User,row:Record<string,unknown>){
   }
   if(row.purpose==="chat"){
    const member=await env.DB.prepare("SELECT 1 FROM chat_thread_members WHERE thread_id=? AND user_id=? AND left_at IS NULL").bind(row.related_id,user.id).first();
-   const message=await env.DB.prepare("SELECT 1 FROM chat_messages WHERE video_asset_id=? AND status<>'deleted'").bind(row.id).first();
+   const message=await env.DB.prepare("SELECT 1 FROM chat_messages WHERE video_asset_id=? AND thread_id=? AND status<>'deleted'").bind(row.id,row.related_id).first();
    return !!member&&!!message;
   }
   return false;
 }
 export async function handleVideoLifecycleRoutes(req:Request,env:Env,ctx:Context):Promise<Response|null>{
  const {url,path,method,user}=ctx;
- if(!path.startsWith("/api/video-assets/")&&!/^\/api\/market\/listings\/[0-9a-f-]{36}\/videos$/i.test(path))return null;
+ if(!path.startsWith("/api/video-assets/")&&!path.startsWith("/api/chat/videos/")&&!/^\/api\/market\/listings\/[0-9a-f-]{36}\/videos$/i.test(path))return null;
  if(!await videoEnabled(env))return fail("All video features are disabled by the platform administrator",503);
  if(!user)return fail("Authentication required",401);
  if(path==="/api/video-assets/upload-intent"&&method==="POST"){
@@ -87,7 +87,16 @@ const attach=path.match(/^\/api\/market\/listings\/([0-9a-f-]{36})\/videos$/i);
   await env.DB.batch(ids.map(videoId=>env.DB.prepare("INSERT OR IGNORE INTO marketplace_listing_videos(listing_id,owner_id,video_id) VALUES(?,?,?)").bind(listing.id,user.id,videoId)));
   return json({success:true,data:{listing_id:listing.id,video_ids:ids}},201);
  }
- const complete=path.match(/^\/api\/video-assets\/([0-9a-f-]{36})\/complete$/i);
+ const chatDownload=path.match(/^\/api\/chat\/videos\/([0-9a-f-]{36})\/download$/i);
+  if(chatDownload&&method==="GET"){
+   const row=await env.DB.prepare("SELECT * FROM video_assets WHERE id=? AND purpose='chat' AND status='ready' AND deleted_at IS NULL").bind(chatDownload[1]).first<Record<string,unknown>>();
+   if(!row||!await authorized(env,user,row))return fail("Video not found",404);
+   const r=await processor(env,"/v1/download?key="+encodeURIComponent(String(row.source_key)),undefined,"GET");
+   if(!r||!r.ok)return fail("Video download is temporarily unavailable",503);
+   const data=await r.json() as {url?:string;expires_at?:string};
+   return data.url?json({success:true,data:{url:data.url,expires_at:data.expires_at}}):fail("Invalid download response",502);
+  }
+  const complete=path.match(/^\/api\/video-assets\/([0-9a-f-]{36})\/complete$/i);
  if(complete&&method==="POST"){
   const row=await env.DB.prepare("SELECT id,owner_id,status,purpose FROM video_assets WHERE id=?").bind(complete[1]).first<{id:string;owner_id:string;status:string;purpose:string}>();
   if(!row||row.owner_id!==user.id)return fail("Video not found",404);
