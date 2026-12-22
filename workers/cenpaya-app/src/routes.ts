@@ -38,10 +38,10 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
       is(path, "/api/chat") || is(path, "/api/messages")) return "CHAT";
 
   // Profile reads remain app services; social APIs are retired.
-  if (is(path, "/api/me") || is(path, "/api/profile") || is(path, "/api/profiles") || path === "/api/countries") return "PROFILE";
+  if (is(path, "/api/me") || is(path, "/api/profile") || is(path, "/api/profiles") || path === "/api/countries" || is(path, "/api/legal")) return "PROFILE";
 
   // Commerce and application data domains use their owning Supabase-backed service.
-  if (is(path, "/api/legal") || is(path, "/api/app-settings") ||
+  if (is(path, "/api/app-settings") ||
       path === "/api/reports" || path === "/api/report-reasons" ||
       is(path, "/api/support") || path === "/api/staff/profile" || is(path, "/api/staff/tickets") ||
       is(path, "/api/config") || is(path, "/api/market") || is(path, "/api/marketplace") ||
