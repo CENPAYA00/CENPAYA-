@@ -29,7 +29,7 @@ export default function StaffPanel() {
         return;
       }
 
-      if (['support_agent','owner','super_admin'].includes(teamProfile.role)) {
+      if (['support_agent','super_admin'].includes(teamProfile.role)) {
         const staffProfile = await supabaseApiRequest<{ data: any }>('/api/staff/profile');
         setProfile({ ...teamProfile, ...staffProfile.data, source: 'supabase' });
         const ticketRes = await supabaseApiRequest<{ data: any[] }>(`/api/staff/tickets?scope=${tab}&queue_type=support`);
