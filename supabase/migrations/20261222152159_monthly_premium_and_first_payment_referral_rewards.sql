@@ -26,6 +26,7 @@ begin
  select * into v_pay from public.subscription_payments where idempotency_key=p_idempotency_key;
  if found then
   if v_pay.user_id<>p_user_id then return jsonb_build_object('ok',false,'error','idempotency key already used'); end if;
+  if v_pay.plan_id is distinct from (select id from public.membership_plans where code=p_plan_code) then return jsonb_build_object('ok',false,'error','idempotency key belongs to another plan'); end if;
   select expires_at into v_end from public.user_memberships where id=v_pay.membership_id;
   return jsonb_build_object('ok',v_pay.status='succeeded','already_processed',true,'expires_at',v_end);
  end if;
