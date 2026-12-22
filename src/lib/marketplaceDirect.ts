@@ -15,31 +15,20 @@ export type ListingCategory = {
 
 export async function getListingCategories(): Promise<ListingCategory[]> {
   const { data, error } = await supabase
-    .from('marketplace_categories')
-    .select('id,slug,name,icon,category_type,section,position,status,parent_id')
+    .from('listing_categories')
+    .select('id,slug,display_name,icon,listing_type,section,display_order')
     .eq('status', 'active')
     .is('parent_id', null)
-    .order('position', { ascending: true });
+    .order('display_order', { ascending: true });
 
   if (error) throw new Error(`Could not load categories: ${error.message}`);
 
-  return (data || []).map((row: any) => {
-    const isService = row.category_type === 'service';
-    const mappedType = isService ? 'service' : 'product';
-    const mappedSection = row.section || (isService ? 'services' : 'physical');
-    return {
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      display_name: row.name,
-      category_type: mappedType,
-      listing_type: mappedType,
-      section: mappedSection,
-      position: row.position ?? 0,
-      display_order: row.position ?? 0,
-      icon: row.icon || null,
-    };
-  });
+  return (data || []).map((row) => ({
+    ...row,
+    name: row.display_name,
+    category_type: row.listing_type,
+    position: row.display_order,
+  }));
 }
 
 function normalizeListing(row: any) {
@@ -59,10 +48,10 @@ function normalizeListing(row: any) {
     ...row,
     images: parseJsonArray(row.images_json ?? row.images),
     documents: parseJsonArray(row.documents_json ?? row.documents),
-    price: row.price_amount ?? row.price ?? 0,
-    category: row.category_label ?? row.category ?? null,
-    location_city: row.city ?? row.location_city ?? null,
-    location_region: row.region ?? row.location_region ?? null,
+    price: row.price ?? 0,
+    category: row.category ?? null,
+    location_city: row.location_city ?? null,
+    location_region: row.location_region ?? null,
   };
 }
 
@@ -73,10 +62,10 @@ export async function getMyMarketplaceListings(
   if (!userId) throw new Error('Please sign in again.');
 
   let query = supabase
-    .from('marketplace_listings' as any)
+    .from('listings')
     .select('*')
     .eq('seller_id', userId)
-    .is('deleted_at', null)
+    .is('removed_at', null)
     .order('created_at', { ascending: false });
 
   query = kind === 'services'
@@ -93,11 +82,32 @@ export async function createMarketplaceListing(
   values: Record<string, unknown>,
 ) {
   if (!userId) throw new Error('Please sign in again.');
+
+  const {
+    category_label,
+    price_amount,
+    country_code,
+    region,
+    city,
+    ...rest
+  } = values;
+
+  const insertValues = {
+    ...rest,
+    category: category_label ?? null,
+    price: price_amount ?? null,
+    location_country: country_code ?? null,
+    location_region: region ?? null,
+    location_city: city ?? null,
+    seller_id: userId,
+  };
+
   const { data, error } = await supabase
-    .from('marketplace_listings' as any)
-    .insert({ ...values, id: crypto.randomUUID(), seller_id: userId })
+    .from('listings')
+    .insert(insertValues as any)
     .select('id')
     .single();
+
   if (error) throw new Error(error.message);
   if (!data?.id) throw new Error('The listing was created but its ID was not returned.');
   return data;
