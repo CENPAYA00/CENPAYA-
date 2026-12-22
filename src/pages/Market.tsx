@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { searchMarket } from '../lib/marketCatalog';
+import { searchMarket, hydrateMarketSellers } from '../lib/marketCatalog';
 import { useNavigate } from 'react-router-dom';
 import { Search, Store, Plus, AlertCircle } from 'lucide-react';
 
@@ -15,7 +15,7 @@ export default function Market() {
     const load = async () => {
       try {
         const rows = await searchMarket('product');
-        setListings((rows || []).map((row: any) => ({
+        const normalizedRows = (rows || []).map((row: any) => ({
           ...row,
           id: row.listing_id || row.id,
           title: row.product_title || row.title || 'Untitled',
@@ -25,7 +25,8 @@ export default function Market() {
           seller_id: row.seller_id || row.merchant_id,
           images: Array.isArray(row.images) ? row.images
             : (row.images ? [row.images] : (row.image_url ? [row.image_url] : [])),
-        })));
+        }));
+        setListings(await hydrateMarketSellers(normalizedRows));
       } catch (err: any) {
         console.error('Market load error', err);
         setError(err?.message || 'Could not load marketplace');
@@ -103,6 +104,23 @@ export default function Market() {
                     </p>
                     {l.location_city && (
                       <p className="text-[11px] text-gray-500 mt-0.5">{l.location_city}</p>
+                    )}
+                    {l.seller_id && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/seller/${l.seller_id}`)}
+                        className="mt-2 flex items-center gap-2 text-left min-w-0"
+                        aria-label={`View seller ${l.seller?.username || 'profile'}`}
+                      >
+                        <span className="w-7 h-7 rounded-full overflow-hidden bg-[#eaf6ef] text-[#12935a] flex items-center justify-center text-[11px] font-bold shrink-0">
+                          {l.seller?.avatar_url
+                            ? <img src={l.seller.avatar_url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                            : (l.seller?.username?.[0]?.toUpperCase() || 'U')}
+                        </span>
+                        <span className="text-[11px] font-semibold text-gray-600 truncate">
+                          {l.seller?.username ? `@${l.seller.username}` : 'View seller profile'}
+                        </span>
+                      </button>
                     )}
                   </div>
                 </div>
