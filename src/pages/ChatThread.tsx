@@ -84,10 +84,23 @@ export default function ChatThread() {
           ...m, body: m.message_text ?? m.body ?? '', message_type: m.message_type || 'text', status: m.status || 'sent',
         }));
         setMessages(prev => {
-          const known = new Set(prev.map(m => m.id));
+          const previousById = new Map(prev.map(m => [m.id, m]));
+          const known = new Set(previousById.keys());
           const additions = incoming.filter(m => !known.has(m.id));
           if (additions.some(m => m.sender_id !== userId)) play('message_received');
-          return additions.length ? [...prev, ...additions] : prev;
+
+          // Refresh delivery/read receipts and remote deletions for messages already on screen.
+          const merged = incoming.map(message => ({
+            ...(previousById.get(message.id) || {}),
+            ...message,
+          }));
+          const incomingIds = new Set(incoming.map(message => message.id));
+          const pendingLocal = prev.filter(message =>
+            String(message.id).startsWith('temp-') && !incomingIds.has(message.id)
+          );
+          return [...merged, ...pendingLocal].sort((a, b) =>
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          );
         });
       } catch { /* keep current visible */ }
     }, 5000);
@@ -244,7 +257,7 @@ export default function ChatThread() {
 
                     {mine && (
                       <div className="flex justify-end mt-1">
-                        {isFailed ? <span className="text-[9px] text-red-300">Failed</span> : isPending ? <span className="w-2 h-2 rounded-full bg-white/50 animate-pulse" /> : <ReadReceipt delivered={!!m.delivered_at || true} read={!!m.read_at} />}
+                        {isFailed ? <span className="text-[9px] text-red-300">Failed</span> : isPending ? <span className="w-2 h-2 rounded-full bg-white/50 animate-pulse" /> : <ReadReceipt delivered={!!m.delivered_at} read={!!m.read_at} />}
                       </div>
                     )}
                   </div>
