@@ -22,7 +22,7 @@ function definitions(env: Env): FeatureDefinition[] {
     {
       key: "video_global",
       display_name: "All video features",
-      description: "Master switch for video uploads, chat videos, delivery evidence, marketplace videos, posts, and playback.",
+      description: "Master switch for chat videos, delivery evidence, marketplace videos, and playback.",
       ready: videoReady,
       blocked_reason: videoReady ? null : "Configure the video processor binding or HTTPS URL and VIDEO_PROCESSOR_TOKEN first.",
     },
@@ -32,13 +32,6 @@ function definitions(env: Env): FeatureDefinition[] {
       description: "In-app voice calling.",
       ready: true,
       blocked_reason: null,
-    },
-    {
-      key: "video_posts",
-      display_name: "Video publishing",
-      description: "Upload, process and publish video posts and reels.",
-      ready: videoReady,
-      blocked_reason: videoReady ? null : "Configure the video processor binding or HTTPS URL and VIDEO_PROCESSOR_TOKEN first.",
     },
     {
       key: "ai_assistant",
@@ -347,12 +340,9 @@ export async function handleAdminRoutes(
     if (!["all","pending","under_review","resolved","dismissed"].includes(status)) return fail("Invalid report status");
     const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 100),1),200);
     const sources = [
-      { table: "post_reports", target_type: "post" },
-      { table: "comment_reports", target_type: "comment" },
       { table: "marketplace_listing_reports", target_type: "listing" },
       { table: "user_reports", target_type: "user" },
       { table: "chat_message_reports", target_type: "message" },
-      { table: "community_reports", target_type: "group" },
     ];
     try {
       const batches = await Promise.all(sources.map(async source => {
@@ -393,12 +383,9 @@ export async function handleAdminRoutes(
       return fail("Invalid report decision");
     }
     const targets = [
-      { table: "post_reports", type: "post" },
-      { table: "comment_reports", type: "comment" },
       { table: "marketplace_listing_reports", type: "listing" },
       { table: "user_reports", type: "user" },
       { table: "chat_message_reports", type: "message" },
-      { table: "community_reports", type: "group" },
     ];
     try {
       let matched: { table: string; type: string } | null = null;
