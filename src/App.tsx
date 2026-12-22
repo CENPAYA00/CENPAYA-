@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
 import AdminLayout from './components/AdminLayout';
@@ -14,8 +14,6 @@ const Onboarding = lazy(() => import('./pages/Onboarding'));
 const VerifyOtp = lazy(() => import('./pages/VerifyOtp'));
 const CompleteProfile = lazy(() => import('./pages/CompleteProfile')); // ADDED THIS
 
-const Home = lazy(() => import('./pages/Home'));
-const AIAssistant = lazy(() => import('./pages/AIAssistant'));
 const Market = lazy(() => import('./pages/Market'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const Wallet = lazy(() => import('./pages/Wallet'));
@@ -25,10 +23,7 @@ const Subscribe = lazy(() => import('./pages/Subscribe'));
 const Referrals = lazy(() => import('./pages/Referrals'));
 const ReferralWithdraw = lazy(() => import('./pages/ReferralWithdraw'));
 const Profile = lazy(() => import('./pages/Profile'));
-const ProfileFollowers = lazy(() => import('./pages/ProfileFollowers'));
-const ProfileFollowing = lazy(() => import('./pages/ProfileFollowing'));
 const SellerProfile = lazy(() => import('./pages/SellerProfile'));
-const CreatePost = lazy(() => import('./pages/CreatePost'));
 const CreateListing = lazy(() => import('./pages/CreateListing'));
 const ListingDetail = lazy(() => import('./pages/ListingDetail'));
 const StaffPanel = lazy(() => import('./pages/StaffPanel'));
@@ -36,7 +31,6 @@ const ViceAdminPanel = lazy(() => import('./pages/ViceAdminPanel'));
 const TeamTasksPanel = lazy(() => import('./pages/TeamTasksPanel'));
 const TeamCommunications = lazy(() => import('./pages/TeamCommunications'));
 const OrderDetail = lazy(() => import('./pages/OrderDetail'));
-const PostView = lazy(() => import('./pages/PostView'));
 const Chat = lazy(() => import('./pages/Chat'));
 const Search = lazy(() => import('./pages/Search'));
 const ChatThread = lazy(() => import('./pages/ChatThread'));
@@ -53,24 +47,18 @@ const SettingsTagging = lazy(() => import('./pages/SettingsTagging'));
 const SettingsBlocking = lazy(() => import('./pages/SettingsBlocking'));
 const SettingsAccount = lazy(() => import('./pages/SettingsAccount'));
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
-const MyPosts = lazy(() => import('./pages/MyPosts'));
 const MyListings = lazy(() => import('./pages/MyListings'));
 const MyOrders = lazy(() => import('./pages/MyOrders'));
 const Services = lazy(() => import('./pages/Services'));
 const CreateService = lazy(() => import('./pages/CreateService'));
 const ServiceDetail = lazy(() => import('./pages/ServiceDetail'));
 const ServiceOrder = lazy(() => import('./pages/ServiceOrder'));
-const Boosted = lazy(() => import('./pages/Boosted'));
-const Coupons = lazy(() => import('./pages/Coupons'));
-const Reels = lazy(() => import('./pages/Reels'));
 const Saved = lazy(() => import('./pages/Saved'));
 const ContactAdmin = lazy(() => import('./pages/ContactAdmin'));
 const ContactThread = lazy(() => import('./pages/ContactThread'));
 const StaffTicketThread = lazy(() => import('./pages/StaffTicketThread'));
 const StaffReports = lazy(() => import('./pages/StaffReports'));
 const Notifications = lazy(() => import('./pages/Notifications'));
-const Follow = lazy(() => import('./pages/Follow'));
-const ActivityLog = lazy(() => import('./pages/ActivityLog'));
 const SuperAdminDashboard = lazy(() => import('./pages/SuperAdminDashboard'));
 const AdminStaff = lazy(() => import('./pages/admin/AdminStaff'));
 const StaffAccept = lazy(() => import('./pages/StaffAccept'));
@@ -89,7 +77,6 @@ const AdminTicketThread = lazy(() => import('./pages/admin/AdminTicketThread'));
 const AdminLedger = lazy(() => import('./pages/admin/AdminLedger'));
 const AdminPaymentMethods = lazy(() => import('./pages/admin/AdminPaymentMethods'));
 const AdminEscrow = lazy(() => import('./pages/admin/AdminEscrow'));
-const ArchivedPosts = lazy(() => import('./pages/ArchivedPosts'));
 
 export default function App() {
   return (
@@ -108,8 +95,7 @@ export default function App() {
           <Route path="/complete-profile" element={<CompleteProfile />} /> {/* ADDED THE ROUTE HERE */}
 
           <Route element={<Layout />}>
-            <Route path="/ai-assistant" element={<AIAssistant />} />
-            <Route path="/home" element={<Home />} />
+            <Route path="/home" element={<Navigate to="/market" replace />} />
             <Route path="/market" element={<Market />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/wallet" element={<Wallet />} />
@@ -119,14 +105,10 @@ export default function App() {
             <Route path="/referrals" element={<Referrals />} />
             <Route path="/referral-withdraw" element={<ReferralWithdraw />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/profile/:id/followers" element={<ProfileFollowers />} />
-            <Route path="/profile/:id/following" element={<ProfileFollowing />} />
             <Route path="/seller/:id" element={<SellerProfile />} />
-            <Route path="/create-post" element={<CreatePost />} />
             <Route path="/create-listing" element={<CreateListing />} />
             <Route path="/listing/:id" element={<ListingDetail />} />
             <Route path="/order/:id" element={<OrderDetail />} />
-            <Route path="/post/:id" element={<PostView />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/search" element={<Search />} />
             <Route path="/chat/:id" element={<ChatThread />} />
@@ -150,7 +132,6 @@ export default function App() {
             <Route path="/contact-admin" element={<ContactAdmin />} />
             <Route path="/contact-admin/:id" element={<ContactThread />} />
 
-            <Route path="/my-posts" element={<MyPosts />} />
             <Route path="/my-listings" element={<MyListings />} />
             <Route path="/my-orders" element={<MyOrders />} />
             <Route path="/services" element={<Services />} />
@@ -159,15 +140,9 @@ export default function App() {
             <Route path="/service-order/new" element={<ServiceOrder />} />
             <Route path="/service-order/:id" element={<ServiceOrder />} />
 
-            <Route path="/boosted" element={<Boosted />} />
-            <Route path="/coupons" element={<Coupons />} />
-            <Route path="/reels" element={<Reels />} />
             <Route path="/saved" element={<Saved />} />
             <Route path="/notifications" element={<Notifications />} />
-            <Route path="/follow" element={<Follow />} />
-            <Route path="/activity" element={<ActivityLog />} />
 
-            <Route path="/archive" element={<ArchivedPosts />} />
           </Route>
 
           <Route element={<StaffLayout />}>
