@@ -90,14 +90,14 @@ export async function getMarketplaceListingById(listingId: string) {
   return normalizeListing(data);
 }
 
-export async function getMarketplaceListingPackages(listingId: string) {
+export async function getMarketplaceListingPackages(listingId: string, includeInactive = false) {
   if (!listingId) return [];
-  const { data, error } = await supabase
+  let query = supabase
     .from('marketplace_listing_packages')
     .select('*')
-    .eq('listing_id', listingId)
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
+    .eq('listing_id', listingId);
+  if (!includeInactive) query = query.eq('is_active', true);
+  const { data, error } = await query.order('sort_order', { ascending: true });
   if (error) throw new Error(error.message);
   return (data || []).map((row: any) => ({ ...row, price: row.price_amount, features: row.features_json || [] }));
 }
