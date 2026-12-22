@@ -7,13 +7,14 @@ export async function searchMarket(type: MarketType, query = '', limit = 50) {
   let request = supabase
     .from('listings')
     .select('*')
-    type === 'product'
-    ? request.in('listing_type', ['physical', 'digital'])
-    : request.eq('listing_type', 'service')
     .eq('status', 'active')
     .is('removed_at', null)
     .order('created_at', { ascending: false })
     .limit(limit);
+
+  request = type === 'product'
+    ? request.in('listing_type', ['physical', 'digital'])
+    : request.eq('listing_type', 'service');
 
   const normalizedQuery = query.trim();
   if (normalizedQuery) request = request.ilike('title', `%${normalizedQuery}%`);
