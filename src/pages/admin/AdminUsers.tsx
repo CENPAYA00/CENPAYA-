@@ -89,23 +89,22 @@ export default function AdminUsers() {
               {(u.membership_active || u.is_subscribed || u.is_membership_exempt) && <Crown size={12} className="text-gold" />}
             </div>
             <p className="text-[10px] text-gray-500 truncate">{u.email}</p>
-            <p className="text-[9px] text-gray-400">{u.country_iso} · {u.role === 'super_admin' ? 'Admin' : u.role === 'vice_admin' ? 'Vice Admin' : u.role || 'User'}</p>
+            <p className="text-[9px] text-gray-400">{u.country_iso} · {u.role === 'super_admin' ? 'Super Admin' : u.role === 'vice_admin' ? 'Vice Admin' : u.role || 'User'}</p>
           </div>
           
           <div className="flex items-center gap-1">
             {/* Role Changer */}
             <select
               value={u.role || 'user'}
-              disabled={u.role === 'owner'}
+              disabled={u.role === 'super_admin'}
               onChange={(e) => changeRole(u, e.target.value)}
               className="text-[10px] bg-gray-100 dark:bg-darkline p-1 rounded font-bold outline-none"
             >
-              <option value="owner" disabled>Owner (protected)</option>
               <option value="vice_admin" disabled>Vice Admin (appointed in Staff)</option>
               <option value="user">User</option>
               <option value="support_agent">Support Agent</option>
               <option value="staff_member">Staff Member</option>
-              <option value="super_admin">Admin</option>
+              <option value="super_admin" disabled>Super Admin (protected)</option>
             </select>
 
             {/* Premium Toggle */}
