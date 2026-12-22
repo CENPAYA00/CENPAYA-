@@ -48,8 +48,9 @@ function normalizeListing(row: any) {
     ...row,
     images: parseJsonArray(row.images_json ?? row.images),
     documents: parseJsonArray(row.documents_json ?? row.documents),
-    price: row.price ?? 0,
-    category: row.category ?? null,
+    price: row.price ?? row.price_amount ?? 0,
+    starting_price: row.price ?? row.price_amount ?? 0,
+    category: row.category ?? row.category_label ?? null,
     location_city: row.location_city ?? null,
     location_region: row.location_region ?? null,
   };
