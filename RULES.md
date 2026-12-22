@@ -33,9 +33,10 @@
 - Do not deploy payment changes until the required migrations and tests are verified.
 
 ## 6. Media and video
-- R2 (`cenpaya-media`) is primary for marketplace and freelance listing videos; Tigris is backup only.
-- Maximum listing video duration is 20 minutes (1,200 seconds).
-- Videos are not supported in chat, posts/Reels or order delivery.
+- R2 (`cenpaya-media`) is primary for chat and marketplace/freelance listing videos; Tigris is the verified backup.
+- Maximum video duration is 3 minutes (180 seconds) in both chat and listings.
+- Standalone video posts/Reels and order-delivery videos are not supported.
+- Enforce the limit in frontend, App API and processor.
 - Enforce the limit in frontend, upload API and processor.
 - Keep private media access signed and ownership-checked.
 
