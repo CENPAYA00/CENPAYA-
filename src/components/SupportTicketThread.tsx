@@ -94,11 +94,11 @@ export default function SupportTicketThread({ mode }: { mode: Mode }) {
 
   const escalate = async () => {
     const target = workspaceRole === 'vice_admin'
-      ? window.prompt('Escalate to super_admin or owner:', 'super_admin')
+      ? window.prompt('Escalate to Super Admin:', 'super_admin')
       : workspaceRole === 'support_agent'
-        ? window.prompt('Escalate to vice_admin, super_admin or owner:', 'vice_admin')
+        ? window.prompt('Escalate to Vice Admin or Super Admin:', 'vice_admin')
         : 'vice_admin';
-    if (!target || !['vice_admin', 'super_admin', 'owner'].includes(target)) return;
+    if (!target || !['vice_admin', 'super_admin'].includes(target)) return;
     const reason = window.prompt('Explain why this ticket needs supervisor attention:');
     if (!reason?.trim()) return;
     try {
