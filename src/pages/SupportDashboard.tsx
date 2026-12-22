@@ -64,6 +64,17 @@ export default function SupportDashboard() {
       </div>
 
       <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm p-3 mb-3">
+        <p className="text-[11px] font-bold text-navy dark:text-white mb-1">Report a user</p>
+        <p className="text-[10px] text-gray-500 mb-2">Report suspicious or unsafe buyer and seller behaviour to CenPaya.</p>
+        <button
+          onClick={() => navigate('/settings/report')}
+          className="w-full flex items-center gap-2 p-3 rounded-xl border border-gray-200 dark:border-darkline text-accent font-bold text-[12px] cursor-pointer"
+        >
+          <Flag size={14} /> Report an account
+        </button>
+      </div>
+
+      <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm p-3 mb-3">
         <p className="text-[11px] font-bold text-navy dark:text-white mb-2">Talk to a Support Agent</p>
         <p className="text-[10px] text-gray-500 mb-3">
           For order help, escrow, refunds and account issues.
