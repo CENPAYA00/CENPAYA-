@@ -101,7 +101,7 @@ const attach=path.match(/^\/api\/market\/listings\/([0-9a-f-]{36})\/videos$/i);
   const row=await env.DB.prepare("SELECT id,owner_id,status,purpose FROM video_assets WHERE id=?").bind(complete[1]).first<{id:string;owner_id:string;status:string;purpose:string}>();
   if(!row||row.owner_id!==user.id)return fail("Video not found",404);
   if(row.status!=="awaiting_upload")return fail("Video upload is already completed",409);
-  const result=await env.DB.prepare("UPDATE video_assets SET status='processing',retention_expires_at=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND owner_id=? AND status='awaiting_upload'").bind(row.id,user.id).run();
+  const result=await env.DB.prepare("UPDATE video_assets SET status='processing',retention_expires_at=CASE WHEN purpose='chat' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now','+30 days') ELSE NULL END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND owner_id=? AND status='awaiting_upload'").bind(row.id,user.id).run();
   if(!result.meta.changes)return fail("Video upload state changed",409);
   await env.DB.prepare("INSERT OR IGNORE INTO video_processing_jobs(id,video_id,status,attempts,created_at,updated_at) VALUES(?,?,'queued',0,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(uuid(),row.id).run();
   return json({success:true,data:{video_id:row.id,status:"processing"}},202);
