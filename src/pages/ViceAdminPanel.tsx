@@ -79,7 +79,7 @@ export default function ViceAdminPanel() {
         <h2 className="text-xl font-black text-navy dark:text-white mt-1">{profile?.title || 'Vice Admin Workspace'}</h2>
         <p className="text-[10px] text-gray-500 mt-1">Vice Admin · {profile?.appointment_status || 'active'}{profile?.department ? ' · '+profile.department : ''}</p>
         {profile?.supervisor_username && <p className="text-[10px] text-gray-500 mt-1">Supervisor: @{profile.supervisor_username}</p>}
-        <p className="text-[11px] text-gray-500 mt-2">Supervise daily operations within the permissions granted by the Owner. Critical ownership and financial controls remain restricted.</p>
+        <p className="text-[11px] text-gray-500 mt-2">Supervise daily operations within the permissions granted by the Super Admin. Critical system and financial controls remain restricted.</p>
       </section>
 
       <section className="grid grid-cols-2 md:grid-cols-3 gap-2">
