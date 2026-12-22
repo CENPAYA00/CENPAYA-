@@ -15,6 +15,7 @@ export default function Subscribe() {
   // FIX: Default to MTN and Orange only
   const [methods, setMethods] = useState<MobileMoneyMethod[]>(['mtn', 'orange', 'wallet']);
   const [subscriptionFee, setSubscriptionFee] = useState(6000);
+  const [selectedPlan, setSelectedPlan] = useState<'membership_monthly' | 'membership_yearly'>('membership_yearly');
   const [paymentPhone, setPaymentPhone] = useState('');
   const [pendingPaymentId, setPendingPaymentId] = useState<string | null>(null);
   const idempotencyKey = useRef<string | null>(null);
@@ -50,7 +51,7 @@ export default function Subscribe() {
     if (!userId) return alert('Please log in.');
     setLoading(method);
     const key = idempotencyKey.current || (idempotencyKey.current = crypto.randomUUID());
-    const result = await payForSubscription(method, paymentPhone, key);
+    const result = await payForSubscription(method, paymentPhone, key, selectedPlan);
     
     if (!result.success) {
       alert('Error: ' + result.error);
@@ -89,7 +90,20 @@ export default function Subscribe() {
       <div className="bg-gradient-to-br from-brand to-brand-dark p-5 rounded-2xl shadow-lg text-white mb-3">
         <p className="text-[9px] font-bold text-accent-light uppercase tracking-widest">Premium Plan</p>
         <p className="text-2xl font-black">{subscriptionFee.toLocaleString()} <span className="text-sm">XAF</span></p>
-        <p className="text-[10px] text-white/70 mt-1">Yearly Premium · 12 months</p>
+        <p className="text-[10px] text-white/70 mt-1">{selectedPlan === 'membership_monthly' ? 'Monthly Premium · one calendar month' : 'Yearly Premium · 12 months'}</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 mb-3">
+        <button type="button" onClick={() => { setSelectedPlan('membership_monthly'); setSubscriptionFee(1000); idempotencyKey.current = null; }} className={`rounded-xl border p-3 text-left ${selectedPlan === 'membership_monthly' ? 'border-brand bg-brand/5' : 'border-gray-200 dark:border-darkline'}`}>
+          <p className="text-xs font-bold text-navy dark:text-white">Monthly</p>
+          <p className="text-sm font-black text-brand">1,000 XAF</p>
+          <p className="text-[9px] text-gray-500">One calendar month</p>
+        </button>
+        <button type="button" onClick={() => { setSelectedPlan('membership_yearly'); setSubscriptionFee(6000); idempotencyKey.current = null; }} className={`rounded-xl border p-3 text-left ${selectedPlan === 'membership_yearly' ? 'border-brand bg-brand/5' : 'border-gray-200 dark:border-darkline'}`}>
+          <p className="text-xs font-bold text-navy dark:text-white">Yearly</p>
+          <p className="text-sm font-black text-brand">6,000 XAF</p>
+          <p className="text-[9px] text-gray-500">12 months · save 50%</p>
+        </button>
       </div>
 
       <div className="bg-white dark:bg-darkcard rounded-xl shadow-sm overflow-hidden mb-3">
