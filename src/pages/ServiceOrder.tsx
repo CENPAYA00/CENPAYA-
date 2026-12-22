@@ -78,7 +78,7 @@ export default function ServiceOrder() {
         if (existingOrder) {
           const [serviceRow, packageRows, sellerRes] = await Promise.all([
             getMarketplaceListingById(existingOrder.service_id),
-            getMarketplaceListingPackages(existingOrder.service_id),
+            getMarketplaceListingPackages(existingOrder.service_id, true),
             supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(existingOrder.seller_id)}`),
           ]);
           setService(serviceRow);
