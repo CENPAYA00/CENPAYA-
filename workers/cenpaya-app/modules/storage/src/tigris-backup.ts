@@ -6,8 +6,9 @@ function hex(bytes: Uint8Array): string {
 async function digest(value: string): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
 }
-async function hmac(key: ArrayBuffer | Uint8Array, value: string): Promise<Uint8Array> {
-  const cryptoKey = await crypto.subtle.importKey("raw", key instanceof Uint8Array ? key : new Uint8Array(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+async function hmac(key: string | ArrayBuffer | Uint8Array, value: string): Promise<Uint8Array> {
+  const rawKey = typeof key === "string" ? new TextEncoder().encode(key) : key instanceof Uint8Array ? key : new Uint8Array(key);
+  const cryptoKey = await crypto.subtle.importKey("raw", rawKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(value)));
 }
 function encodedPath(value: string): string {
