@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { searchMarket } from '../lib/marketCatalog';
 import { useNavigate } from 'react-router-dom';
-import { Search, Store, Briefcase, Zap, Plus, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Search, Store, Plus, AlertCircle } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import BoostModal from '../components/BoostModal';
 import { InlineBoostBar } from '../components/InlineBoostBar';
@@ -58,19 +58,6 @@ export default function Market() {
           className="flex items-center gap-1 bg-[#12935a] text-white text-[12px] font-bold px-3 py-1.5 rounded-xl"
         >
           <Plus size={14} /> Sell
-        </button>
-      </div>
-
-      {/* Shared Marketplace | Freelance switcher — always visible */}
-      <div className="flex bg-gray-100 dark:bg-darkline rounded-full p-1 mb-4 shadow-inner">
-        <button className="flex-1 py-2.5 text-[14px] font-bold rounded-full bg-white dark:bg-darkcard text-[#0a3d2b] dark:text-white shadow-sm flex items-center justify-center gap-2">
-          <Store size={16} /> Marketplace
-        </button>
-        <button
-          onClick={() => navigate('/services')}
-          className="flex-1 py-2.5 text-[14px] font-bold rounded-full text-gray-500 flex items-center justify-center gap-2 hover:text-[#0a3d2b] transition-colors"
-        >
-          <Briefcase size={16} /> Freelance
         </button>
       </div>
 
