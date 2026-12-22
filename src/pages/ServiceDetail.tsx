@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabaseApiRequest } from '../lib/supabaseApi';
+import { getMarketplaceListingById, getMarketplaceListingPackages } from '../lib/marketplaceDirect';
 import { ArrowLeft, Star, Clock, RefreshCw, Check, MessageCircle, Shield, FileText, ShoppingCart, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import DocumentCard from '../components/DocumentCard';
@@ -26,13 +27,11 @@ export default function ServiceDetail() {
       if (!id) return;
       try {
         const me = await getCachedUser();
-        const [serviceResult, packageResult] = await Promise.all([
-          supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(id)}`),
-          supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(id)}/packages`).catch(() => ({ data: [] })),
+        const [row, pkgs] = await Promise.all([
+          getMarketplaceListingById(id),
+          getMarketplaceListingPackages(id),
         ]);
-        const row = serviceResult.data;
         setService(row);
-        const pkgs = packageResult.data || [];
         setPackages(pkgs);
         if (pkgs.length) setSelectedPkg(pkgs[0]);
         if (me && row?.seller_id === me.id) setIsOwn(true);
