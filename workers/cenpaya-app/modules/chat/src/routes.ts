@@ -188,10 +188,10 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
   const teamWorkspace = user
     ? await env.DB.prepare("SELECT workspace_role FROM team_workspace_members WHERE user_id=? AND status='active'").bind(user.id).first<{workspace_role:string}>().catch(() => null)
     : null;
-  const platformAdmin = !!user && ["super_admin","owner"].includes(user.role);
+  const platformAdmin = !!user && user.role === "super_admin";
   // Platform authority must never be downgraded by a workspace appointment.
   const effectiveRole = platformAdmin ? user!.role : teamWorkspace?.workspace_role || staffWorkspace?.workspace_role || user?.role || "";
-  const staffAllowed = !!user && ["support_agent","staff_member","vice_admin","staff","super_admin","owner"].includes(effectiveRole);
+  const staffAllowed = !!user && ["support_agent","staff_member","vice_admin","staff","super_admin"].includes(effectiveRole);
   const supportAuthority = !!user && (platformAdmin || effectiveRole === "support_agent");
   if (path === "/api/staff/profile" && method === "GET") {
     if (!staffAllowed) return fail("Staff access required",403);
