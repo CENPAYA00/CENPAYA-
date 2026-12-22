@@ -6,7 +6,7 @@ import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useSound } from '../contexts/sound';
 import ReadReceipt from '../components/ReadReceipt';
 import ChatMenus from '../components/ChatMenus';
-import { VoiceBubble, SharedPostCard, ChatVideoBubble } from '../components/ChatMedia';
+import { VoiceBubble, ChatVideoBubble } from '../components/ChatMedia';
 import { RichComposer } from '../components/RichComposer';
 import { resolveTheme, ChatThemeKey } from '../lib/chatThemes';
 import { dayLabel } from '../lib/chatMedia';
@@ -26,7 +26,6 @@ export default function ChatThread() {
   const [actionMessage, setActionMessage] = useState<any>(null);
   const [themeKey, setThemeKey] = useState<ChatThemeKey>('emerald');
   const [isAway, setIsAway] = useState(false);
-  const [postPreviews] = useState<Record<string, any>>({});
   const [showForward, setShowForward] = useState<any>(null);
   const [showReport, setShowReport] = useState(false);
   const [forwardTargets, setForwardTargets] = useState<any[]>([]);
@@ -214,7 +213,7 @@ export default function ChatThread() {
                     onClick={() => !isPending && setActionMessage(m)}
                     className={`max-w-[80%] rounded-2xl text-[15px] ${isPending ? 'opacity-70' : ''} ${
                       mine ? `${theme.bubbleMine} rounded-br-sm` : `${theme.bubbleTheirs} ${theme.bubbleTheirsDark} rounded-bl-sm shadow-sm`
-                    } ${m.message_type === 'shared_post' || m.message_type === 'image' ? 'p-1.5' : 'px-4 py-2.5'}`}
+                    } ${m.message_type === 'image' ? 'p-1.5' : 'px-4 py-2.5'}`}
                   >
                     {m.message_type === 'file' ? (
                       <div className="min-w-[210px] max-w-[260px] rounded-xl bg-black/5 dark:bg-white/5 p-3">
@@ -237,8 +236,8 @@ export default function ChatThread() {
                       <VoiceBubble src={m.media_url} duration={m.media_duration_seconds || 0} />
                     ) : m.message_type === 'image' && m.media_url ? (
                       <img src={m.media_url} className="w-48 h-48 object-cover rounded-xl" />
-                    ) : m.message_type === 'shared_post' && m.shared_post_id ? (
-                      <SharedPostCard post={postPreviews[m.shared_post_id] || { username: 'User' }} onOpen={() => navigate(`/post/${m.shared_post_id}`)} />
+                    ) : m.message_type === 'shared_post' ? (
+                      <span data-no-translate>Shared post is no longer available.</span>
                     ) : (
                       <span data-no-translate>{m.body}</span>
                     )}
