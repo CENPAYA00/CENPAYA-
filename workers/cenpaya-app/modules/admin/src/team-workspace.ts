@@ -53,7 +53,8 @@ export async function handleTeamWorkspaceRoutes(request:Request,env:Env,{path,me
   }
   const staff=await env.DB.prepare("SELECT 1 AS active FROM staff_workspace_members WHERE user_id=? AND is_active=1").bind(user!.id).first().catch(()=>null);
   if(staff)return ok({role:"staff_member",title:"Staff Member",permissions:[],appointment_status:"active"});
-  if(["vice_admin","support_agent"].includes(user!.role))return ok({role:user!.role,title:user!.role.replace(/_/g," "),permissions:[]});
+  // Vice Admin and Support Agent access requires an active workspace appointment.
+  // A role value on the account alone must not silently create panel access.
   return fail("No active team workspace appointment",403);
  }
  if(path==="/api/team/chat/conversations"&&method==="GET"){
