@@ -21,11 +21,7 @@ the host's secret manager. Never commit real credentials.
 
 - `VIDEO_PROCESSOR_TOKEN`: shared secret; must exactly match the general API Worker's
   `VIDEO_PROCESSOR_TOKEN`.
-- `TIGRIS_REGION`, `TIGRIS_ENDPOINT`, `TIGRIS_ACCESS_KEY_ID`,
-  `TIGRIS_SECRET_ACCESS_KEY`, `TIGRIS_BUCKET_NAME`: Tigris primary source and HLS storage.
-- `B2_REGION`, `B2_ENDPOINT`, `B2_KEY_ID`, `B2_APPLICATION_KEY`,
-  `B2_BUCKET_NAME`: Backblaze B2 verified backup storage.
-- `PORT`: optional HTTP listen port (defaults to 8080).
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`: Cloudflare R2 primary source, HLS and thumbnail storage. Use the existing `cenpaya-media` bucket and an R2 S3 API token scoped to that bucket.\n- `TIGRIS_REGION`, `TIGRIS_ENDPOINT`, `TIGRIS_ACCESS_KEY_ID`, `TIGRIS_SECRET_ACCESS_KEY`, `TIGRIS_BUCKET_NAME`: Tigris backup storage only.\n- `PORT`: optional HTTP listen port (defaults to 8080).
 
 Credentials configured as Cloudflare Worker secrets are not inherited by this
 separate container. Configure storage credentials as secrets on the processor
@@ -44,7 +40,7 @@ token.
 
 ## Storage and lifecycle
 
-Tigris is primary storage; Backblaze B2 receives verified backup copies. Processor deletion removes
+Cloudflare R2 is primary storage; Tigris receives verified backup copies of source video, HLS renditions, playlists and thumbnails. Playback and downloads use R2 first and fall back to Tigris when an object is missing from R2. Cleanup removes both copies. Processor deletion removes
 the related source, HLS, and thumbnail objects from both configured stores.
 Retention decisions remain in the general API Worker. This service does not settle
 payments or release escrow.
