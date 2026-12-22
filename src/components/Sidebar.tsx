@@ -2,9 +2,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { getMyWallet } from '../lib/walletBalance';
 import { useEffect, useState, useRef } from 'react';
 import {
-  X, User, Wallet, Store, ShoppingBag, Sparkles, Users, Bot,
-  Video, Bookmark, Settings, Shield, ChevronRight,
-  MessageCircle, HeadphonesIcon, Globe, Link2, Crown, FileText, Briefcase, Zap, Ticket
+  X, User, Wallet, Store, ShoppingBag, Sparkles, Bookmark, Settings, Shield, ChevronRight,
+  MessageCircle, HeadphonesIcon, Globe, Link2, Crown, FileText, Briefcase
 } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { supabaseGetCurrentUser, supabaseApiRequest } from '../lib/supabaseApi';
@@ -178,18 +177,10 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
             <Item icon={<ShoppingBag size={18} />} label="Orders" onClick={() => go('/my-orders')} />
           </Section>
 
-          <Section label="Market">
-            <Item icon={<Store size={18} />} label="Market" onClick={() => go('/market')} />
+          <Section label="Commerce">
+            <Item icon={<Store size={18} />} label="Marketplace" onClick={() => go('/market')} />
             <Item icon={<Briefcase size={18} />} label="Freelance Services" onClick={() => go('/services')} />
-            <Item icon={<Zap size={18} />} label="Boost" onClick={() => go('/boosted')} />
-            <Item icon={<Ticket size={18} />} label="Coupons" onClick={() => go('/coupons')} />
-          </Section>
-
-          <Section label="Social">
-            <Item icon={<Bot size={18} />} label="CenPaya Assistant" onClick={() => go('/ai-assistant')} />
-            <Item icon={<Users size={18} />} label="Follow" onClick={() => go('/follow')} />
-            <Item icon={<Video size={18} />} label="Reels" onClick={() => go('/reels')} />
-            <Item icon={<Bookmark size={18} />} label="Saved" onClick={() => go('/saved')} />
+            <Item icon={<Bookmark size={18} />} label="Saved Items" onClick={() => go('/saved')} />
           </Section>
 
           <Section label="Support">
