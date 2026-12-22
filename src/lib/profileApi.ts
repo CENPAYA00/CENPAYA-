@@ -34,7 +34,7 @@ export async function uploadProfileMedia(userId: string, file: File, kind: 'avat
     const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(path);
     const fallbackUrl = publicUrlData?.publicUrl || null;
 
-    const { data: rpcData, error: rpcErr } = await supabase.rpc('set_my_avatar', { p_path: path });
+    const { data: rpcData, error: rpcErr } = await (supabase as any).rpc('set_my_avatar', { p_path: path });
 
     if (rpcErr) {
       console.warn('[Profile] set_my_avatar RPC error:', rpcErr);
