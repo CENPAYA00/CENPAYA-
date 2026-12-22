@@ -132,22 +132,6 @@ useEffect(() => {
           <p className="text-[16px] font-black text-accent mt-2">{displayPrice}</p>
         )}
 
-        {/* ADDED: Optional Boost Banner for the Owner */}
-        {isOwn && (
-          <div className="mt-4 bg-[#eaf6ef] dark:bg-[#12935a]/10 border border-[#12935a]/20 rounded-xl p-3 flex items-center justify-between">
-            <div>
-              <p className="text-[13px] font-bold text-[#0a3d2b] dark:text-white">Boost this service</p>
-              <p className="text-[11px] text-[#3e4f47] dark:text-gray-300 mt-0.5">Reach more clients and get orders.</p>
-            </div>
-            <button 
-              onClick={() => setShowBoost(true)} 
-              className="bg-[#12935a] text-white text-[12px] font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 active:scale-95 transition-transform"
-            >
-              <Zap size={14} /> Boost
-            </button>
-          </div>
-        )}
-
         <button
           onClick={() => navigate(`/seller/${service.seller_id}`)}
           className="w-full flex items-center gap-3 mt-3 bg-gray-50 dark:bg-darkbg rounded-xl p-3 cursor-pointer"
@@ -269,14 +253,7 @@ useEffect(() => {
         <ImageViewer images={images} startIndex={viewerStart} onClose={() => setViewerOpen(false)} />
       )}
 
-      {/* ADDED: Boost Modal */}
-      <BoostModal 
-        isOpen={showBoost} 
-        onClose={() => setShowBoost(false)} 
-        targetType="listing" 
-        targetId={service.id} 
-        targetTitle={service.title} 
-      />
+>
     </div>
   );
 }
