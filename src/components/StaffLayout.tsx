@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Home, Inbox, Flag, LogOut, Users, MessageCircle, AlertTriangle, LayoutDashboard } from 'lucide-react';
 import { supabaseGetCurrentUser, supabaseLogout, supabaseApiRequest } from '../lib/supabaseApi';
@@ -6,6 +6,7 @@ import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 
 export default function StaffLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [workspaceRole, setWorkspaceRole] = useState('');
@@ -95,6 +96,24 @@ export default function StaffLayout() {
 
   const visibleTabs = tabs;
 
+  // Hide navigation is not a security boundary: enforce the same role/permission
+  // policy for direct URLs before rendering any staff workspace route.
+  const path = location.pathname;
+  const isSuperAdmin = workspaceRole === 'super_admin';
+  const isViceAdmin = workspaceRole === 'vice_admin';
+  const isSupportAgent = workspaceRole === 'support_agent';
+  const isStaffMember = workspaceRole === 'staff_member';
+  const canManageTeam = workspacePermissions.some(p => ['can_manage_staff','can_manage_support_agents','can_manage_departments'].includes(p));
+  const routeAllowed =
+    path === '/staff/team' ? true :
+    path === '/vice-admin' ? (isSuperAdmin || isViceAdmin) :
+    path === '/staff/tasks' ? (isSuperAdmin || (isViceAdmin && workspacePermissions.includes('can_manage_tasks')) || (isSupportAgent && workspacePermissions.includes('can_supervise_staff'))) :
+    path === '/staff/management' ? (isSuperAdmin || (isViceAdmin && canManageTeam) || (isSupportAgent && canManageTeam)) :
+    path === '/staff/reports' ? isSuperAdmin :
+    path.startsWith('/staff/tickets/') ? (isSuperAdmin || isSupportAgent) :
+    path === '/staff' ? (isSuperAdmin || isSupportAgent || isStaffMember) :
+    false;
+
   if (checking) {
     return (
       <div className="min-h-screen bg-offwhite dark:bg-darkbg flex items-center justify-center">
@@ -104,6 +123,7 @@ export default function StaffLayout() {
   }
 
   if (!authorized) return null;
+  if (!routeAllowed) return <Navigate to={isViceAdmin ? '/vice-admin' : '/staff'} replace />;
 
   return (
     <div className="min-h-screen bg-offwhite dark:bg-darkbg">
