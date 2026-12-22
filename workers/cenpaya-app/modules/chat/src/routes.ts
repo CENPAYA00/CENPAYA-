@@ -179,7 +179,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
   const chatRead=path.match(/^\/api\/chat\/threads\/([^/]+)\/read$/);
   if(chatRead&&method==="POST"){
     if(!user)return fail("Unauthorized",401);
-    const r=await env.DB.prepare("UPDATE chat_thread_members SET last_read_at="+NOW+" WHERE thread_id=? AND user_id=? AND left_at IS NULL").bind(chatRead[1],user.id).run();
+    const r=await env.DB.prepare("UPDATE chat_thread_members SET last_read_at="+NOW+" WHERE thread_id=? AND user_id=? AND left_at IS NULL AND EXISTS(SELECT 1 FROM chat_threads t WHERE t.id=chat_thread_members.thread_id AND t.thread_type='direct')").bind(chatRead[1],user.id).run();
     if(!r.meta.changes)return fail("Conversation not found",404);
     await env.DB.prepare("UPDATE chat_messages SET read_at="+NOW+" WHERE thread_id=? AND sender_id<>? AND read_at IS NULL").bind(chatRead[1],user.id).run();
     return json({success:true});
@@ -286,7 +286,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
   const forwardTargets = path.match(/^\/api\/chat\/threads\/([^/]+)\/forward-targets$/);
   if (forwardTargets && method === "GET") {
     if (!user) return fail("Unauthorized", 401);
-    const member = await env.DB.prepare("SELECT 1 FROM chat_thread_members WHERE thread_id=? AND user_id=? AND left_at IS NULL").bind(forwardTargets[1], user.id).first();
+    const member = await env.DB.prepare("SELECT 1 FROM chat_thread_members m JOIN chat_threads t ON t.id=m.thread_id WHERE m.thread_id=? AND m.user_id=? AND m.left_at IS NULL AND t.thread_type='direct'").bind(forwardTargets[1], user.id).first();
     if (!member) return fail("Conversation not found", 404);
     const rows = await env.DB.prepare(`SELECT t.id,u.id AS user_id,u.username,u.avatar_url,t.last_message_at
       FROM chat_thread_members mine JOIN chat_threads t ON t.id=mine.thread_id
@@ -303,7 +303,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     const b = await body(request); if (!b) return fail("Valid JSON body required");
     const targetThread = str(b.thread_id, 64);
     const [source, target] = await Promise.all([
-      env.DB.prepare("SELECT m.thread_id,m.message_text,m.message_type,m.media_key,m.media_url,m.media_duration_seconds,m.status FROM chat_messages m JOIN chat_thread_members tm ON tm.thread_id=m.thread_id WHERE m.id=? AND tm.user_id=? AND tm.left_at IS NULL AND NOT EXISTS(SELECT 1 FROM chat_thread_members other JOIN user_blocks b ON (b.blocker_id=tm.user_id AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=tm.user_id) WHERE other.thread_id=m.thread_id AND other.user_id<>tm.user_id)").bind(forwardMessage[1], user.id).first<Record<string, unknown>>(),
+      env.DB.prepare("SELECT m.thread_id,m.message_text,m.message_type,m.media_key,m.media_url,m.media_duration_seconds,m.status FROM chat_messages m JOIN chat_thread_members tm ON tm.thread_id=m.thread_id JOIN chat_threads t ON t.id=m.thread_id WHERE t.thread_type='direct' AND m.id=? AND tm.user_id=? AND tm.left_at IS NULL AND NOT EXISTS(SELECT 1 FROM chat_thread_members other JOIN user_blocks b ON (b.blocker_id=tm.user_id AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=tm.user_id) WHERE other.thread_id=m.thread_id AND other.user_id<>tm.user_id)").bind(forwardMessage[1], user.id).first<Record<string, unknown>>(),
       env.DB.prepare("SELECT 1 FROM chat_thread_members mine JOIN chat_threads t ON t.id=mine.thread_id WHERE mine.thread_id=? AND mine.user_id=? AND mine.left_at IS NULL AND (t.thread_type='direct' AND NOT EXISTS(SELECT 1 FROM chat_thread_members other JOIN user_blocks b ON (b.blocker_id=mine.user_id AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=mine.user_id) WHERE other.thread_id=t.id AND other.user_id<>mine.user_id))").bind(targetThread, user.id).first()
     ]);
     if (!source || source.status === "deleted" || !target) return fail("Message or destination not found", 404);
@@ -352,8 +352,8 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
   if (path === "/api/chat/alerts" && method === "GET") {
     if (!user) return fail("Unauthorized", 401);
     const after = url.searchParams.get("after");
-    const unread = await env.DB.prepare(`SELECT COUNT(*) AS count FROM chat_messages m JOIN chat_thread_members mine ON mine.thread_id=m.thread_id
-      WHERE mine.user_id=? AND mine.left_at IS NULL AND m.sender_id<>? AND m.created_at>COALESCE(mine.last_read_at,'1970-01-01T00:00:00.000Z')`).bind(user.id, user.id).first<{ count: number }>();
+    const unread = await env.DB.prepare(`SELECT COUNT(*) AS count FROM chat_messages m JOIN chat_thread_members mine ON mine.thread_id=m.thread_id JOIN chat_threads t ON t.id=m.thread_id
+      WHERE t.thread_type='direct' AND mine.user_id=? AND mine.left_at IS NULL AND m.sender_id<>? AND m.created_at>COALESCE(mine.last_read_at,'1970-01-01T00:00:00.000Z')`).bind(user.id, user.id).first<{ count: number }>();
     const messages = await env.DB.prepare(`SELECT m.id,m.thread_id,m.sender_id,m.message_text,m.created_at,u.username AS sender_username
       FROM chat_messages m JOIN chat_thread_members mine ON mine.thread_id=m.thread_id
       JOIN users u ON u.id=m.sender_id
@@ -456,17 +456,14 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     const details = str(b.notes, 2000) || null;
     if (!UUID.test(targetId)) return fail("Invalid report target");
     const allowed: Record<string, string[]> = {
-      post: ["spam","harassment","hate_speech","violence","nudity","misinformation","scam","copyright","other"],
-      comment: ["spam","harassment","hate_speech","violence","nudity","misinformation","scam","copyright","other"],
       user: ["spam","harassment","hate_speech","violence","nudity","misinformation","scam","impersonation","other"],
       message: ["spam","harassment","hate_speech","violence","nudity","misinformation","scam","other"],
-      listing: ["fraud","scam","prohibited_item","misleading_information","counterfeit","spam","wrong_category","other"],
-      group: ["spam","harassment","hate_speech","violence","misinformation","inappropriate_content","scam","other"]
+      listing: ["fraud","scam","prohibited_item","misleading_information","counterfeit","spam","wrong_category","other"]
     };
     if (!allowed[targetType]?.includes(reason)) return fail("Invalid report reason");
     const id = uuid();
     let changes = 0;
-    } else if (targetType === "listing") {
+    if (targetType === "listing") {
       const target = await env.DB.prepare("SELECT id FROM marketplace_listings WHERE id=? AND status='active' AND deleted_at IS NULL").bind(targetId).first();
       if (!target) return fail("Listing not found", 404);
       changes = (await env.DB.prepare("INSERT OR IGNORE INTO marketplace_listing_reports(id,listing_id,reporter_id,reason,details) VALUES(?,?,?,?,?)").bind(id,targetId,user.id,reason,details).run()).meta.changes;
@@ -475,13 +472,13 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
       if (!target || targetId === user.id) return fail("User not found", 404);
       changes = (await env.DB.prepare("INSERT OR IGNORE INTO user_reports(id,reported_user_id,reporter_id,reason,details) VALUES(?,?,?,?,?)").bind(id,targetId,user.id,reason,details).run()).meta.changes;
     } else {
-      const target = await env.DB.prepare("SELECT m.id FROM chat_messages m JOIN chat_thread_members tm ON tm.thread_id=m.thread_id WHERE m.id=? AND tm.user_id=? AND tm.left_at IS NULL AND m.sender_id<>? AND m.status<>'deleted'").bind(targetId,user.id,user.id).first();
+      const target = await env.DB.prepare("SELECT m.id FROM chat_messages m JOIN chat_thread_members tm ON tm.thread_id=m.thread_id JOIN chat_threads t ON t.id=m.thread_id WHERE m.id=? AND tm.user_id=? AND tm.left_at IS NULL AND t.thread_type='direct' AND m.sender_id<>? AND m.status<>'deleted'").bind(targetId,user.id,user.id).first();
       if (!target) return fail("Message not found", 404);
       changes = (await env.DB.prepare("INSERT OR IGNORE INTO chat_message_reports(id,message_id,reporter_id,reason,details) VALUES(?,?,?,?,?)").bind(id,targetId,user.id,reason,details).run()).meta.changes;
+    }
     if (!changes) return fail("You have already reported this item", 409);
     return json({ success: true, id }, 201);
   }
 
-  return null;
   return null;
 }
