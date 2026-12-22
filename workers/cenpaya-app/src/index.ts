@@ -13,8 +13,8 @@ import { processModerationQueue } from "../modules/admin/src/moderation.js";
 import { processNotificationEmailQueue, processNotificationPushQueue } from "../modules/chat/src/notification-delivery.js";
 import { runSupabaseMaintenance } from "../modules/jobs/src/supabase-maintenance.js";
 import { auth as authenticateApiUser } from "../../shared/src/auth.js";
-import { handleProfileRoutes } from "../social-src/profiles.js";
-import { handleAccountRoutes } from "../social-src/account.js";
+import { handleProfileRoutes } from "./profile.js";
+import { handleAccountRoutes } from "./account.js";
 
 interface AppEnv extends Env {
   AUTH: Fetcher;
