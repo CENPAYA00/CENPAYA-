@@ -3,9 +3,6 @@ import { supabaseWorkerRequest } from '../../lib/supabaseWorkerApi';
 import { UserPlus, X, Mail, Shield, Copy, Check, Ban, Clock } from 'lucide-react';
 
 const PERMISSIONS = [
-  { key: 'can_resolve_disputes', label: 'Resolve Disputes' },
-  { key: 'can_review_kyc', label: 'Review KYC' },
-  { key: 'can_manage_listings', label: 'Manage Listings' },
   { key: 'can_manage_tickets', label: 'Manage Support Tickets' },
   { key: 'can_review_reports', label: 'Review Reports' },
   { key: 'can_escalate', label: 'Escalate Serious Cases' },
@@ -448,7 +445,7 @@ function InviteSheet({ onClose, onCreated, members = [], departments = [], allow
                 Permissions (optional)
               </label>
               <div className="space-y-1.5">
-                {PERMISSIONS.filter(p => role === 'support_agent' ? ['can_resolve_disputes','can_manage_tickets','can_review_reports','can_escalate','can_supervise_staff'].includes(p.key) : role === 'vice_admin' ? ['can_manage_support_agents','can_manage_staff','can_manage_departments','can_manage_tasks','can_review_reports','can_manage_escalations','can_view_team_metrics','can_manage_team_communications'].includes(p.key) : ['can_manage_listings','can_review_reports','can_review_kyc','can_submit_reports'].includes(p.key)).map(p => (
+                {PERMISSIONS.filter(p => role === 'support_agent' ? ['can_manage_tickets','can_review_reports','can_escalate','can_supervise_staff'].includes(p.key) : role === 'vice_admin' ? ['can_manage_support_agents','can_manage_staff','can_manage_departments','can_manage_tasks','can_review_reports','can_manage_escalations','can_view_team_metrics','can_manage_team_communications'].includes(p.key) : ['can_review_reports','can_submit_reports'].includes(p.key)).map(p => (
                   <button
                     key={p.key}
                     onClick={() => togglePerm(p.key)}
