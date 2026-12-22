@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getMarketplaceListingById, getMarketplaceListingPackages } from '../lib/marketplaceDirect';
-import { ArrowLeft, Star, Clock, RefreshCw, Check, MessageCircle, Shield, FileText, ShoppingCart, Zap } from 'lucide-react';
+import { ArrowLeft, Star, Clock, RefreshCw, Check, MessageCircle, Shield, FileText, ShoppingCart } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import DocumentCard from '../components/DocumentCard';
 import ImageViewer from '../components/ImageViewer';
-import BoostModal from '../components/BoostModal'; // ADDED
 import { MarketplaceVideoPlayer } from '../components/ChatMedia';
 
 export default function ServiceDetail() {
@@ -22,9 +21,7 @@ export default function ServiceDetail() {
   const [startingChat, setStartingChat] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerStart, setViewerStart] = useState(0);
-  const [showBoost, setShowBoost] = useState(false); // ADDED
-
-  useEffect(() => {
+useEffect(() => {
     const load = async () => {
       if (!id) return;
       try {
