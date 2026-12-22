@@ -80,6 +80,7 @@ export default function StaffLayout() {
           { path: '/vice-admin', icon: <LayoutDashboard size={15} />, label: 'Overview' },
           ...(workspacePermissions.includes('can_manage_tasks') ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Team Tasks' }] : []),
           { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
+          ...(workspacePermissions.includes('can_review_reports') ? [{ path: '/staff/reports', icon: <AlertTriangle size={15} />, label: 'Reports' }] : []),
           ...(['can_manage_staff','can_manage_support_agents'].some(p => workspacePermissions.includes(p)) ? [{ path: '/staff/management', icon: <Users size={15} />, label: 'Team Management' }] : []),
         ]
       : workspaceRole === 'support_agent'
@@ -87,6 +88,7 @@ export default function StaffLayout() {
             { path: '/staff', icon: <Inbox size={15} />, label: 'Tickets' },
             ...(workspacePermissions.includes('can_supervise_staff') ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Staff Tasks' }] : []),
             { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
+            ...(workspacePermissions.includes('can_review_reports') ? [{ path: '/staff/reports', icon: <AlertTriangle size={15} />, label: 'Reports' }] : []),
           ]
         : [
             { path: '/staff', icon: <Inbox size={15} />, label: 'Tickets' },
@@ -114,7 +116,7 @@ export default function StaffLayout() {
           pathname === '/staff/team' ||
           (pathname === '/staff/tasks' && workspacePermissions.includes('can_supervise_staff')) ||
           (pathname === '/staff/reports' && workspacePermissions.includes('can_review_reports')) ||
-          isTicketThread
+          (isTicketThread && workspacePermissions.includes('can_manage_tickets'))
         : workspaceRole === 'staff_member'
           ? pathname === '/staff' || pathname === '/staff/team'
           : false;
