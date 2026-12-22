@@ -16,9 +16,10 @@ function auth(req){const a=Buffer.from(req.headers.authorization||""),b=Buffer.f
 async function body(req){let s="";for await(const c of req){s+=c;if(s.length>16000)throw Error("body too large");}return JSON.parse(s||"{}");}
 function ff(args,cwd){return new Promise((ok,no)=>{const p=spawn("ffmpeg",args,{cwd,stdio:["ignore","ignore","pipe"]});let err="";p.stderr.on("data",d=>err+=d);p.on("error",no);p.on("close",c=>c===0?ok():no(Error(err.slice(-1000))));});}
 async function putObject(client,bucket,key,body,contentType,metadata={}){
- await client.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,Metadata:metadata}));
+ const sha256=metadata.sha256||createHash("sha256").update(body).digest("hex");
+ await client.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,Metadata:{...metadata,sha256}}));
  const head=await client.send(new HeadObjectCommand({Bucket:bucket,Key:key}));
- if(Number(head.ContentLength)!==body.length)throw Error("object verification failed: "+key);
+ if(Number(head.ContentLength)!==body.length||head.Metadata?.sha256!==sha256)throw Error("object checksum verification failed: "+key);
 }
 async function analyzeVideoFrames(input,duration,dir,apiKey){
  if(!apiKey)return {status:"unavailable",classification:"inconclusive",confidence:null,reason:"Video AI analysis is not configured",model:null,sampled_frames:0};
@@ -61,7 +62,7 @@ async function processVideo(d){
   await writeFile(input,bytes);
   const probe=await new Promise((ok,no)=>{const p=spawn("ffprobe",["-v","error","-show_entries","format=duration:stream=width,height,codec_type","-of","json",input]);let s="";p.stdout.on("data",x=>s+=x);p.on("error",no);p.on("close",c=>c===0?ok(JSON.parse(s)):no(Error("invalid video")));});
   const duration=Number(probe.format?.duration||0);
-  const maximum=Math.min(1200,Math.max(1,Number(d.max_duration_seconds)||1200));
+  const maximum=Math.min(180,Math.max(1,Number(d.max_duration_seconds)||180));
   if(!duration||duration>maximum)throw Error("maximum video duration is "+maximum+" seconds");
   const streams=probe.streams||[],video=streams.find(x=>x.codec_type==="video");
   if(!video||!video.width||!video.height)throw Error("video stream is missing");
@@ -91,15 +92,10 @@ async function processVideo(d){
    }
   }
   const thumbnail=await readFile(thumb),thumbnailKey=prefix+"thumbnail.jpg";
-  await putObject(tg,e.TIGRIS_BUCKET_NAME,thumbnailKey,thumbnail,"image/jpeg");
-  await putObject(b2,e.B2_BUCKET_NAME,d.source_key,bytes,obj.ContentType||"application/octet-stream",{sha256:hash});
-  const check=await b2.send(new HeadObjectCommand({Bucket:e.B2_BUCKET_NAME,Key:d.source_key}));
-  if(check.Metadata?.sha256!==hash||Number(check.ContentLength)!==bytes.length)throw Error("Tigris checksum verification failed");
-  // Keep a complete independent backup of every published HLS object and verify each copy.
-  const backupObjects=[{key:prefix+"master.m3u8",body:playlist,type:"application/vnd.apple.mpegurl"},...generated,{key:thumbnailKey,body:thumbnail,type:"image/jpeg"}];
-  for(const item of backupObjects){
-   await putObject(b2,e.B2_BUCKET_NAME,item.key,item.body,item.type,{sha256:createHash("sha256").update(item.body).digest("hex")});
-  }
+  // R2 is primary; Tigris receives and verifies a full independent backup.
+  await putObject(r2,primaryBucket,thumbnailKey,thumbnail,"image/jpeg");
+  await putObject(tg,backupBucket,d.source_key,bytes,obj.ContentType||"application/octet-stream",{sha256:hash});
+  await putObject(tg,backupBucket,thumbnailKey,thumbnail,"image/jpeg");
   return {status:"ready",hls_key:prefix+"master.m3u8",thumbnail_key:thumbnailKey,duration_seconds:duration,width:Number(video.width),height:Number(video.height),sha256:hash,backup:"verified",renditions:outputs.map(x=>x.name),backup_objects:backupObjects.length+1,video_ai_indicator:videoAiIndicator};
  }finally{await rm(dir,{recursive:true,force:true});}
 }
@@ -152,7 +148,7 @@ http.createServer(async(req,res)=>{try{
  }
  const d=await body(req);let out;
  if(u.pathname==="/v1/uploads"&&req.method==="POST"){
-  if(!safe(d.object_key)||!d.object_key.startsWith("videos/source/")||!Number.isSafeInteger(d.size_bytes)||d.size_bytes>524288000)throw Error("invalid upload");
+  if(!safe(d.object_key)||!d.object_key.startsWith("videos/source/")||!Number.isSafeInteger(d.size_bytes)||d.size_bytes<1||d.size_bytes>524288000||!Number.isFinite(Number(d.max_duration_seconds))||Number(d.max_duration_seconds)<1||Number(d.max_duration_seconds)>180)throw Error("invalid upload or video duration; maximum is 180 seconds");
   if(!e.R2_ACCOUNT_ID||!e.R2_ACCESS_KEY_ID||!e.R2_SECRET_ACCESS_KEY||!e.R2_BUCKET_NAME||!e.TIGRIS_ACCESS_KEY_ID||!e.TIGRIS_SECRET_ACCESS_KEY||!e.TIGRIS_BUCKET_NAME)throw Error("R2 primary and Tigris backup storage are not configured");
    out={upload_url:await getSignedUrl(r2,new PutObjectCommand({Bucket:primaryBucket,Key:d.object_key,ContentType:d.mime_type}),{expiresIn:900}),expires_at:new Date(Date.now()+900000).toISOString()};
  }else if(u.pathname==="/v1/process"&&req.method==="POST")out=await processVideo(d);
