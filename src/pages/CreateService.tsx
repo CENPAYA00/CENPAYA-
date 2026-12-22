@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabaseApiRequest, getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
 import { ArrowLeft, Upload, FileText, X, Image as ImageIcon, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { supabase } from '../lib/supabase';
-import { createMarketplaceListing, getListingCategories } from '../lib/marketplaceDirect';
+import { createMarketplaceListing, createMarketplaceListingPackage, getListingCategories } from '../lib/marketplaceDirect';
 import { compressImage } from '../utils/compressImage';
 import { useI18n } from '../contexts/i18n';
 import Select from '../components/Select';
@@ -127,16 +127,14 @@ export default function CreateService() {
         status: 'active', moderation_status: 'pending', sale_state: 'available',
         published_at: new Date().toISOString(), is_active: true,
       });
-      try {
-        await supabaseApiRequest(`/api/market/listings/${encodeURIComponent(result.id)}/packages`, {
-          method: 'POST',
-          body: JSON.stringify({ title: packageTitle.trim(), description: packageDescription.trim(), price: Number(packagePrice), delivery_days: Number(packageDays) || Number(deliveryDays) || 3, revisions: Number(packageRevisions) || 0, features: [] }),
-        });
-      } catch {
-        alert('Your service was published, but its package could not be saved. Open the service page and contact support before trying to publish it again.');
-        navigate(`/service/${result.id}`);
-        return;
-      }
+      await createMarketplaceListingPackage(result.id, {
+        title: packageTitle.trim(),
+        description: packageDescription.trim(),
+        price: Math.round(Number(packagePrice)),
+        delivery_days: Number(packageDays) || Number(deliveryDays) || 3,
+        revisions: Number(packageRevisions) || 0,
+        features: [],
+      });
       alert('Service and package published!');
       navigate(boostAfterPublish ? `/boosted?type=listing&id=${encodeURIComponent(result.id)}` : `/service/${result.id}`);
     } catch (e: any) {
