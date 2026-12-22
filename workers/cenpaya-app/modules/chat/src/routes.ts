@@ -167,7 +167,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     if(blocked)return fail("Messaging is unavailable for this user",403);
     const id=uuid();
     await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text,media_key,message_type,media_duration_seconds,video_asset_id) VALUES(?,?,?,?,?,?,?,?)")
-      .bind(id,threadId,user.id,message || (messageType==="image" ? "Photo" : messageType==="voice_note" ? "Voice message" : messageType==="file" ? attachmentName : messageType==="video" ? "Video"),mediaKey,messageType==="file"||messageType==="video"?"text":messageType,typeof duration==="number"?duration:null,videoAssetId).run();
+      .bind(id,threadId,user.id,message || (messageType==="image" ? "Photo" : messageType==="voice_note" ? "Voice message" : messageType==="file" ? attachmentName : messageType==="video" ? "Video" : "Message"),mediaKey,messageType==="file"||messageType==="video"?"text":messageType,typeof duration==="number"?duration:null,videoAssetId).run();
     if(messageType==="file"&&attachmentKey){
       const object=await env.MEDIA_BUCKET!.head(attachmentKey);
       await env.DB.prepare("INSERT INTO chat_message_attachments(id,message_id,thread_id,sender_id,r2_object_key,original_name,mime_type,file_size_bytes) VALUES(?,?,?,?,?,?,?,?)")
