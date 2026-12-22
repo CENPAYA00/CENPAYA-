@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Home, Inbox, Flag, LogOut, Users, MessageCircle, LayoutDashboard } from 'lucide-react';
 import { supabaseGetCurrentUser, supabaseLogout, supabaseApiRequest } from '../lib/supabaseApi';
@@ -82,12 +82,13 @@ export default function StaffLayout() {
   const tabs = isSuperAdmin
     ? [{ path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
     : isStaffMember
-      ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'My Tasks' }, { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
+      ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'My Tasks' }, { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }, ...(workspacePermissions.includes('can_review_reports') ? [{ path: '/staff/reports', icon: <Flag size={15} />, label: 'Reports' }] : [])]
       : isViceAdmin
         ? [
             { path: '/vice-admin', icon: <LayoutDashboard size={15} />, label: 'Overview' },
             ...(canSuperviseStaff ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Team Tasks' }] : []),
             { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
+            ...(workspacePermissions.includes('can_review_reports') ? [{ path: '/staff/reports', icon: <Flag size={15} />, label: 'Reports' }] : []),
             ...(canManageTeam ? [{ path: '/staff/management', icon: <Users size={15} />, label: 'Team Management' }] : []),
           ]
         : isSupportAgent
@@ -95,6 +96,7 @@ export default function StaffLayout() {
               ...(canManageTickets ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'Tickets' }] : []),
               ...(canSuperviseStaff ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Staff Tasks' }] : []),
               { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
+              ...(workspacePermissions.includes('can_review_reports') ? [{ path: '/staff/reports', icon: <Flag size={15} />, label: 'Reports' }] : []),
               ...(canManageTeam ? [{ path: '/staff/management', icon: <Users size={15} />, label: 'Team Management' }] : []),
             ]
           : [];
@@ -109,7 +111,7 @@ export default function StaffLayout() {
     pathname === '/vice-admin' ? (isSuperAdmin || isViceAdmin) :
     pathname === '/staff/tasks' ? canSuperviseStaff :
     pathname === '/staff/management' ? (isSuperAdmin || canManageTeam) :
-    pathname === '/staff/reports' ? isSuperAdmin :
+    pathname === '/staff/reports' ? (isSuperAdmin || workspacePermissions.includes('can_review_reports')) :
     isTicketThread ? canManageTickets :
     pathname === '/staff' ? (canManageTickets || isStaffMember) :
     false;
@@ -123,6 +125,10 @@ export default function StaffLayout() {
   }
 
   if (!authorized) return null;
+
+  if (pathname === '/staff' && isSupportAgent && !canManageTickets) {
+    return <Navigate to={canSuperviseStaff ? '/staff/tasks' : '/staff/team'} replace />;
+  }
 
   if (!routeAllowed) {
     return (
