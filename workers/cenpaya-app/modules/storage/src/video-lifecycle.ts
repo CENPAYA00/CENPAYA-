@@ -41,7 +41,7 @@ async function authorized(env:Env,user:User,row:Record<string,unknown>){
 }
 export async function handleVideoLifecycleRoutes(req:Request,env:Env,ctx:Context):Promise<Response|null>{
  const {url,path,method,user}=ctx;
- if(!path.startsWith("/api/video-assets/")&&!path.startsWith("/api/chat/videos/"))return null;
+ if(!path.startsWith("/api/video-assets/")&&!/^\/api\/market\/listings\/[0-9a-f-]{36}\/videos$/i.test(path))return null;
  if(!await videoEnabled(env))return fail("All video features are disabled by the platform administrator",503);
  if(!user)return fail("Authentication required",401);
  if(path==="/api/video-assets/upload-intent"&&method==="POST"){
