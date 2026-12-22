@@ -112,6 +112,11 @@ export default function Referrals() {
       </div>
 
       <div className="bg-white dark:bg-darkcard p-3 rounded-2xl shadow-sm mb-3">
+        <p className="text-[11px] font-bold text-navy dark:text-white mb-2">Referral rewards</p>
+        <p className="text-[10px] text-gray-600 dark:text-gray-300">Earn 500 XAF when a referred user makes their first monthly Premium payment, or 1,000 XAF for their first yearly Premium payment. Renewals do not earn another reward. Rewards are credited only after payment confirmation.</p>
+      </div>
+
+      <div className="bg-white dark:bg-darkcard p-3 rounded-2xl shadow-sm mb-3">
         <p className="text-[11px] font-bold text-navy dark:text-white mb-2">Your referral link</p>
         <div className="bg-gray-50 dark:bg-darkbg border border-gray-200 dark:border-darkline rounded-lg p-2 text-[10px] truncate mb-2">{referralLink}</div>
         <button onClick={copyLink} className={`w-full py-2.5 rounded-lg font-bold text-[11px] flex items-center justify-center gap-2 ${copied ? 'bg-green-500 text-white' : 'bg-accent text-white'}`}>
