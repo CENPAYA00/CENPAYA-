@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Moon, Sun, Languages, Lock, User, Eye,
-  Ban, Shield, FileText, Bell, Search, ChevronRight, LogOut, Flag,
-  UserX
+  Ban, Shield, FileText, Bell, Search, ChevronRight, LogOut,
+  UserCheck, Wallet, Globe, Settings2, UserX
 } from 'lucide-react';
 import { supabaseLogout } from '../lib/supabaseApi';
 import { useI18n } from '../contexts/i18n';
@@ -23,49 +23,55 @@ export default function Settings() {
 
   const sections = [
     {
-      label: 'Your Account',
+      label: 'Account & Verification',
       items: [
-        { icon: <User size={16} />, label: 'Personal details', sub: 'Name, phone, location, occupation', path: '/settings/personal' },
-        { icon: <Lock size={16} />, label: 'Password & security', sub: 'Change password, sessions', path: '/settings/security' },
-        { icon: <Shield size={16} />, label: 'Verification', sub: 'Email and phone verification', path: '/settings/verification' },
-        { icon: <UserX size={16} />, label: 'Account management', sub: 'Deactivate or delete account', path: '/settings/account' },
+        { icon: <User size={16} />, label: 'Personal details', sub: 'Name, email, phone and profile information', path: '/settings/personal' },
+        { icon: <UserCheck size={16} />, label: 'Account verification', sub: 'Email and phone verification status', path: '/settings/verification' },
       ],
     },
     {
-      label: 'Audience and Visibility',
+      label: 'Security & Privacy',
       items: [
-        { icon: <Lock size={16} />, label: 'Profile locking', sub: 'Public or followers only', path: '/settings/privacy' },
-        { icon: <Eye size={16} />, label: 'Profile details', sub: 'Who can see your info', path: '/settings/details' },
-        { icon: <Ban size={16} />, label: 'Blocking', sub: 'Manage blocked users', path: '/settings/blocking' },
+        { icon: <Lock size={16} />, label: 'Password & login security', sub: 'Password reset and active sessions', path: '/settings/security' },
+        { icon: <Eye size={16} />, label: 'Profile visibility', sub: 'Choose who can view your profile', path: '/settings/privacy' },
+        { icon: <Shield size={16} />, label: 'Profile information privacy', sub: 'Control visibility of contact and profile details', path: '/settings/details' },
+        { icon: <Ban size={16} />, label: 'Blocked users', sub: 'Manage buyer and seller safety', path: '/settings/blocking' },
       ],
     },
     {
-      label: 'Support & Safety',
+      label: 'Country & Language',
       items: [
-        { icon: <Flag size={16} />, label: 'Report an account', sub: 'Report a user by username', path: '/settings/report' },
-        { icon: <Bell size={16} />, label: 'Notifications', sub: 'Push, email, SMS', path: '/settings/notifications' },
+        { icon: <Globe size={16} />, label: 'Country and city', sub: 'Your location and regional details', path: '/settings/personal' },
       ],
     },
     {
-      label: 'Legal & Policies',
+      label: 'Payments & Notifications',
+      items: [
+        { icon: <Wallet size={16} />, label: 'Payment preferences', sub: 'MTN Mobile Money, Orange Money and payout details', path: '/wallet' },
+        { icon: <Bell size={16} />, label: 'Notifications', sub: 'Messages, orders, disputes, payments and security', path: '/settings/notifications' },
+      ],
+    },
+    {
+      label: 'Legal & Account Management',
       items: [
         { icon: <FileText size={16} />, label: 'Terms of Service', sub: null, path: '/legal/terms-of-service' },
         { icon: <FileText size={16} />, label: 'Privacy Policy', sub: null, path: '/legal/privacy-policy' },
         { icon: <Shield size={16} />, label: 'Security Policy', sub: null, path: '/legal/security-patch-policy' },
         { icon: <FileText size={16} />, label: 'Refund Policy', sub: null, path: '/legal/refund-policy' },
         { icon: <FileText size={16} />, label: 'Subscription Terms', sub: null, path: '/legal/subscription-terms' },
+        { icon: <UserX size={16} />, label: 'Account management', sub: 'Deactivate or permanently delete your account', path: '/settings/account' },
       ],
     },
   ];
 
-  const filtered = sections.map(s => ({
-    ...s,
-    items: s.items.filter(i =>
+  const filtered = sections.map(section => ({
+    ...section,
+    items: section.items.filter(item =>
       !search.trim() ||
-      i.label.toLowerCase().includes(search.toLowerCase()) ||
-      (i.sub?.toLowerCase() || '').includes(search.toLowerCase())
+      item.label.toLowerCase().includes(search.toLowerCase()) ||
+      (item.sub?.toLowerCase() || '').includes(search.toLowerCase())
     ),
-  })).filter(s => s.items.length > 0);
+  })).filter(section => section.items.length > 0);
 
   return (
     <div className="px-3 py-3 pb-24">
@@ -73,7 +79,7 @@ export default function Settings() {
         <button onClick={() => navigate(-1)} className="text-brand cursor-pointer">
           <ArrowLeft size={18} />
         </button>
-        <h1 className="text-base font-bold text-navy dark:text-white">Settings & privacy</h1>
+        <h1 className="text-base font-bold text-navy dark:text-white">Settings</h1>
       </div>
 
       <div className="relative mb-3">
@@ -87,32 +93,8 @@ export default function Settings() {
       </div>
 
       <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden mb-3">
-        <p className="px-3 pt-3 pb-2 text-[9px] uppercase tracking-widest text-gray-400 font-bold">Appearance</p>
-        <div className="px-3 pb-3 flex gap-2">
-          <button
-            onClick={() => setTheme('light')}
-            className={`flex-1 p-3 rounded-xl border-2 flex flex-col items-center gap-1 cursor-pointer ${
-              theme === 'light' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'
-            }`}
-          >
-            <Sun size={18} className={theme === 'light' ? 'text-accent' : 'text-gray-400'} />
-            <span className="text-[10px] font-bold text-navy dark:text-white">Light</span>
-          </button>
-          <button
-            onClick={() => setTheme('dark')}
-            className={`flex-1 p-3 rounded-xl border-2 flex flex-col items-center gap-1 cursor-pointer ${
-              theme === 'dark' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'
-            }`}
-          >
-            <Moon size={18} className={theme === 'dark' ? 'text-accent' : 'text-gray-400'} />
-            <span className="text-[10px] font-bold text-navy dark:text-white">Dark</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden mb-3">
         <p className="px-3 pt-3 pb-2 text-[9px] uppercase tracking-widest text-gray-400 font-bold flex items-center gap-1">
-          <Languages size={10} /> Language
+          <Languages size={10} /> Preferred language
         </p>
         <div className="px-3 pb-3 flex gap-2">
           <button
@@ -134,6 +116,32 @@ export default function Settings() {
         </div>
       </div>
 
+      <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden mb-3">
+        <p className="px-3 pt-3 pb-2 text-[9px] uppercase tracking-widest text-gray-400 font-bold flex items-center gap-1">
+          <Settings2 size={10} /> Appearance
+        </p>
+        <div className="px-3 pb-3 flex gap-2">
+          <button
+            onClick={() => setTheme('light')}
+            className={`flex-1 p-3 rounded-xl border-2 flex items-center justify-center gap-2 cursor-pointer ${
+              theme === 'light' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'
+            }`}
+          >
+            <Sun size={16} className={theme === 'light' ? 'text-accent' : 'text-gray-400'} />
+            <span className="text-[10px] font-bold text-navy dark:text-white">Light</span>
+          </button>
+          <button
+            onClick={() => setTheme('dark')}
+            className={`flex-1 p-3 rounded-xl border-2 flex items-center justify-center gap-2 cursor-pointer ${
+              theme === 'dark' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'
+            }`}
+          >
+            <Moon size={16} className={theme === 'dark' ? 'text-accent' : 'text-gray-400'} />
+            <span className="text-[10px] font-bold text-navy dark:text-white">Dark</span>
+          </button>
+        </div>
+      </div>
+
       <SoundToggle />
 
       {filtered.map(section => (
@@ -141,20 +149,18 @@ export default function Settings() {
           <p className="px-3 pt-3 pb-1 text-[9px] uppercase tracking-widest text-gray-400 font-bold">
             {section.label}
           </p>
-          {section.items.map((item, i) => (
+          {section.items.map((item, index) => (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
               className={`w-full px-3 py-3 flex items-center gap-3 text-left cursor-pointer ${
-                i > 0 ? 'border-t border-gray-100 dark:border-darkline' : ''
+                index > 0 ? 'border-t border-gray-100 dark:border-darkline' : ''
               }`}
             >
               <span className="text-gray-500 dark:text-gray-400 shrink-0">{item.icon}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-navy dark:text-white">{item.label}</p>
-                {item.sub && (
-                  <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">{item.sub}</p>
-                )}
+                {item.sub && <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">{item.sub}</p>}
               </div>
               <ChevronRight size={14} className="text-gray-400 shrink-0" />
             </button>
@@ -170,4 +176,4 @@ export default function Settings() {
       </button>
     </div>
   );
-                          }
+}
