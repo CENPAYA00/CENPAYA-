@@ -92,10 +92,8 @@ export default function Layout() {
               const workspace = await supabaseApiRequest<{ data: { ok?: boolean; role?: string } }>('/api/team/workspace/profile');
               if (workspace.data?.ok && workspace.data.role) role = workspace.data.role;
             } catch {
-              try {
-                const workspace = await supabaseApiRequest<{ data: { role?: string } }>('/api/staff/profile');
-                if (workspace.data?.role) role = workspace.data.role;
-              } catch { /* no active team appointment */ }
+              // Do not infer panel access from a legacy profile endpoint.
+              // The active team workspace appointment is the source of truth.
             }
           }
           if (['support_agent', 'staff_member', 'vice_admin', 'super_admin'].includes(role)) {
