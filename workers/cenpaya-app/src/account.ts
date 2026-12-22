@@ -51,22 +51,19 @@ export async function handleAccountRoutes(request: Request, env: Env, context: R
   if (path === "/api/me/privacy" && (method === "GET" || method === "PATCH")) {
     if (!user) return fail("Unauthorized", 401);
     if (method === "GET") {
-      const row = await env.DB.prepare("SELECT profile_visibility,allow_tagging,tagging_visibility FROM user_privacy_settings WHERE user_id=?").bind(user.id).first<{ profile_visibility: string; allow_tagging: number; tagging_visibility: string }>();
+      const row = await env.DB.prepare("SELECT profile_visibility FROM user_privacy_settings WHERE user_id=?").bind(user.id).first<{ profile_visibility: string }>();
       const userRow = await env.DB.prepare("SELECT profile_visibility FROM users WHERE id=?").bind(user.id).first<{ profile_visibility: string }>();
       const storedVisibility = row?.profile_visibility || userRow?.profile_visibility || "public";
       return json({ success: true, data: {
-        profile_visibility: storedVisibility === "private" ? "nobody" : storedVisibility,
-        allow_tagging: row?.tagging_visibility || (row?.allow_tagging === 0 ? "nobody" : "everyone")
+        profile_visibility: storedVisibility === "private" ? "nobody" : storedVisibility
       } });
     }
     const b = await body(request); if (!b) return fail("Valid JSON body required");
     const requestedVisibility = str(b.profile_visibility, 20) || "public";
     const visibility = requestedVisibility === "nobody" ? "private" : requestedVisibility;
     if (!["public", "followers", "private"].includes(visibility)) return fail("Invalid profile visibility");
-    const tagging = str(b.allow_tagging, 20) || "everyone";
-    if (!["everyone", "friends", "nobody"].includes(tagging)) return fail("Invalid tagging preference");
-    await env.DB.prepare("INSERT INTO user_privacy_settings(user_id,profile_visibility,allow_tagging,tagging_visibility) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET profile_visibility=excluded.profile_visibility,allow_tagging=excluded.allow_tagging,tagging_visibility=excluded.tagging_visibility,updated_at=" + NOW)
-      .bind(user.id, visibility, tagging === "nobody" ? 0 : 1, tagging).run();
+    await env.DB.prepare("INSERT INTO user_privacy_settings(user_id,profile_visibility) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET profile_visibility=excluded.profile_visibility,updated_at=" + NOW)
+      .bind(user.id, visibility).run();
     return json({ success: true });
   }
 
