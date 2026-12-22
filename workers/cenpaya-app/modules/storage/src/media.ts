@@ -160,7 +160,7 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
     if (folder !== "posts" || !extension) return fail("Unsupported social attachment type");
     if (file.size < 1 || file.size > 100 * 1024 * 1024) return fail("Social attachment exceeds the 100 MB limit");
     const key = ["posts", user.id, uuid() + "." + extension].join("/");
-    await bucket.put(key, file.stream(), {
+    await putMediaObject(env, bucket, key, file.stream(), {
       httpMetadata: { contentType: mime },
       customMetadata: { ownerId: user.id, purpose: mime.startsWith("image/") ? "post_image" : "post_file", originalName: safeFilename(file.name), mimeType: mime, size: String(file.size) }
     }, mime);
@@ -224,7 +224,7 @@ export async function handleMediaRoutes(request: Request, env: Env, context: Rou
     if (!Number.isSafeInteger(expires) || expires <= now || expires > now + MAX_URL_TTL || !/^[a-f0-9]{64}$/i.test(signature)) return fail("Media URL expired or invalid", 403);
     const expected = await sign(signingSecret, key, expires);
     if (!equalConstantTime(expected, signature)) return fail("Media URL expired or invalid", 403);
-    let object = null;
+    let object: R2ObjectBody | null = null;
     let backupResponse: Response | null = null;
     try { object = await bucket.get(key); } catch (error) { console.warn("r2_media_read_failed", key, error instanceof Error ? error.message : "unknown"); }
     if (!object) backupResponse = await readMediaBackup(env, key);
