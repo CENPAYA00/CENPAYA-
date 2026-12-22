@@ -37,8 +37,8 @@ Financial is the sole authority for wallet balances, ledger writes, payment auth
 - R2 (`cenpaya-media`) is the primary App media store for chat attachments, marketplace/listing media, post attachments where enabled, and profile cover images.
 - Tigris is the secondary backup for R2 media. App uploads write to R2 first and mirror to Tigris; reads fall back to Tigris if the R2 object is unavailable. Configure `TIGRIS_BUCKET_NAME`, `TIGRIS_ACCESS_KEY_ID`, and `TIGRIS_SECRET_ACCESS_KEY` on `cenpaya-app`; never commit credentials.
 - Profile avatars are stored in the Supabase Storage `avatars` bucket only. The App R2 media route rejects avatar uploads.
-- The separate video-processor currently still uses Tigris as its source/HLS primary and Backblaze B2 as its backup. It has not yet been migrated to R2-primary/Tigris-backup, so video storage remains a separate outstanding migration.
-- User-uploaded videos have a strict 180-second maximum, enforced server-side and in the processor.
+- The separate video processor uses R2 (`cenpaya-media`) as the primary source/HLS/thumbnail store and mirrors source video, HLS renditions and thumbnails to Tigris as backup. Playback/download falls back to Tigris when an R2 object is missing.
+- Videos are available only on marketplace and freelance listings/services, with a strict 1,200-second (20-minute) maximum enforced in the frontend, App upload API and processor. Standalone posts/Reels, chat videos and order-delivery videos are not supported.
 
 ## Administration and staff
 
