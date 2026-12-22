@@ -53,7 +53,6 @@ const Services = lazy(() => import('./pages/Services'));
 const CreateService = lazy(() => import('./pages/CreateService'));
 const ServiceDetail = lazy(() => import('./pages/ServiceDetail'));
 const ServiceOrder = lazy(() => import('./pages/ServiceOrder'));
-const Saved = lazy(() => import('./pages/Saved'));
 const ContactAdmin = lazy(() => import('./pages/ContactAdmin'));
 const ContactThread = lazy(() => import('./pages/ContactThread'));
 const StaffTicketThread = lazy(() => import('./pages/StaffTicketThread'));
@@ -140,8 +139,20 @@ export default function App() {
             <Route path="/service-order/new" element={<ServiceOrder />} />
             <Route path="/service-order/:id" element={<ServiceOrder />} />
 
-            <Route path="/saved" element={<Saved />} />
             <Route path="/notifications" element={<Notifications />} />
+            {/* Retired social routes redirect to the commerce marketplace; source files remain in Git. */}
+            <Route path="/create-post" element={<Navigate to="/market" replace />} />
+            <Route path="/post/:id" element={<Navigate to="/market" replace />} />
+            <Route path="/reels" element={<Navigate to="/market" replace />} />
+            <Route path="/follow" element={<Navigate to="/market" replace />} />
+            <Route path="/profile/:id/followers" element={<Navigate to="/market" replace />} />
+            <Route path="/profile/:id/following" element={<Navigate to="/market" replace />} />
+            <Route path="/my-posts" element={<Navigate to="/market" replace />} />
+            <Route path="/archive" element={<Navigate to="/market" replace />} />
+            <Route path="/activity" element={<Navigate to="/market" replace />} />
+            <Route path="/coupons" element={<Navigate to="/market" replace />} />
+            <Route path="/boosted" element={<Navigate to="/market" replace />} />
+            <Route path="/saved" element={<Navigate to="/market" replace />} />
 
           </Route>
 
