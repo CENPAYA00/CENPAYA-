@@ -152,6 +152,9 @@ export default function CreateListing() {
     if (usePriceRange && (!priceMin || Number(priceMin) <= 0)) {
       return setErrorMsg('Enter a valid minimum price.');
     }
+    if (usePriceRange && priceMax && (Number(priceMax) <= 0 || Number(priceMax) < Number(priceMin))) {
+      return setErrorMsg('Maximum price must be greater than or equal to the minimum price.');
+    }
 
     const me = user || await getCachedUser();
     if (!me) return setErrorMsg('You must be logged in.');
