@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { listCountries } from '../lib/countries';
+import { listCountries, getCountryCities } from '../lib/countries';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, User, Mail, Phone, MapPin, Info, Crown, Calendar } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
@@ -48,10 +48,10 @@ export default function SettingsPersonal() {
         ]);
         const countryData = (countryResult.data || []).map((c: any) => ({
           ...c, code: c.country_code || c.code, phone_prefix: c.phone_prefix || '',
-          flag_emoji: c.flag_emoji || '', regions: c.regions || [], cities: c.cities || {},
+          flag_emoji: c.flag_emoji || '', regions: c.regions?.length ? c.regions : (c.code === 'CM' ? ['Adamawa', 'Centre', 'East', 'Far North', 'Littoral', 'North', 'Northwest', 'South', 'Southwest', 'West'] : []), cities: c.cities || {},
         }));
         setCountries(countryData);
-        const p = profileResult.data;
+        const p = profileResult.user;
         if (p) {
           setDetails(p);
           setUsername(p.username || '');
@@ -85,7 +85,7 @@ export default function SettingsPersonal() {
   useEffect(() => {
     if (countries.length === 0) return;
     const c = countries.find(x => x.code === country);
-    const cList: string[] = (c?.cities || {})[region] || [];
+    const cList: string[] = c ? getCountryCities(c, region) : [];
     setCities(cList);
     if (!cList.includes(city)) setCity(cList[0] || '');
   }, [region, countries, country]);
@@ -104,13 +104,13 @@ export default function SettingsPersonal() {
     setSuccessMsg('');
     const fullPhone = phoneNumber.trim() ? `${phonePrefix} ${phoneNumber.trim()}` : null;
     try {
-      await supabaseApiRequest('/api/me/personal-details', {
+      await supabaseApiRequest('/api/me/profile', {
         method: 'PATCH',
         body: JSON.stringify({
           username: username !== details?.username ? username : undefined,
           phone: fullPhone !== details?.phone ? fullPhone : undefined,
           bio: bio !== details?.bio ? bio : undefined,
-          country_code: country !== (details?.country_code || details?.country_iso) ? country : undefined,
+          country_iso: country !== (details?.country_code || details?.country_iso) ? country : undefined,
           location_region: region !== (details?.location_region || details?.region) ? region : undefined,
           location_city: city !== (details?.location_city || details?.city) ? city : undefined,
           occupation: occupation !== details?.occupation ? occupation : undefined,
@@ -118,6 +118,7 @@ export default function SettingsPersonal() {
         }),
       });
       setSuccessMsg('✓ Saved');
+      setDetails((current: any) => ({ ...current, username, phone: fullPhone, bio, country_iso: country, country_code: country, location_region: region, location_city: city, occupation, date_of_birth: dob || null }));
       setTimeout(() => setSuccessMsg(''), 2000);
     } catch (error: any) { setErrorMsg(error.message || 'Save failed'); }
     finally { setSaving(false); }
