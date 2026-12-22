@@ -24,9 +24,9 @@ const DEFAULTS: Preferences = {
   push_enabled: true, email_enabled: true, sms_enabled: false,
   chat_notifications_enabled: true,
   order_notifications_enabled: true, marketplace_notifications_enabled: true,
-  financial_notifications_enabled: true, growth_notifications_enabled: true, admin_notifications_enabled: true,
+  financial_notifications_enabled: true, admin_notifications_enabled: true,
   security_notifications_enabled: true,
-  system_notifications_enabled: true, marketing_notifications_enabled: false,
+  system_notifications_enabled: true,
 };
 
 export default function SettingsNotifications() {
