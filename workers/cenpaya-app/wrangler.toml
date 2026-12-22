@@ -12,13 +12,16 @@ enabled = true
 SUPABASE_URL = "https://vtfwglrjjznxxujrlcnb.supabase.co"
 ALLOWED_ORIGINS = "https://cenpaya.pages.dev"
 FRONTEND_URL = "https://cenpaya.pages.dev"
+TIGRIS_ENDPOINT = "https://t3.storage.dev"
+TIGRIS_REGION = "auto"
+# Set TIGRIS_BUCKET_NAME as a non-secret Worker variable; access keys are Worker secrets.
 # Keep all credentials as Cloudflare secrets; never commit secret values.
 # Required secrets (configure in Cloudflare only):
 # SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, INTERNAL_CALL_SECRET,
 # ESCROW_INTERNAL_SECRET, MEDIA_URL_SIGNING_SECRET, GEMINI_API_KEY,
 # SUPABASE_AI_HMAC_SECRET,
 # VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT,
-# RESEND_API_KEY, BREVO_API_KEY, and non-financial media/storage credentials.
+# RESEND_API_KEY, BREVO_API_KEY, TIGRIS_ACCESS_KEY_ID, TIGRIS_SECRET_ACCESS_KEY, and non-financial media/storage credentials.
 
 [[services]]
 binding = "AUTH"
