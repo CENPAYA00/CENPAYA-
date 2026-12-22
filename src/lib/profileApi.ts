@@ -37,9 +37,8 @@ export async function uploadProfileMedia(userId: string, file: File, kind: 'avat
     const { data: rpcData, error: rpcErr } = await (supabase as any).rpc('set_my_avatar', { p_path: path });
 
     if (rpcErr) {
-      console.warn('[Profile] set_my_avatar RPC error:', rpcErr);
-      if (!fallbackUrl) throw new Error(`Avatar RPC failed: ${rpcErr.message}`);
-      return fallbackUrl;
+      console.error('[Profile] set_my_avatar failed:', rpcErr);
+      throw new Error(`Avatar could not be saved to your profile: ${rpcErr.message}`);
     }
 
     let resolvedUrl: string | null = null;
@@ -48,8 +47,17 @@ export async function uploadProfileMedia(userId: string, file: File, kind: 'avat
       resolvedUrl = (rpcData as any).url || (rpcData as any).avatar_url || null;
     }
     resolvedUrl = resolvedUrl || fallbackUrl;
-    if (!resolvedUrl) throw new Error('set_my_avatar succeeded but returned no URL');
-    return resolvedUrl;
+    if (!resolvedUrl) throw new Error('Avatar was uploaded but no permanent URL was returned');
+
+    // Keep the App Worker profile mirror in sync; all screens read this profile record.
+    const synced = await supabaseApiRequest<{ user: any }>('/api/me/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ avatar_url: resolvedUrl }),
+    });
+    if (!synced?.user?.avatar_url) {
+      throw new Error('Avatar was stored but your profile could not be updated. Please try again.');
+    }
+    return synced.user.avatar_url;
   }
 
   const form = new FormData();
