@@ -2,7 +2,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { getMyWallet } from '../lib/walletBalance';
 import { useEffect, useState, useRef } from 'react';
 import {
-  X, User, Wallet, Store, ShoppingBag, Sparkles, Bookmark, Settings, Shield, ChevronRight,
+  X, User, Wallet, Store, ShoppingBag, Sparkles, Settings, Shield, ChevronRight,
   MessageCircle, HeadphonesIcon, Globe, Link2, Crown, FileText, Briefcase
 } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
@@ -180,7 +180,6 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           <Section label="Commerce">
             <Item icon={<Store size={18} />} label="Marketplace" onClick={() => go('/market')} />
             <Item icon={<Briefcase size={18} />} label="Freelance Services" onClick={() => go('/services')} />
-            <Item icon={<Bookmark size={18} />} label="Saved Items" onClick={() => go('/saved')} />
           </Section>
 
           <Section label="Support">
