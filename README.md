@@ -43,4 +43,4 @@ The application has one highest role: Super Admin. The former Owner role is merg
 
 ## Video limits
 
-The maximum user-uploaded video duration is **180 seconds**. Tigris is primary storage; Backblaze B2 is backup. Enforce the duration limit in the upload API, processor and frontend—not only in the UI.
+Videos are supported only on marketplace and freelance listings/services. The maximum duration is **20 minutes (1,200 seconds)**. Cloudflare R2 is primary storage and Tigris is the backup. Enforce the duration limit in the upload API, processor and frontend—not only in the UI. Standalone video posts, Reels, chat videos and order-delivery videos are not supported.
