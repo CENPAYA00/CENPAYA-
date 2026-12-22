@@ -1,7 +1,7 @@
 import type { Env } from "../../../../shared/src/types.js";
 import { auth } from "../../../../shared/src/auth.js";
 import { withDb } from "../../../../shared/src/worker-context.js";
-import { handleCommunityRoutes } from "../../../social-src/community.js";
+import { handleChatRoutes } from "./routes.js";
 import { handleNotificationRoutes } from "./notifications.js";
 import { processNotificationEmailQueue, processNotificationPushQueue } from "./notification-delivery.js";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -26,8 +26,11 @@ export default {
     const user = await auth(request, env);
     const notification = await handleNotificationRoutes(request, env, path, method, user);
     if (notification) return notification;
-    if (path === "/api/chat" || path.startsWith("/api/chat/")) {
-      const response = await handleCommunityRoutes(request, env, { url, path, method, user });
+    if (path === "/api/chat" || path.startsWith("/api/chat/") ||
+        path === "/api/reports" || path === "/api/report-reasons" ||
+        path === "/api/support" || path.startsWith("/api/support/") ||
+        path === "/api/staff/profile" || path.startsWith("/api/staff/tickets/") || path === "/api/staff/tickets") {
+      const response = await handleChatRoutes(request, env, { url, path, method, user });
       if (response) return response;
     }
     return json({ success: false, error: "not_found" }, 404);
