@@ -132,3 +132,5 @@ begin return new; end;$function$
 
 revoke all on function public.pay_referral_bonus_for_subscription(uuid,text,uuid) from public,anon,authenticated;
 revoke all on function public.cenpaya_activate_membership_impl(uuid,text,text) from public,anon,authenticated;
+revoke all on function public.cenpaya_activate_membership(uuid,text,text) from public,anon;
+grant execute on function public.cenpaya_activate_membership(uuid,text,text) to authenticated,service_role;
