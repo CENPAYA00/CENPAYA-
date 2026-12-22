@@ -186,13 +186,15 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     ? await env.DB.prepare("SELECT workspace_role FROM staff_workspace_members WHERE user_id=? AND is_active=1").bind(user.id).first<{workspace_role:string}>().catch(() => null)
     : null;
   const teamWorkspace = user
-    ? await env.DB.prepare("SELECT workspace_role FROM team_workspace_members WHERE user_id=? AND status='active'").bind(user.id).first<{workspace_role:string}>().catch(() => null)
+    ? await env.DB.prepare("SELECT workspace_role,permissions_json FROM team_workspace_members WHERE user_id=? AND status='active'").bind(user.id).first<{workspace_role:string;permissions_json:string|null}>().catch(() => null)
     : null;
   const platformAdmin = !!user && user.role === "super_admin";
-  // Platform authority must never be downgraded by a workspace appointment.
-  const effectiveRole = platformAdmin ? user!.role : teamWorkspace?.workspace_role || staffWorkspace?.workspace_role || user?.role || "";
-  const staffAllowed = !!user && ["support_agent","staff_member","vice_admin","staff","super_admin"].includes(effectiveRole);
-  const supportAuthority = !!user && (platformAdmin || effectiveRole === "support_agent");
+  // Staff access comes from an active appointment, never from a stale role field.
+  const effectiveRole = platformAdmin ? user!.role : teamWorkspace?.workspace_role || staffWorkspace?.workspace_role || "";
+  let workspacePermissions: string[] = [];
+  try { workspacePermissions = JSON.parse(teamWorkspace?.permissions_json || "[]"); } catch { workspacePermissions = []; }
+  const staffAllowed = !!user && (platformAdmin || ["support_agent","staff_member","vice_admin","staff"].includes(effectiveRole));
+  const supportAuthority = !!user && (platformAdmin || (effectiveRole === "support_agent" && workspacePermissions.includes("can_manage_tickets")));
   if (path === "/api/staff/profile" && method === "GET") {
     if (!staffAllowed) return fail("Staff access required",403);
     const row=await env.DB.prepare("SELECT COUNT(*) AS assigned_total FROM support_tickets WHERE assigned_to_user_id=?").bind(user!.id).first<{assigned_total:number}>();
