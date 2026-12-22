@@ -16,7 +16,6 @@ export default function AdminLayout() {
   const [pwError, setPwError] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [accessError, setAccessError] = useState('');
-  const [adminRole, setAdminRole] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +37,6 @@ export default function AdminLayout() {
         if (!cancelled) navigate('/home');
         return;
       }
-      setAdminRole(role);
 
       try {
         const passwordStatus = await supabaseWorkerRequest<{ data: { ok?: boolean; has_password?: boolean; error?: string } }>('/api/v1/admin/security/password/status');
