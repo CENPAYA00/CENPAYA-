@@ -24,14 +24,14 @@ export default function ViceAdminPanel() {
         if (!legacyProfile.data?.ok) throw new Error(legacyProfile.data?.error || 'An active team appointment is required.');
         workspaceProfile = legacyProfile.data;
       }
-      if (workspaceProfile.role !== 'vice_admin' && !['owner','super_admin'].includes(workspaceProfile.role)) {
+      if (workspaceProfile.role !== 'vice_admin' && !['super_admin'].includes(workspaceProfile.role)) {
         throw new Error('Vice Admin or higher team authority is required.');
       }
       setProfile(workspaceProfile);
       const role = workspaceProfile.role;
       const permissions: string[] = workspaceProfile.permissions || [];
-      const canSeeMetrics = ['owner','super_admin'].includes(role) || permissions.includes('can_view_team_metrics');
-      const canManageEscalations = ['owner','super_admin'].includes(role) || permissions.includes('can_manage_escalations');
+      const canSeeMetrics = ['super_admin'].includes(role) || permissions.includes('can_view_team_metrics');
+      const canManageEscalations = ['super_admin'].includes(role) || permissions.includes('can_manage_escalations');
       const [workspaceOverview, summary, queue] = await Promise.all([
         canSeeMetrics ? supabaseApiRequest<{data:any}>('/api/team/workspace/overview').catch(() => ({data:{ok:false}})) : Promise.resolve({data:{ok:false}}),
         canSeeMetrics ? supabaseWorkerRequest<{ data: any }>('/api/v1/admin/rpc/team_admin_overview', { method: 'POST', body: JSON.stringify({ args: {} }) }).catch(() => ({ data: { ok: false } })) : Promise.resolve({ data: { ok: true, overview: null } }),
