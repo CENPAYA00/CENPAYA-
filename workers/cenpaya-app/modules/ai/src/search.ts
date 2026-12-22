@@ -55,7 +55,7 @@ async function fallbackSearch(env:Env,url:URL,q:string,kind:string,limit:number,
       AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?)))
       AND (lower(COALESCE(l.title,'')) LIKE ? OR lower(COALESCE(l.description,'')) LIKE ? OR lower(COALESCE(u.username,'')) LIKE ?${tokenMatch})
       ORDER BY relevance_score DESC,(l.boosted_until IS NOT NULL AND l.boosted_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')) DESC,interest_score DESC,COALESCE(l.published_at,l.created_at) DESC LIMIT ?`)
-      .bind(viewerId,term,term,term,...listingScore.binds,listingType,viewerId,viewerId,viewerId,viewerId,viewerId,term,term,term,...terms,limit).all<Record<string,unknown>>();
+      .bind(viewerId,term,term,term,...listingScore.binds,listingType,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,term,term,term,...terms,limit).all<Record<string,unknown>>();
     for(const row of rows.results){
       let keys:string[]=[];
       if(typeof row.images_json==="string"){try{const parsed:unknown=JSON.parse(row.images_json);if(Array.isArray(parsed))keys=parsed.filter((value):value is string=>typeof value==="string");}catch{}}
