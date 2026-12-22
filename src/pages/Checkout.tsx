@@ -17,7 +17,7 @@ type CheckoutItem = {
 type ServicePackage = { id: string; title?: string; price?: number | string };
 type SellerProfile = { username?: string | null };
 type CheckoutCountry = {
-  code: string; country_code?: string; name: string; flag_emoji?: string;
+  code: string; country_code?: string; name: string; flag_emoji?: string | null;
   regions?: string[]; cities?: Record<string, string[]>;
 };
 type PersonalDetails = { phone?: string | null; country_iso?: string | null; region?: string | null; city?: string | null };
