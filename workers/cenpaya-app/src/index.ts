@@ -14,7 +14,6 @@ import { processNotificationEmailQueue, processNotificationPushQueue } from "../
 import { runSupabaseMaintenance } from "../modules/jobs/src/supabase-maintenance.js";
 import { auth as authenticateApiUser } from "../../shared/src/auth.js";
 import { handleProfileRoutes } from "../social-src/profiles.js";
-import { handleSocialRoutes } from "../social-src/social.js";
 
 interface AppEnv extends Env {
   AUTH: Fetcher;
@@ -52,7 +51,7 @@ function asFetcher(fetchHandler: (request: Request) => Promise<Response>): Fetch
 }
 function storagePath(path: string): boolean {
   return is(path, "/api/media") || is(path, "/api/videos") || is(path, "/api/video-assets") ||
-    path === "/api/reels" || path === "/api/posts/media" || path === "/api/me/media" ||
+    path === "/api/me/media" ||
     path === "/api/market/media" || path === "/api/chat/media" || is(path, "/api/chat/videos");
 }
 function aiPath(path: string): boolean {
@@ -65,6 +64,16 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
   const method = request.method.toUpperCase();
   if (path === "/health" || path === "/healthz") return json({ success: true, service: "cenpaya-app", workers: 3 });
 
+  // Retired social features are blocked at the Worker boundary, not merely hidden in the UI.
+  const retiredSocialPath =
+    path === "/api/feed" || is(path, "/api/posts") || path === "/api/reels" ||
+    is(path, "/api/follow") || is(path, "/api/follows") || is(path, "/api/social") ||
+    is(path, "/api/saved") || path === "/api/me/social-summary" ||
+    path === "/api/me/feed-interests" ||
+    /^\/api\/profiles\/[^/]+\/(?:posts|follow|follow-status)$/.test(path);
+  if (retiredSocialPath) return json({ success: false, error: "feature_unavailable" }, 404);
+
+
   const target = selectAppTarget(path, method) as AppTarget | null;
   if (!target) return json({ success: false, error: "not_found" }, 404);
 
@@ -72,13 +81,11 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
   if (target === "FINANCIAL") return raw.FINANCIAL.fetch(request);
 
   const env = { ...withDb(raw), ...raw } as AppEnv;
-  if (target === "SOCIAL") {
+  if (target === "PROFILE") {
     const user = await authenticateApiUser(request, env);
     const context = { url, path, method, user };
     const profileResponse = await handleProfileRoutes(request, env, context);
-    if (profileResponse) return profileResponse;
-    const socialResponse = await handleSocialRoutes(request, env, context);
-    return socialResponse || json({ success: false, error: "not_found" }, 404);
+    return profileResponse || json({ success: false, error: "not_found" }, 404);
   }
   if (target === "CHAT") return chat.fetch(request, env);
 
@@ -106,15 +113,7 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
 }
 async function runScheduled(env: AppEnv): Promise<void> {
   const db = withDb(env).DB;
-  const followerRepair = db.prepare(`WITH actual AS (
-    SELECT u.id,COUNT(f.follower_id)::integer AS total
-    FROM users u LEFT JOIN user_follows f ON f.following_id=u.id
-    GROUP BY u.id
-  )
-  UPDATE users u SET followers_count=actual.total,updated_at=now()
-  FROM actual WHERE u.id=actual.id AND u.followers_count IS DISTINCT FROM actual.total`).run();
   const tasks: Array<[string, Promise<unknown>]> = [
-    ["follower_counter_reconciliation", followerRepair],
     ["video_queue", processVideoQueue(env)],
     ["video_lifecycle_cleanup", processVideoLifecycleCleanupQueue(env)],
     ["listing_retention", processListingRetentionQueue(env)],
