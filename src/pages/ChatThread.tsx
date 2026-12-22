@@ -6,7 +6,7 @@ import { supabaseApiRequest } from '../lib/supabaseApi';
 import { useSound } from '../contexts/sound';
 import ReadReceipt from '../components/ReadReceipt';
 import ChatMenus from '../components/ChatMenus';
-import { VoiceBubble, ChatVideoBubble } from '../components/ChatMedia';
+import { VoiceBubble } from '../components/ChatMedia';
 import { RichComposer } from '../components/RichComposer';
 import { resolveTheme, ChatThemeKey } from '../lib/chatThemes';
 import { dayLabel } from '../lib/chatMedia';
@@ -33,13 +33,11 @@ export default function ChatThread() {
 
   const parentRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
 
   const theme = resolveTheme(themeKey);
 
   const {
-    sendText, sendImages, sendFiles, sendVideo, sendVoice,
-    deleteVideoForMe, deleteVideoForEveryone,
+    sendText, sendImages, sendFiles, sendVoice,
   } = useChatSender({ threadId: id, userId, setMessages, setIsAway });
 
   useEffect(() => {
@@ -242,9 +240,8 @@ export default function ChatThread() {
                         ))}
                         {m.status === 'failed' && <span className="text-[10px] text-red-500">{m.error || 'Upload failed'}</span>}
                       </div>
-                    ) : m.message_type === 'video' && m.video_asset_id ? (
-                      <ChatVideoBubble videoId={m.video_asset_id} duration={m.media_duration_seconds || 0} mine={mine}
-                        onDeleteForMe={() => void deleteVideoForMe(m)} onDeleteForEveryone={() => void deleteVideoForEveryone(m)} />
+                    ) : m.message_type === 'video' ? (
+                      <span data-no-translate>Video attachments are no longer supported in chat. Videos can be added to marketplace and freelance listings.</span>
                     ) : m.message_type === 'voice_note' && m.media_url ? (
                       <VoiceBubble src={m.media_url} duration={m.media_duration_seconds || 0} />
                     ) : m.message_type === 'image' && m.media_url ? (
@@ -276,10 +273,8 @@ export default function ChatThread() {
 
       <div className="flex items-center gap-2 px-3 py-2 border-t border-gray-100 dark:border-darkline bg-white dark:bg-darkcard">
         <input ref={fileInputRef} type="file" multiple className="hidden" onChange={e => void sendFiles(e.target.files)} />
-        <input ref={videoInputRef} type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska" className="hidden" onChange={e => void sendVideo(e.target.files?.[0] || null)} />
         <button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full px-3 py-2 text-xs font-semibold text-brand border border-brand/30">Attach file</button>
-        <button type="button" onClick={() => videoInputRef.current?.click()} className="rounded-full px-3 py-2 text-xs font-semibold text-brand border border-brand/30">Send video</button>
-        <span className="text-[10px] text-gray-500">Files up to 100 MB · videos up to 5 minutes</span>
+        <span className="text-[10px] text-gray-500">Files up to 100 MB</span>
       </div>
       <RichComposer onSendText={sendText} onPickImages={sendImages} onVoice={sendVoice} />
 
