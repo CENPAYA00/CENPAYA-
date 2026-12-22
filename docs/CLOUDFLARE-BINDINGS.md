@@ -19,7 +19,7 @@ GitHub cannot configure Cloudflare dashboard resources. Copy the existing values
 - R2 bucket name is `cenpaya-media`. The `MEDIA_BUCKET` binding on App must point to that existing bucket.
 - Copy the exact existing KV namespace ID into App only if the application cache module is enabled.
 - Workers AI is bound to App as `AI`. Gemini and Upstash Redis credentials belong on App as secrets.
-- Tigris remains the primary video object store and Backblaze B2 remains the backup. Their storage credentials belong on the existing video processor host, not in frontend code.
+- The video processor uses the existing `cenpaya-media` R2 bucket as primary and Tigris as backup. Configure `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `TIGRIS_ACCESS_KEY_ID`, `TIGRIS_SECRET_ACCESS_KEY`, and `TIGRIS_BUCKET_NAME` in the video processor host secret manager. Never put these credentials in the browser or GitHub.
 - The App Worker now runs the four-hour application maintenance schedule, including social counter repair, video processing/cleanup, moderation, notification delivery and cache maintenance.
 - The Financial Worker retains its five-hour Supabase maintenance schedule and owns financial APIs, including subscriptions, referrals, boosts and campaigns.
 - Marketplace order/escrow orchestration runs in App, but every financial state transition and settlement is performed by Financial through its private service binding.
