@@ -6,8 +6,8 @@ type Context={path:string;method:string;user:User|null};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const fail=(message:string,status=400)=>json({success:false,error:message},status);
 const ok=(data:unknown,status=200)=>json({success:true,data:{ok:true,...(data as object)}},status);
-const ACTIVE_TEAM_ROLES=["owner","super_admin","vice_admin","support_agent","staff_member"];
-const isAdmin=(u:User|null)=>!!u&&["owner","super_admin"].includes(u.role);
+const ACTIVE_TEAM_ROLES=["super_admin"];
+const isAdmin=(u:User|null)=>!!u&&u.role==="super_admin";
 async function isTeam(db:SupabaseDatabase,id:string){
  const row=await db.prepare("SELECT role FROM users WHERE id=? AND banned=0 AND deleted_at IS NULL").bind(id).first<{role:string}>();
  if(row&&ACTIVE_TEAM_ROLES.includes(row.role))return true;
@@ -28,7 +28,7 @@ async function ensureGeneralRoom(db:SupabaseDatabase,actor:string){
  await db.prepare(`INSERT OR IGNORE INTO team_chat_members(conversation_id,user_id,added_by_user_id)
  SELECT ?,u.id,? FROM users u
  WHERE u.banned=0 AND u.deleted_at IS NULL AND (
-  u.role IN ('owner','super_admin','vice_admin','support_agent','staff_member')
+  u.role IN ('super_admin')
   OR EXISTS(SELECT 1 FROM team_workspace_members tw WHERE tw.user_id=u.id AND tw.status='active')
   OR EXISTS(SELECT 1 FROM staff_workspace_members sw WHERE sw.user_id=u.id AND sw.is_active=1)
  )`).bind(room.id,actor).run();
@@ -85,7 +85,7 @@ export async function handleTeamWorkspaceRoutes(request:Request,env:Env,{path,me
   const recipients=Array.isArray(body?.member_ids)?body.member_ids.filter((x):x is string=>typeof x==="string"):[];
   if(!body||Object.keys(body).some(k=>!["type","title","member_ids"].includes(k))||!["direct","group","announcement"].includes(String(type))||recipients.length>30||new Set(recipients).size!==recipients.length)return fail("Invalid conversation details");
   if(type==="direct"&&recipients.length!==1)return fail("A direct message requires one recipient");
-  if(type==="announcement"&&!isAdmin(user))return fail("Only Owner or Super Admin can create announcements",403);
+  if(type==="announcement"&&!isAdmin(user))return fail("Only Super Admin can create announcements",403);
   const id=uuid(),all=[...new Set([user!.id,...recipients])];
   for(const recipient of all)if(!(await canUseChat(env.DB,recipient)))return fail("Every participant must be an active team member",403);
   await env.DB.prepare("INSERT INTO team_chat_conversations(id,conversation_type,title,created_by_user_id) VALUES(?,?,?,?)")
