@@ -84,10 +84,10 @@ export default function Layout() {
         const user = result.user;
         if (user && active) {
           let role = user.role || '';
-          // The authenticated profile is authoritative for Owner/Admin roles.
+          // The authenticated profile is authoritative for the Super Admin role.
           // Appointed team roles must come from the active workspace appointment,
           // not from a stale client-side role or a locally cached value.
-          if (!['owner', 'super_admin'].includes(role)) {
+          if (role !== 'super_admin') {
             try {
               const workspace = await supabaseApiRequest<{ data: { ok?: boolean; role?: string } }>('/api/team/workspace/profile');
               if (workspace.data?.ok && workspace.data.role) role = workspace.data.role;
