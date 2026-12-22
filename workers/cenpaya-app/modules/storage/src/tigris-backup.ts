@@ -28,7 +28,7 @@ async function signedRequest(env: Env, method: "PUT" | "GET" | "DELETE", key: st
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const date = amzDate.slice(0, 8);
   const payloadHash = "UNSIGNED-PAYLOAD";
-  const headers: Record<string, string> = { "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate };
+  const headers: Record<string, string> = { host: url.host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate };
   if (contentType) headers["content-type"] = contentType;
   const signedNames = Object.keys(headers).sort();
   const canonicalHeaders = signedNames.map(name => name + ":" + headers[name].trim() + "\n").join("");
@@ -42,7 +42,9 @@ async function signedRequest(env: Env, method: "PUT" | "GET" | "DELETE", key: st
   const kSigning = await hmac(kService, "aws4_request");
   const signature = hex(await hmac(kSigning, stringToSign));
   const authorization = "AWS4-HMAC-SHA256 Credential=" + env.TIGRIS_ACCESS_KEY_ID + "/" + scope + ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
-  return fetch(url.toString(), { method, headers: { ...headers, Authorization: authorization }, body: method === "PUT" ? body : undefined });
+  const outgoingHeaders = { ...headers, Authorization: authorization };
+  delete outgoingHeaders.host;
+  return fetch(url.toString(), { method, headers: outgoingHeaders, body: method === "PUT" ? body : undefined });
 }
 
 export async function backupMediaToTigris(env: Env, key: string, body: ReadableStream<Uint8Array>, contentType: string): Promise<void> {
