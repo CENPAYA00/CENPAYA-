@@ -34,10 +34,11 @@ Financial is the sole authority for wallet balances, ledger writes, payment auth
 
 - Brevo is configured as the Supabase SMTP provider.
 - Resend is used by Auth for verification and App for notification delivery.
-- Tigris is primary video storage.
-- Backblaze B2 is backup only.
+- R2 (`cenpaya-media`) is the primary App media store for chat attachments, marketplace/listing media, post attachments where enabled, and profile cover images.
+- Tigris is the secondary backup for R2 media. App uploads write to R2 first and mirror to Tigris; reads fall back to Tigris if the R2 object is unavailable. Configure `TIGRIS_BUCKET_NAME`, `TIGRIS_ACCESS_KEY_ID`, and `TIGRIS_SECRET_ACCESS_KEY` on `cenpaya-app`; never commit credentials.
+- Profile avatars are stored in the Supabase Storage `avatars` bucket only. The App R2 media route rejects avatar uploads.
+- The separate video-processor currently still uses Tigris as its source/HLS primary and Backblaze B2 as its backup. It has not yet been migrated to R2-primary/Tigris-backup, so video storage remains a separate outstanding migration.
 - User-uploaded videos have a strict 180-second maximum, enforced server-side and in the processor.
-- R2 remains the media bucket for images and attachments; App uses the existing `cenpaya-media` bucket.
 
 ## Administration and staff
 
