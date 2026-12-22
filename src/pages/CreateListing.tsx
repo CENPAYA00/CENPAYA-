@@ -9,6 +9,7 @@ import { getCachedUser } from '../lib/cache';
 import { supabase } from '../lib/supabase';
 import { createMarketplaceListing, getListingCategories } from '../lib/marketplaceDirect';
 import { compressImage } from '../utils/compressImage';
+import { validateListingVideo } from '../utils/listingVideo';
 import Select from '../components/Select';
 import {
   Field, ToggleRow, BottomSheet, ListingCategoryPicker, ListingAvailabilityPicker
@@ -206,7 +207,7 @@ export default function CreateListing() {
         try {
           const videoIds: string[] = [];
           for (const videoFile of listingVideoFiles.slice(0, 5)) {
-            if (!videoFile.type.startsWith('video/') || videoFile.size > 500 * 1024 * 1024) throw new Error('Each listing video must be a supported format up to 500 MB.');
+            await validateListingVideo(videoFile);
             const intent = await supabaseApiRequest<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string> } }>('/api/video-assets/upload-intent', {
               method: 'POST', body: JSON.stringify({ purpose: 'listing', related_id: result.id, mime_type: videoFile.type, size_bytes: videoFile.size, filename: videoFile.name }),
             });
@@ -401,7 +402,7 @@ export default function CreateListing() {
         </div>
 
         <div>
-          <p className="text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-2">Listing videos (optional · maximum 5 minutes each)</p>
+          <p className="text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-2">Listing videos (optional · maximum 20 minutes each)</p>
           <button type="button" onClick={() => videoRef.current?.click()} className="w-full p-3 rounded-xl border-2 border-dashed border-gray-300 dark:border-darkline text-[12px] text-gray-500 flex items-center justify-center gap-2 cursor-pointer">
             Add video
           </button>
