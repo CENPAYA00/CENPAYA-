@@ -120,12 +120,12 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
     if (profileKind !== "avatar" && profileKind !== "cover") return fail("Profile media kind must be avatar or cover");
     if (profileKind === "avatar") return fail("Profile avatars must use the Supabase avatars bucket");
     if (!mime.startsWith("image/")) return fail("Profile photos must be images");
-    const maximum = profileKind === "avatar" ? 5 * 1024 * 1024 : 8 * 1024 * 1024;
+    const maximum = 8 * 1024 * 1024;
     if (file.size < 1 || file.size > maximum) return fail("Profile image is too large");
     const key = ["profiles", user.id, profileKind, uuid() + "." + extension].join("/");
     await putMediaObject(env, bucket, key, file.stream(), {
       httpMetadata: { contentType: mime },
-      customMetadata: { ownerId: user.id, purpose: profileKind === "avatar" ? "profile_avatar" : "profile_cover" }
+      customMetadata: { ownerId: user.id, purpose: "profile_cover" }
     }, mime);
     const column = "cover_url";
     await env.DB.prepare("UPDATE users SET " + column + "=?,updated_at=" + "strftime('%Y-%m-%dT%H:%M:%fZ','now')" + " WHERE id=?").bind(key,user.id).run();
@@ -148,7 +148,7 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
     const maximum = purpose === "image" ? 15 * 1024 * 1024 : purpose === "voice_note" ? 25 * 1024 * 1024 : 100 * 1024 * 1024;
     if (file.size < 1 || file.size > maximum) return fail("Chat attachment exceeds its file-size limit");
     const key = ["chat", threadId, user.id, uuid() + "." + extension].join("/");
-    await bucket.put(key, file.stream(), {
+    await putMediaObject(env, bucket, key, file.stream(), {
       httpMetadata: { contentType: mime },
       customMetadata: { ownerId: user.id, threadId, purpose, originalName: safeFilename(file.name), mimeType: mime, size: String(file.size) }
     }, mime);
@@ -224,8 +224,9 @@ export async function handleMediaRoutes(request: Request, env: Env, context: Rou
     if (!Number.isSafeInteger(expires) || expires <= now || expires > now + MAX_URL_TTL || !/^[a-f0-9]{64}$/i.test(signature)) return fail("Media URL expired or invalid", 403);
     const expected = await sign(signingSecret, key, expires);
     if (!equalConstantTime(expected, signature)) return fail("Media URL expired or invalid", 403);
-    let object = await bucket.get(key);
+    let object = null;
     let backupResponse: Response | null = null;
+    try { object = await bucket.get(key); } catch (error) { console.warn("r2_media_read_failed", key, error instanceof Error ? error.message : "unknown"); }
     if (!object) backupResponse = await readMediaBackup(env, key);
     if (!object && !backupResponse) return fail("Media not found", 404);
     const headers = new Headers();
