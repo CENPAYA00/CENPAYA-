@@ -7,7 +7,6 @@ import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 export default function StaffLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const location = useLocation();
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [workspaceRole, setWorkspaceRole] = useState('');
@@ -71,72 +70,48 @@ export default function StaffLayout() {
     navigate('/');
   };
 
-  const tabs = workspaceRole === 'super_admin'
-    ? [{ path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
-    : workspaceRole === 'staff_member'
-    ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'My Tasks' }, { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
-    : workspaceRole === 'vice_admin'
-      ? [
-          { path: '/vice-admin', icon: <LayoutDashboard size={15} />, label: 'Overview' },
-          ...(workspacePermissions.includes('can_manage_tasks') ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Team Tasks' }] : []),
-          { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
-          ...(workspacePermissions.includes('can_review_reports') ? [{ path: '/staff/reports', icon: <AlertTriangle size={15} />, label: 'Reports' }] : []),
-          ...(['can_manage_staff','can_manage_support_agents'].some(p => workspacePermissions.includes(p)) ? [{ path: '/staff/management', icon: <Users size={15} />, label: 'Team Management' }] : []),
-        ]
-      : workspaceRole === 'support_agent'
-        ? [
-            { path: '/staff', icon: <Inbox size={15} />, label: 'Tickets' },
-            ...(workspacePermissions.includes('can_supervise_staff') ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Staff Tasks' }] : []),
-            { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
-            ...(workspacePermissions.includes('can_review_reports') ? [{ path: '/staff/reports', icon: <AlertTriangle size={15} />, label: 'Reports' }] : []),
-          ]
-        : [
-            { path: '/staff', icon: <Inbox size={15} />, label: 'Tickets' },
-            { path: '/vice-admin', icon: <LayoutDashboard size={15} />, label: 'Overview' },
-            { path: '/staff/tasks', icon: <Flag size={15} />, label: 'Team Tasks' },
-            { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
-          ];
-
-  const visibleTabs = tabs;
-
-  // Route-level checks mirror the navigation permissions. Hiding a tab alone
-  // is not access control; direct URL navigation must be denied as well.
-  const pathname = location.pathname;
-  const isTicketThread = /^\\/staff\\/tickets\\/[0-9a-f-]{36}$/i.test(pathname);
-  const canOpenPath = workspaceRole === 'super_admin'
-    ? pathname === '/staff/team'
-    : workspaceRole === 'vice_admin'
-      ? pathname === '/vice-admin' ||
-        pathname === '/staff/team' ||
-        (pathname === '/staff/tasks' && workspacePermissions.includes('can_manage_tasks')) ||
-        (pathname === '/staff/management' && ['can_manage_staff', 'can_manage_support_agents'].some(p => workspacePermissions.includes(p))) ||
-        (pathname === '/staff/reports' && workspacePermissions.includes('can_review_reports'))
-      : workspaceRole === 'support_agent'
-        ? pathname === '/staff' ||
-          pathname === '/staff/team' ||
-          (pathname === '/staff/tasks' && workspacePermissions.includes('can_supervise_staff')) ||
-          (pathname === '/staff/reports' && workspacePermissions.includes('can_review_reports')) ||
-          (isTicketThread && workspacePermissions.includes('can_manage_tickets'))
-        : workspaceRole === 'staff_member'
-          ? pathname === '/staff' || pathname === '/staff/team'
-          : false;
-
-  // Hide navigation is not a security boundary: enforce the same role/permission
-  // policy for direct URLs before rendering any staff workspace route.
-  const path = location.pathname;
   const isSuperAdmin = workspaceRole === 'super_admin';
   const isViceAdmin = workspaceRole === 'vice_admin';
   const isSupportAgent = workspaceRole === 'support_agent';
   const isStaffMember = workspaceRole === 'staff_member';
   const canManageTeam = workspacePermissions.some(p => ['can_manage_staff','can_manage_support_agents','can_manage_departments'].includes(p));
+  const canManageTickets = isSuperAdmin || (isSupportAgent && workspacePermissions.includes('can_manage_tickets'));
+  const canSuperviseStaff = isSuperAdmin || (isViceAdmin && workspacePermissions.includes('can_manage_tasks')) ||
+    (isSupportAgent && workspacePermissions.includes('can_supervise_staff'));
+
+  const tabs = isSuperAdmin
+    ? [{ path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
+    : isStaffMember
+      ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'My Tasks' }, { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' }]
+      : isViceAdmin
+        ? [
+            { path: '/vice-admin', icon: <LayoutDashboard size={15} />, label: 'Overview' },
+            ...(canSuperviseStaff ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Team Tasks' }] : []),
+            { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
+            ...(canManageTeam ? [{ path: '/staff/management', icon: <Users size={15} />, label: 'Team Management' }] : []),
+          ]
+        : isSupportAgent
+          ? [
+              ...(canManageTickets ? [{ path: '/staff', icon: <Inbox size={15} />, label: 'Tickets' }] : []),
+              ...(canSuperviseStaff ? [{ path: '/staff/tasks', icon: <Flag size={15} />, label: 'Staff Tasks' }] : []),
+              { path: '/staff/team', icon: <MessageCircle size={15} />, label: 'Team Chat' },
+              ...(canManageTeam ? [{ path: '/staff/management', icon: <Users size={15} />, label: 'Team Management' }] : []),
+            ]
+          : [];
+  const visibleTabs = tabs;
+
+  // These checks also cover manually entered URLs; navigation visibility alone
+  // is not an authorization boundary.
+  const pathname = location.pathname;
+  const isTicketThread = /^\\/staff\\/tickets\\/[0-9a-f-]{36}$/i.test(pathname);
   const routeAllowed =
-    path === '/staff/team' ? true :
-    path === '/vice-admin' ? (isSuperAdmin || isViceAdmin) :
-    path === '/staff/tasks' ? (isSuperAdmin || (isViceAdmin && workspacePermissions.includes('can_manage_tasks')) || (isSupportAgent && workspacePermissions.includes('can_supervise_staff'))) :
-    path === '/staff/management' ? (isSuperAdmin || (isViceAdmin && canManageTeam) || (isSupportAgent && canManageTeam)) :
-    path === '/staff/reports' ? isSuperAdmin :
-    path.startsWith('/staff/tickets/') ? (isSuperAdmin || isSupportAgent) :
-    path === '/staff' ? (isSuperAdmin || isSupportAgent || isStaffMember) :
+    pathname === '/staff/team' ? true :
+    pathname === '/vice-admin' ? (isSuperAdmin || isViceAdmin) :
+    pathname === '/staff/tasks' ? canSuperviseStaff :
+    pathname === '/staff/management' ? (isSuperAdmin || canManageTeam) :
+    pathname === '/staff/reports' ? isSuperAdmin :
+    isTicketThread ? canManageTickets :
+    pathname === '/staff' ? (canManageTickets || isStaffMember) :
     false;
 
   if (checking) {
@@ -149,7 +124,7 @@ export default function StaffLayout() {
 
   if (!authorized) return null;
 
-  if (!canOpenPath) {
+  if (!routeAllowed) {
     return (
       <div className="min-h-screen bg-offwhite dark:bg-darkbg flex items-center justify-center px-5">
         <div className="max-w-sm rounded-2xl bg-white dark:bg-darkcard p-5 text-center shadow-sm">
@@ -160,7 +135,6 @@ export default function StaffLayout() {
       </div>
     );
   }
-  if (!routeAllowed) return <Navigate to={isViceAdmin ? '/vice-admin' : '/staff'} replace />;
 
   return (
     <div className="min-h-screen bg-offwhite dark:bg-darkbg">
