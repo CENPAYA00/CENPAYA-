@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getMyWallet } from '../lib/walletBalance';
+import { getMarketplaceListingById, getMarketplaceListingPackages } from '../lib/marketplaceDirect';
 import { listCountries } from '../lib/countries';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Wallet, Smartphone, Shield, Check, MapPin } from 'lucide-react';
@@ -63,15 +64,15 @@ export default function Checkout() {
       let loadedItem: CheckoutItem | null = null;
 
       if (listingId) {
-        const { data } = await supabaseApiRequest<{ data: Omit<CheckoutItem, '_kind'> }>(`/api/market/listings/${encodeURIComponent(listingId)}`);
-        loadedItem = data ? { ...data, _kind: 'listing' } : null;
+        const data = await getMarketplaceListingById(listingId);
+        loadedItem = { ...data, _kind: 'listing' };
       } else if (serviceId) {
-        const { data } = await supabaseApiRequest<{ data: Omit<CheckoutItem, '_kind'> }>(`/api/market/listings/${encodeURIComponent(serviceId)}`);
-        loadedItem = data ? { ...data, _kind: 'service' } : null;
+        const data = await getMarketplaceListingById(serviceId);
+        loadedItem = { ...data, _kind: 'service' };
 
         if (packageId) {
-          const { data: packages } = await supabaseApiRequest<{ data: ServicePackage[] }>(`/api/market/listings/${encodeURIComponent(serviceId)}/packages`);
-          const selectedPackage = (packages || []).find(p => p.id === packageId) || null;
+          const packages = await getMarketplaceListingPackages(serviceId);
+          const selectedPackage = packages.find((p: ServicePackage) => p.id === packageId) || null;
           setPkg(selectedPackage);
           setServerAmount(Number(selectedPackage?.price || loadedItem?.starting_price || 0));
           setServerTotal(Number(selectedPackage?.price || loadedItem?.starting_price || 0));
