@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, Shield, MessageCircle, ShoppingCart, MapPin, Package, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
+import { getMarketplaceListingById } from '../lib/marketplaceDirect';
 import ImageViewer from '../components/ImageViewer';
 import DocumentCard from '../components/DocumentCard';
 import { MarketplaceVideoPlayer } from '../components/ChatMedia';
@@ -26,8 +27,7 @@ export default function ListingDetail() {
       try {
         const me = await getCachedUser();
         setMeId(me?.id || null);
-        const result = await supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(id)}`);
-        const row = result.data;
+        const row = await getMarketplaceListingById(id);
         setListing(row);
         if (row?.seller_id) {
           const profile = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(row.seller_id)}`);
