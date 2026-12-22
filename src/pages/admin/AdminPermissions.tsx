@@ -34,7 +34,7 @@ export default function AdminPermissions() {
         }),
       ]);
       const allUsers = usersResult.data || [];
-      setStaff(allUsers.filter((user: any) => ['owner','super_admin','vice_admin','support_agent','staff_member'].includes(user.role)));
+      setStaff(allUsers.filter((user: any) => ['super_admin','vice_admin','support_agent','staff_member'].includes(user.role)));
       setCandidates(allUsers.filter((user: any) => user.role === 'user' && !user.banned).slice(0,50));
       if (!permissionsResult.data?.ok) throw new Error(permissionsResult.data?.error || 'Could not load staff permissions.');
       setPermissions(permissionsResult.data.permissions || []);
@@ -109,7 +109,7 @@ export default function AdminPermissions() {
     <div>
       <h2 className="text-2xl font-bold text-navy dark:text-white mb-2">🔑 Staff Permissions</h2>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-        Grant role-specific powers to staff. Only the Owner and Admin can manage staff permissions.
+        Grant role-specific powers to staff. Only the Super Admin can manage staff permissions.
       </p>
 
       {/* Current staff list */}
@@ -145,9 +145,9 @@ export default function AdminPermissions() {
               </button>
             )}
 
-            {s.role === 'owner' && (
+            {s.role === 'super_admin' && (
               <span className="text-[9px] font-bold bg-navy text-white px-2 py-1 rounded-full uppercase">
-                Owner
+                Super Admin
               </span>
             )}
             {s.role === 'super_admin' && (
