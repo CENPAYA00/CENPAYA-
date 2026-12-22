@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getCenPayaGatewayUrl, getSupabaseAccessToken } from '../lib/supabaseApi';
+import { getCenPayaGatewayUrl, getSupabaseAccessToken, supabaseApiRequest } from '../lib/supabaseApi';
 import { ArrowLeft, Upload, FileText, X, Image as ImageIcon, Zap } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { supabase } from '../lib/supabase';
