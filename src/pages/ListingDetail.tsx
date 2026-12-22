@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabaseApiRequest } from '../lib/supabaseApi';
-import { ArrowLeft, Shield, MessageCircle, ShoppingCart, MapPin, Package, Zap } from 'lucide-react';
+import { ArrowLeft, Shield, MessageCircle, ShoppingCart, MapPin, Package } from 'lucide-react';
 import { getCachedUser } from '../lib/cache';
 import { getMarketplaceListingById } from '../lib/marketplaceDirect';
 import ImageViewer from '../components/ImageViewer';
@@ -148,22 +148,6 @@ export default function ListingDetail() {
           </p>
         )}
 
-        {/* ADDED: Optional Boost Banner for the Owner */}
-        {isOwn && (
-          <div className="mt-4 bg-[#eaf6ef] dark:bg-[#12935a]/10 border border-[#12935a]/20 rounded-xl p-3 flex items-center justify-between">
-            <div>
-              <p className="text-[13px] font-bold text-[#0a3d2b] dark:text-white">Boost this listing</p>
-              <p className="text-[11px] text-[#3e4f47] dark:text-gray-300 mt-0.5">Reach more buyers and sell faster.</p>
-            </div>
-            <button 
-              onClick={() => setShowBoost(true)} 
-              className="bg-[#12935a] text-white text-[12px] font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 active:scale-95 transition-transform"
-            >
-              <Zap size={14} /> Boost
-            </button>
-          </div>
-        )}
-
         <button
           onClick={() => navigate(`/seller/${listing.seller_id}`)}
           className="w-full flex items-center gap-3 mt-4 bg-gray-50 dark:bg-darkbg rounded-xl p-3 cursor-pointer"
@@ -241,14 +225,7 @@ export default function ListingDetail() {
         />
       )}
 
-      {/* ADDED: Boost Modal */}
-      <BoostModal 
-        isOpen={showBoost} 
-        onClose={() => setShowBoost(false)} 
-        targetType="listing" 
-        targetId={listing.id} 
-        targetTitle={listing.title} 
-      />
+>
     </div>
   );
     }
