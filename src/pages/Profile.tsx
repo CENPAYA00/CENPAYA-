@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Store, ChevronRight } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
-import { setPostLiked, setPostSaved } from '../lib/postInteractions';
 import { getCachedUser, setCached } from '../lib/cache';
 import { useI18n } from '../contexts/i18n';
-import FeedPostCard from '../components/FeedPostCard';
 import ProfileHeader from '../components/ProfileHeader';
 import { loadProfileData, uploadProfileMedia } from '../lib/profileApi';
 
@@ -14,15 +12,12 @@ export default function Profile() {
   const { t } = useI18n();
 
   const [user, setUser] = useState<any>(null);
-  const [posts, setPosts] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [listings, setListings] = useState<any[]>([]);
-  const [tab, setTab] = useState<'all' | 'posts' | 'market' | 'services'>('all');
+  const [tab, setTab] = useState<'all' | 'market' | 'services'>('all');
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
-  const [savedPosts, setSavedPosts] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -46,11 +41,8 @@ export default function Profile() {
         setUser(normalizedUser);
 
         const data = await loadProfileData(normalizedUser);
-        setPosts(data.posts);
         setListings(data.listings);
         setServices(data.services);
-        setLikedPosts(new Set(data.likedPostIds));
-        setSavedPosts(new Set(data.savedPostIds));
       } catch (error: any) {
         console.error('[CenPaya] Profile load failed:', error);
       } finally {
@@ -90,42 +82,8 @@ export default function Profile() {
     }
   };
 
-  const handleLike = async (postId: string) => {
-    const currentlyLiked = likedPosts.has(postId);
-    setLikedPosts(prev => { const next = new Set(prev); currentlyLiked ? next.delete(postId) : next.add(postId); return next; });
-    setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? -1 : 1) } : p));
-    try { await setPostLiked(postId, user.id, !currentlyLiked); }
-    catch {
-      setLikedPosts(prev => { const next = new Set(prev); currentlyLiked ? next.add(postId) : next.delete(postId); return next; });
-      setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes_count: (p.likes_count || 0) + (currentlyLiked ? 1 : -1) } : p));
-    }
-  };
-
-  const handleSave = async (postId: string) => {
-    const isSaved = savedPosts.has(postId);
-    setSavedPosts(prev => { const next = new Set(prev); isSaved ? next.delete(postId) : next.add(postId); return next; });
-    try { await setPostSaved(postId, user.id, !isSaved); }
-    catch {
-      setSavedPosts(prev => { const next = new Set(prev); isSaved ? next.add(postId) : next.delete(postId); return next; });
-    }
-  };
-
   if (loading) return <div className="p-4 text-center text-xs">{t('loading')}</div>;
   if (!user) return <div className="p-4 text-center text-xs">Not logged in.</div>;
-
-  const renderPosts = (postsList: any[]) => postsList.map(post => (
-    <FeedPostCard
-      key={`p-${post.id}`}
-      post={post}
-      currentUserId={user.id}
-      isLiked={likedPosts.has(post.id)}
-      isSaved={savedPosts.has(post.id)}
-      onLike={() => handleLike(post.id)}
-      onComment={() => navigate(`/post/${post.id}`)}
-      onShare={() => {}}
-      onSave={() => handleSave(post.id)}
-    />
-  ));
 
   return (
     <div className="pb-24">
@@ -138,14 +96,14 @@ export default function Profile() {
       <ProfileHeader
         user={user}
         uploading={uploading}
-        postsCount={posts.length}
+        postsCount={listings.length + services.length}
         onUpload={handleUpload}
         onEdit={() => navigate('/settings/personal')}
         onShare={handleShare}
       />
 
       <div className="flex border-b border-gray-200 dark:border-darkline mt-2 px-2">
-        {(['all', 'posts', 'market', 'services'] as const).map(k => (
+        {(['all', 'market', 'services'] as const).map(k => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -153,7 +111,7 @@ export default function Profile() {
               tab === k ? 'text-[#12935a] border-b-2 border-[#12935a]' : 'text-gray-500 dark:text-gray-400'
             }`}
           >
-            {k === 'all' ? t('all') : k === 'posts' ? t('posts') : k === 'market' ? 'Market' : t('services')}
+            {k === 'all' ? t('all') : k === 'market' ? 'Market' : t('services')}
           </button>
         ))}
       </div>
@@ -161,11 +119,9 @@ export default function Profile() {
       <div className="px-3 py-3">
         {tab === 'all' && (
           <>
-            {posts.length === 0 && listings.length === 0 && services.length === 0 && (
+            {listings.length === 0 && services.length === 0 && (
               <p className="text-center text-[13px] text-gray-400 py-8">{t('no_results')}</p>
             )}
-            {renderPosts(posts)}
-
             {listings.map(l => {
               const cover = Array.isArray(l.images) ? l.images[0] : null;
               const priceLabel = l.price_is_range
@@ -208,10 +164,6 @@ export default function Profile() {
             ))}
           </>
         )}
-
-        {tab === 'posts' && (posts.length === 0 ? (
-          <p className="text-center text-[13px] text-gray-400 py-8">{t('no_results')}</p>
-        ) : renderPosts(posts))}
 
         {tab === 'market' && (listings.length === 0 ? (
           <div className="text-center py-8">
