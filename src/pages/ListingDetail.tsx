@@ -7,7 +7,7 @@ import { getMarketplaceListingById } from '../lib/marketplaceDirect';
 import ImageViewer from '../components/ImageViewer';
 import DocumentCard from '../components/DocumentCard';
 import { MarketplaceVideoPlayer } from '../components/ChatMedia';
-import BoostModal from '../components/BoostModal'; // ADDED
+// ADDED
 
 export default function ListingDetail() {
   const { id } = useParams();
@@ -19,7 +19,7 @@ export default function ListingDetail() {
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerStart, setViewerStart] = useState(0);
   const [meId, setMeId] = useState<string | null>(null);
-  const [showBoost, setShowBoost] = useState(false); // ADDED
+// ADDED
 
   useEffect(() => {
     const load = async () => {
