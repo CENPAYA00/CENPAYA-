@@ -7,7 +7,7 @@ const PERMISSIONS = [
   { key: 'can_review_reports', label: 'Review Reports' },
   { key: 'can_escalate', label: 'Escalate Serious Cases' },
   { key: 'can_supervise_staff', label: 'Supervise Staff Members' },
-  { key: 'can_submit_reports', label: 'Submit Work Reports' },
+  { key: 'can_submit_reports', label: 'Submit Work Reports and Escalations' },
   { key: 'can_manage_support_agents', label: 'Manage Support Agents' },
   { key: 'can_manage_staff', label: 'Manage Staff Members' },
   { key: 'can_manage_departments', label: 'Manage Departments' },
@@ -482,10 +482,10 @@ function EditPermissionsSheet({ invitation, canConfigureViceAdmin, onClose, onSa
   const role = invitation.role as 'support_agent' | 'staff_member' | 'vice_admin';
   const required = role === 'support_agent' ? ['can_manage_tickets','can_escalate','can_supervise_staff'] : role === 'staff_member' ? ['can_submit_reports'] : [];
   const allowed = PERMISSIONS.filter(p => role === 'support_agent'
-    ? ['can_resolve_disputes','can_manage_tickets','can_review_reports','can_escalate','can_supervise_staff'].includes(p.key)
+    ? ['can_manage_tickets','can_review_reports','can_escalate','can_supervise_staff'].includes(p.key)
     : role === 'vice_admin'
       ? ['can_manage_support_agents','can_manage_staff','can_manage_departments','can_manage_tasks','can_review_reports','can_manage_escalations','can_view_team_metrics','can_manage_team_communications'].includes(p.key)
-      : ['can_manage_listings','can_review_reports','can_review_kyc','can_submit_reports'].includes(p.key));
+      : ['can_review_reports','can_submit_reports'].includes(p.key));
   const [permissions,setPermissions] = useState<string[]>(Array.isArray(invitation.permissions) ? invitation.permissions : []);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
