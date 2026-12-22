@@ -21,7 +21,7 @@ async function processor(env:Env,path:string,data?:unknown,method="POST"){
 }
 export async function handleVideoRoutes(request:Request,env:Env,{url,path,method,user}:C):Promise<Response|null>{
  if(path==="/api/videos/upload-intent"||path==="/api/videos/publish"||path==="/api/reels"||path.startsWith("/api/videos/")){
-  return fail("Standalone video posts and Reels are no longer supported. Videos are available only on marketplace and freelance listings.",410);
+  return fail("Standalone video posts and Reels are no longer supported. Videos are available in chat and marketplace/freelance listings.",410);
  }
  return null;
 }
