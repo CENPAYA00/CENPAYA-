@@ -224,7 +224,6 @@ export default function ListingDetail() {
           onClose={() => setViewerOpen(false)}
         />
       )}
-
     </div>
   );
 }
