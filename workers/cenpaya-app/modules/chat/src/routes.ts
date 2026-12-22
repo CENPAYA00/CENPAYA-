@@ -57,7 +57,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     try{
       await env.DB.batch([
         env.DB.prepare("INSERT INTO chat_threads(id,thread_type,direct_key,created_by,listing_id,listing_snapshot) VALUES(?,'direct',?,?,?,?)").bind(id,directKey,user.id,listingId||null,listingSnapshot?JSON.stringify(listingSnapshot):null),
-        env.DB.prepare("INSERT INTO chat_thread_members(thread_id,user_id,role) VALUES(?,?, 'member'),(?,?, 'member')").bind(id,user.id,id,other)
+        env.DB.prepare("INSERT INTO chat_thread_members(thread_id,user_id,role,joined_at,chat_theme) VALUES(?,?, 'member',${NOW},'emerald'),(?,?, 'member',${NOW},'emerald')").bind(id,user.id,id,other)
       ]);
       return json({success:true,id,listing_id:listingId||null},201);
     }catch{
@@ -164,7 +164,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     const blocked=await env.DB.prepare("SELECT 1 FROM chat_thread_members other JOIN user_blocks b ON (b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?) WHERE other.thread_id=? AND other.user_id<>?").bind(user.id,user.id,threadId,user.id).first();
     if(blocked)return fail("Messaging is unavailable for this user",403);
     const id=uuid();
-    await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text,media_key,message_type,media_duration_seconds,video_asset_id) VALUES(?,?,?,?,?,?,?,?)")
+    await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text,media_key,message_type,media_duration_seconds,video_asset_id,status) VALUES(?,?,?,?,?,?,?,?, 'sent')")
       .bind(id,threadId,user.id,message || (messageType==="image" ? "Photo" : messageType==="voice_note" ? "Voice message" : messageType==="file" ? attachmentName : messageType==="video" ? "Video" : "Message"),mediaKey,messageType==="file"||messageType==="video"?"text":messageType,typeof duration==="number"?duration:null,videoAssetId).run();
     if(messageType==="file"&&attachmentKey){
       const object=await env.MEDIA_BUCKET!.head(attachmentKey);
