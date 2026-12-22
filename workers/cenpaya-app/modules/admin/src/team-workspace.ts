@@ -86,6 +86,11 @@ export async function handleTeamWorkspaceRoutes(request:Request,env:Env,{path,me
   if(!body||Object.keys(body).some(k=>!["type","title","member_ids"].includes(k))||!["direct","group","announcement"].includes(String(type))||recipients.length>30||new Set(recipients).size!==recipients.length)return fail("Invalid conversation details");
   if(type==="direct"&&recipients.length!==1)return fail("A direct message requires one recipient");
   if(type==="announcement"&&!isAdmin(user))return fail("Only Super Admin can create announcements",403);
+  if(type==="group"&&!isAdmin(user)){
+   const appointment=await env.DB.prepare("SELECT permissions_json FROM team_workspace_members WHERE user_id=? AND status='active'").bind(user!.id).first<{permissions_json:string}>().catch(()=>null);
+   let permissions:string[]=[];try{permissions=JSON.parse(appointment?.permissions_json||"[]");}catch{}
+   if(!permissions.includes("can_manage_team_communications"))return fail("Team communication management permission required",403);
+  }
   const id=uuid(),all=[...new Set([user!.id,...recipients])];
   for(const recipient of all)if(!(await canUseChat(env.DB,recipient)))return fail("Every participant must be an active team member",403);
   await env.DB.prepare("INSERT INTO team_chat_conversations(id,conversation_type,title,created_by_user_id) VALUES(?,?,?,?)")
