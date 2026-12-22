@@ -5,13 +5,13 @@ import { useI18n } from '../contexts/i18n';
 type Props = {
   user: any;
   uploading: boolean;
-  postsCount: number;
+  commerceCount: number;
   onUpload: (file: File, kind: 'avatar' | 'cover') => void;
   onEdit: () => void;
   onShare: () => void;
 };
 
-export default function ProfileHeader({ user, uploading, postsCount, onUpload, onEdit, onShare }: Props) {
+export default function ProfileHeader({ user, uploading, commerceCount, onUpload, onEdit, onShare }: Props) {
   const { t } = useI18n();
   const avatarRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
@@ -122,8 +122,8 @@ export default function ProfileHeader({ user, uploading, postsCount, onUpload, o
 
         <div className="flex gap-6 mt-4 border-y border-gray-100 dark:border-darkline py-3">
           <div className="text-[13px]">
-            <strong className="text-navy dark:text-white text-[15px]">{postsCount}</strong>{' '}
-            <span className="text-gray-500">{t('posts')}</span>
+            <strong className="text-navy dark:text-white text-[15px]">{commerceCount}</strong>{' '}
+            <span className="text-gray-500">Listings & services</span>
           </div>
         </div>
       </div>
