@@ -45,7 +45,7 @@ export default function Wallet() {
             flag_emoji: country.flag_emoji || '🇨🇲',
           })));
           if (profile.momo_number) setMomoNumber(profile.momo_number);
-          if (profile.momo_provider && METHODS.includes(profile.momo_provider)) {
+          if (profile.momo_provider && METHODS.includes(profile.momo_provider as Method)) {
             setMomoProvider(profile.momo_provider as Method);
           }
           if (profile.country_iso) setMomoCountry(profile.country_iso);
