@@ -21,7 +21,7 @@
 - Do not auto-provision or merge users by email or phone during API authentication.
 
 ## 4. Administration and staff
-- Preserve Owner and Super Admin functionality, financial controls, user management, permissions, audit logs, support, staff management and team communications.
+- Super Admin is the single highest system role; there is no separate Owner role. Preserve Super Admin controls, financial controls, user management, permissions, audit logs, support, staff management and team communications.
 - The separate engineering department feature is retired and must not be reintroduced.
 - Do not remove general staff, support-agent or vice-admin functionality when removing department-specific code.
 
