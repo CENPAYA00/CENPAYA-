@@ -36,7 +36,9 @@ export default function Chat() {
       const result = await supabaseApiRequest<{ data: ChatRow[] }>('/api/chat/threads');
       return result.data || [];
     },
-    staleTime: 30_000,
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
   });
 
   const { data: contacts = [] } = useQuery<any[]>({
