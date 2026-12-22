@@ -38,7 +38,7 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
     if(!user)return fail("Unauthorized",401);
     const b=await body(request);if(!b)return fail("Valid JSON body required");
     const fieldMap: Record<string,string> = {
-      username:"username", display_name:"display_name", bio:"bio", avatar_url:"avatar_url",
+      username:"username", display_name:"display_name", bio:"bio", avatar_url:"avatar_url", phone:"phone",
       country_iso:"country_iso", country_code:"country_iso",
       preferred_lang:"preferred_lang", preferred_language:"preferred_lang",
       location_city:"location_city", location_region:"location_region",
