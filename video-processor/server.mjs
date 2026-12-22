@@ -7,8 +7,10 @@ import {join} from "node:path";
 import {S3Client,PutObjectCommand,GetObjectCommand,HeadObjectCommand,DeleteObjectsCommand,ListObjectsV2Command} from "@aws-sdk/client-s3";
 import {getSignedUrl} from "@aws-sdk/s3-request-presigner";
 const e=process.env;
-const b2=new S3Client({region:e.B2_REGION,endpoint:e.B2_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:e.B2_KEY_ID||"",secretAccessKey:e.B2_APPLICATION_KEY||""}});
-const tg=new S3Client({region:e.TIGRIS_REGION||"auto",endpoint:e.TIGRIS_ENDPOINT||"https://t3.storage.dev",credentials:{accessKeyId:e.TIGRIS_ACCESS_KEY_ID||"",secretAccessKey:e.TIGRIS_SECRET_ACCESS_KEY||""}});
+const r2=new S3Client({region:"auto",endpoint:e.R2_ENDPOINT||(e.R2_ACCOUNT_ID?"https://"+e.R2_ACCOUNT_ID+".r2.cloudflarestorage.com":undefined),forcePathStyle:true,credentials:{accessKeyId:e.R2_ACCESS_KEY_ID||"",secretAccessKey:e.R2_SECRET_ACCESS_KEY||""}});
+const tg=new S3Client({region:e.TIGRIS_REGION||"auto",endpoint:e.TIGRIS_ENDPOINT||"https://t3.storage.dev",forcePathStyle:true,credentials:{accessKeyId:e.TIGRIS_ACCESS_KEY_ID||"",secretAccessKey:e.TIGRIS_SECRET_ACCESS_KEY||""}});
+const primaryBucket=e.R2_BUCKET_NAME||"cenpaya-media";
+const backupBucket=e.TIGRIS_BUCKET_NAME||"";
 const safe=s=>typeof s==="string"&&/^[\w/-]{1,400}$/.test(s);
 function auth(req){const a=Buffer.from(req.headers.authorization||""),b=Buffer.from("Bearer "+(e.VIDEO_PROCESSOR_TOKEN||""));return a.length===b.length&&b.length>20&&timingSafeEqual(a,b);}
 async function body(req){let s="";for await(const c of req){s+=c;if(s.length>16000)throw Error("body too large");}return JSON.parse(s||"{}");}
@@ -50,7 +52,7 @@ async function analyzeVideoFrames(input,duration,dir,apiKey){
 }
 async function processVideo(d){
  if(!safe(d.source_key)||!d.source_key.startsWith("videos/source/")||!safe(d.video_id))throw Error("invalid job");
- const obj=await tg.send(new GetObjectCommand({Bucket:e.TIGRIS_BUCKET_NAME,Key:d.source_key})),chunks=[];
+ let obj;try{obj=await r2.send(new GetObjectCommand({Bucket:primaryBucket,Key:d.source_key}));}catch{obj=await tg.send(new GetObjectCommand({Bucket:backupBucket,Key:d.source_key}));}const chunks=[];
  for await(const c of obj.Body)chunks.push(c);
  const bytes=Buffer.concat(chunks);
  if(bytes.length!==d.source_bytes||bytes.length>524288000)throw Error("upload size mismatch");
@@ -59,7 +61,7 @@ async function processVideo(d){
   await writeFile(input,bytes);
   const probe=await new Promise((ok,no)=>{const p=spawn("ffprobe",["-v","error","-show_entries","format=duration:stream=width,height,codec_type","-of","json",input]);let s="";p.stdout.on("data",x=>s+=x);p.on("error",no);p.on("close",c=>c===0?ok(JSON.parse(s)):no(Error("invalid video")));});
   const duration=Number(probe.format?.duration||0);
-  const maximum=Math.min(180,Math.max(1,Number(d.max_duration_seconds)||180));
+  const maximum=Math.min(1200,Math.max(1,Number(d.max_duration_seconds)||1200));
   if(!duration||duration>maximum)throw Error("maximum video duration is "+maximum+" seconds");
   const streams=probe.streams||[],video=streams.find(x=>x.codec_type==="video");
   if(!video||!video.width||!video.height)throw Error("video stream is missing");
@@ -78,13 +80,14 @@ async function processVideo(d){
   await ff(["-y","-ss",String(Math.min(1,Math.max(0,duration/4))),"-i",input,"-frames:v","1","-vf","scale=w=640:h=-2","-q:v","4",thumb],dir);
   const master=["#EXTM3U","#EXT-X-VERSION:3",...outputs.flatMap(r=>[`#EXT-X-STREAM-INF:BANDWIDTH=${r.bandwidth},RESOLUTION=${r.width}x${r.height}`,r.name+"/index.m3u8"])].join("\n")+"\n";
   const prefix="videos/hls/"+d.video_id+"/",playlist=Buffer.from(master);
-  await putObject(tg,e.TIGRIS_BUCKET_NAME,prefix+"master.m3u8",playlist,"application/vnd.apple.mpegurl");
+  await putObject(r2,primaryBucket,prefix+"master.m3u8",playlist,"application/vnd.apple.mpegurl");
+   await putObject(tg,backupBucket,prefix+"master.m3u8",playlist,"application/vnd.apple.mpegurl");
   const generated=[];
   for(const r of outputs){
    for(const n of await readdir(r.folder)){
     const file=join(r.folder,n),body=await readFile(file),key=prefix+r.name+"/"+n;
     const type=n.endsWith(".m3u8")?"application/vnd.apple.mpegurl":"video/mp2t";
-    await putObject(tg,e.TIGRIS_BUCKET_NAME,key,body,type);generated.push({key,body,type});
+    await putObject(r2,primaryBucket,key,body,type);await putObject(tg,backupBucket,key,body,type);generated.push({key,body,type});
    }
   }
   const thumbnail=await readFile(thumb),thumbnailKey=prefix+"thumbnail.jpg";
@@ -102,14 +105,15 @@ async function processVideo(d){
 }
 async function playbackPlaylist(key){
  if(!safe(key)||!key.startsWith("videos/hls/")||!key.endsWith(".m3u8"))throw Error("invalid playlist");
- const obj=await tg.send(new GetObjectCommand({Bucket:e.TIGRIS_BUCKET_NAME,Key:key}));let source="";
+ let obj,client=r2,bucket=primaryBucket;try{obj=await r2.send(new GetObjectCommand({Bucket:primaryBucket,Key:key}));}catch{client=tg;bucket=backupBucket;obj=await tg.send(new GetObjectCommand({Bucket:backupBucket,Key:key}));}let source="";
  for await(const c of obj.Body)source+=c.toString();
  const base=key.slice(0,key.lastIndexOf("/")+1),lines=source.split(/\r?\n/),rewritten=[];
  for(const line of lines){
   if(!line||line.startsWith("#")){rewritten.push(line);continue;}
   const child=base+line;
   if(line.endsWith(".m3u8")){rewritten.push("__CENPAYA_PLAYLIST__/"+encodeURIComponent(child));continue;}
-  const signed=await getSignedUrl(tg,new GetObjectCommand({Bucket:e.TIGRIS_BUCKET_NAME,Key:child}),{expiresIn:900});
+  let segmentClient=client,segmentBucket=bucket;try{await segmentClient.send(new HeadObjectCommand({Bucket:segmentBucket,Key:child}));}catch{segmentClient=tg;segmentBucket=backupBucket;}
+   const signed=await getSignedUrl(segmentClient,new GetObjectCommand({Bucket:segmentBucket,Key:child}),{expiresIn:900});
   rewritten.push(signed);
  }
  return rewritten.join("\n");
@@ -126,7 +130,7 @@ async function deletePrefix(client,bucket,prefix){
 async function deleteVideoObjects(d){
  if(!safe(d.source_key)||!d.source_key.startsWith("videos/source/"))throw Error("invalid source key");
  const hls=typeof d.hls_key==="string"&&safe(d.hls_key)&&d.hls_key.startsWith("videos/hls/")?d.hls_key.slice(0,d.hls_key.lastIndexOf("/")+1):"";
- for(const [client,bucket] of [[b2,e.B2_BUCKET_NAME],[tg,e.TIGRIS_BUCKET_NAME]]){
+ for(const [client,bucket] of [[r2,primaryBucket],[tg,backupBucket]]){
   await client.send(new DeleteObjectsCommand({Bucket:bucket,Delete:{Objects:[{Key:d.source_key}],Quiet:true}}));
   if(hls)await deletePrefix(client,bucket,hls);
  }
@@ -143,13 +147,14 @@ http.createServer(async(req,res)=>{try{
  if(req.method==="GET"&&u.pathname==="/v1/download"){
   const key=u.searchParams.get("key")||"";
   if(!safe(key)||!key.startsWith("videos/source/"))throw Error("invalid source key");
-  const download=await getSignedUrl(tg,new GetObjectCommand({Bucket:e.TIGRIS_BUCKET_NAME,Key:key}),{expiresIn:900});
+  let download;try{download=await getSignedUrl(r2,new GetObjectCommand({Bucket:primaryBucket,Key:key}),{expiresIn:900});}catch{download=await getSignedUrl(tg,new GetObjectCommand({Bucket:backupBucket,Key:key}),{expiresIn:900});}
   res.writeHead(200,{"content-type":"application/json"}).end(JSON.stringify({url:download,expires_at:new Date(Date.now()+900000).toISOString()}));return;
  }
  const d=await body(req);let out;
  if(u.pathname==="/v1/uploads"&&req.method==="POST"){
   if(!safe(d.object_key)||!d.object_key.startsWith("videos/source/")||!Number.isSafeInteger(d.size_bytes)||d.size_bytes>524288000)throw Error("invalid upload");
-  out={upload_url:await getSignedUrl(tg,new PutObjectCommand({Bucket:e.TIGRIS_BUCKET_NAME,Key:d.object_key,ContentType:d.mime_type}),{expiresIn:900}),expires_at:new Date(Date.now()+900000).toISOString()};
+  if(!e.R2_ACCOUNT_ID||!e.R2_ACCESS_KEY_ID||!e.R2_SECRET_ACCESS_KEY||!e.R2_BUCKET_NAME||!e.TIGRIS_ACCESS_KEY_ID||!e.TIGRIS_SECRET_ACCESS_KEY||!e.TIGRIS_BUCKET_NAME)throw Error("R2 primary and Tigris backup storage are not configured");
+   out={upload_url:await getSignedUrl(r2,new PutObjectCommand({Bucket:primaryBucket,Key:d.object_key,ContentType:d.mime_type}),{expiresIn:900}),expires_at:new Date(Date.now()+900000).toISOString()};
  }else if(u.pathname==="/v1/process"&&req.method==="POST")out=await processVideo(d);
  else if(u.pathname==="/v1/delete"&&req.method==="POST")out=await deleteVideoObjects(d);
  else{res.writeHead(404).end();return;}
