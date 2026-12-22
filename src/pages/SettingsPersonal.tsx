@@ -43,7 +43,7 @@ export default function SettingsPersonal() {
     const load = async () => {
       try {
         const [profileResult, countryResult] = await Promise.all([
-          supabaseApiRequest<{ data: any }>('/api/me/personal-details'),
+          supabaseApiRequest<{ user?: any; data?: any }>('/api/me/personal-details'),
           listCountries().then(data => ({ data })),
         ]);
         const countryData = (countryResult.data || []).map((c: any) => ({
@@ -51,7 +51,7 @@ export default function SettingsPersonal() {
           flag_emoji: c.flag_emoji || '', regions: c.regions?.length ? c.regions : (c.code === 'CM' ? ['Adamawa', 'Centre', 'East', 'Far North', 'Littoral', 'North', 'Northwest', 'South', 'Southwest', 'West'] : []), cities: c.cities || {},
         }));
         setCountries(countryData);
-        const p = profileResult.user;
+        const p = profileResult.user ?? profileResult.data?.user ?? profileResult.data;
         if (p) {
           setDetails(p);
           setUsername(p.username || '');
