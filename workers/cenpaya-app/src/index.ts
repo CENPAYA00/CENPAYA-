@@ -112,7 +112,6 @@ async function dispatch(request: Request, raw: AppEnv): Promise<Response> {
   return json({ success: false, error: "not_found" }, 404);
 }
 async function runScheduled(env: AppEnv): Promise<void> {
-  const db = withDb(env).DB;
   const tasks: Array<[string, Promise<unknown>]> = [
     ["video_queue", processVideoQueue(env)],
     ["video_lifecycle_cleanup", processVideoLifecycleCleanupQueue(env)],
