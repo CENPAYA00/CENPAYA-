@@ -34,7 +34,7 @@ export default function AdminLayout() {
 
       // Supabase Auth and the Supabase users profile are the account authority.
       const role = user.role || '';
-      if (!['owner', 'super_admin'].includes(role)) {
+      if (role !== 'super_admin') {
         if (!cancelled) navigate('/home');
         return;
       }
@@ -174,7 +174,7 @@ export default function AdminLayout() {
       <header className="bg-gradient-to-br from-[#12935a] to-[#0a3d2b] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-50 shadow-md">
         <div>
           <h1 className="text-[20px] font-bold tracking-tight">CenPaya</h1>
-          <p className="text-[11px] text-[#6bf0b2] font-bold tracking-[0.14em]">{adminRole === "owner" ? "OWNER CONTROL CENTRE" : "SUPER ADMIN"}</p>
+          <p className="text-[11px] text-[#6bf0b2] font-bold tracking-[0.14em]">{'SUPER ADMIN CONTROL CENTRE'}</p>
         </div>
         <div className="flex items-center gap-3">
           <button
