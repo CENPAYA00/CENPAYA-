@@ -7,6 +7,7 @@ import { getCachedUser } from '../lib/cache';
 import DocumentCard from '../components/DocumentCard';
 import ImageViewer from '../components/ImageViewer';
 import BoostModal from '../components/BoostModal'; // ADDED
+import { MarketplaceVideoPlayer } from '../components/ChatMedia';
 
 export default function ServiceDetail() {
   const { id } = useParams();
@@ -14,6 +15,7 @@ export default function ServiceDetail() {
   const [service, setService] = useState<any>(null);
   const [seller, setSeller] = useState<any>(null);
   const [packages, setPackages] = useState<any[]>([]);
+  const [videos, setVideos] = useState<any[]>([]);
   const [selectedPkg, setSelectedPkg] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isOwn, setIsOwn] = useState(false);
@@ -27,12 +29,14 @@ export default function ServiceDetail() {
       if (!id) return;
       try {
         const me = await getCachedUser();
-        const [row, pkgs] = await Promise.all([
+        const [row, pkgs, videoRows] = await Promise.all([
           getMarketplaceListingById(id),
           getMarketplaceListingPackages(id),
+          supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(id)}/videos`).then(result => result.data).catch(() => []),
         ]);
         setService(row);
         setPackages(pkgs);
+        setVideos(videoRows);
         if (pkgs.length) setSelectedPkg(pkgs[0]);
         if (me && row?.seller_id === me.id) setIsOwn(true);
         if (row?.seller_id) {
@@ -111,6 +115,13 @@ export default function ServiceDetail() {
               {images.length} photos
             </div>
           )}
+        </div>
+      )}
+
+      {videos.some(video => video.status === 'ready') && (
+        <div className="px-4 pt-3">
+          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Service videos</p>
+          {videos.filter(video => video.status === 'ready').map(video => <MarketplaceVideoPlayer key={video.id} videoId={video.id} />)}
         </div>
       )}
 
