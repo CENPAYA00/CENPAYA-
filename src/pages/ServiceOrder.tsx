@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getMarketplaceListingById, getMarketplaceListingPackages } from '../lib/marketplaceDirect';
 import { getMyWallet } from '../lib/walletBalance';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -48,15 +49,15 @@ export default function ServiceOrder() {
         const serviceId = search.get('service')!;
         const packageId = search.get('package')!;
 
-        const [svcRes, packagesRes, walletRes] = await Promise.all([
-          supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(serviceId)}`),
-          supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(serviceId)}/packages`),
-          getMyWallet().then(data => ({ data })),
+        const [serviceRow, packageRows, walletBalance] = await Promise.all([
+          getMarketplaceListingById(serviceId),
+          getMarketplaceListingPackages(serviceId),
+          getMyWallet(),
         ]);
-        const selectedPackage = (packagesRes.data || []).find((row: any) => row.id === packageId) || null;
-        setService(svcRes.data);
+        const selectedPackage = packageRows.find((row: any) => row.id === packageId) || null;
+        setService(serviceRow);
         setPkg(selectedPackage);
-        setWalletBalance(walletRes.data?.available_funds || 0);
+        setWalletBalance(walletBalance?.available_funds || 0);
 
         if (svcRes.data?.seller_id) {
           const { data: s } = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(svcRes.data.seller_id)}`);
@@ -75,13 +76,13 @@ export default function ServiceOrder() {
         }
 
         if (existingOrder) {
-          const [svcRes, packagesRes, sellerRes] = await Promise.all([
-            supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(existingOrder.service_id)}`),
-            supabaseApiRequest<{ data: any[] }>(`/api/market/listings/${encodeURIComponent(existingOrder.service_id)}/packages`),
+          const [serviceRow, packageRows, sellerRes] = await Promise.all([
+            getMarketplaceListingById(existingOrder.service_id),
+            getMarketplaceListingPackages(existingOrder.service_id),
             supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(existingOrder.seller_id)}`),
           ]);
-          setService(svcRes.data);
-          setPkg((packagesRes.data || []).find((row: any) => row.id === existingOrder.package_id) || null);
+          setService(serviceRow);
+          setPkg(packageRows.find((row: any) => row.id === existingOrder.package_id) || null);
           setSeller(sellerRes.data);
           try {
             const workflow = await supabaseApiRequest<{ data: { deliveries?: any[] } }>(`/api/market/orders/${encodeURIComponent(id)}`);
