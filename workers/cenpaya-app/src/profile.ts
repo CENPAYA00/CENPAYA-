@@ -38,7 +38,7 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
     if(!user)return fail("Unauthorized",401);
     const b=await body(request);if(!b)return fail("Valid JSON body required");
     const fieldMap: Record<string,string> = {
-      username:"username", display_name:"display_name", bio:"bio",
+      username:"username", display_name:"display_name", bio:"bio", avatar_url:"avatar_url",
       country_iso:"country_iso", country_code:"country_iso",
       preferred_lang:"preferred_lang", preferred_language:"preferred_lang",
       location_city:"location_city", location_region:"location_region",
@@ -57,6 +57,10 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
       }else{
         if(typeof value!=="string"&&value!==null)return "";
         value=typeof value==="string"?value.trim().slice(0,k==="bio"?2000:k==="display_name"?100:255):null;
+      }
+      if(k==="avatar_url"&&value!==null){
+        const avatarPrefix=`https://vtfwglrjjznxxujrlcnb.supabase.co/storage/v1/object/public/avatars/${user.id}/`;
+        if(typeof value!=="string"||!value.startsWith(avatarPrefix)||value.slice(avatarPrefix.length).includes("/"))return "";
       }
       if(k==="username"&&value!==null){
         const username=str(value,30).toLowerCase();
