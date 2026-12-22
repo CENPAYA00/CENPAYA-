@@ -306,7 +306,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     ]);
     if (!source || source.status === "deleted" || !target) return fail("Message or destination not found", 404);
     const id = uuid();
-    await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text,media_key,media_url,message_type,media_duration_seconds) VALUES(?,?,?,?,?,?,?,?)")
+    await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text,media_key,media_url,message_type,media_duration_seconds,status) VALUES(?,?,?,?,?,?,?,?, 'sent')")
       .bind(id,targetThread,user.id,source.message_text,source.media_key,source.media_url,source.message_type,source.media_duration_seconds).run();
     return json({ success: true, id }, 201);
   }
@@ -416,7 +416,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
       AND t.thread_type='direct' AND u.is_demo=1 AND u.account_status='active' AND u.deleted_at IS NULL LIMIT 1`).bind(demoReply[1],user.id).first<{ id: string }>();
     if (!peer) return fail("Demo conversation not found", 404);
     const id = uuid();
-    await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text) VALUES(?,?,?,?)").bind(id,demoReply[1],peer.id,message).run();
+    await env.DB.prepare("INSERT INTO chat_messages(id,thread_id,sender_id,message_text,status) VALUES(?,?,?,?,'sent')").bind(id,demoReply[1],peer.id,message).run();
     return json({ success: true, id }, 201);
   }
 
