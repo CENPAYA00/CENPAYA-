@@ -10,6 +10,15 @@ import { NotificationToast, type AppNotificationToastData } from './Notification
 import { supabase } from '../lib/supabase';
 import { useMessageAlerts } from '../hooks/useMessageAlerts';
 
+function isCommerceToast(row: { category?: string | null; notification_type?: string | null; entity_type?: string | null; link_url?: string | null }): boolean {
+  const category = (row.category || '').toLowerCase();
+  const type = (row.notification_type || '').toLowerCase();
+  if (['social', 'comments', 'followers', 'friends', 'mentions'].includes(category)) return false;
+  if (['post_like', 'post_comment', 'new_follower', 'follow', 'mention', 'comment', 'like'].includes(type)) return false;
+  if (row.entity_type === 'post') return false;
+  return !/^\/(?:post|reels|follow)(?:\/|\?|$)/.test(row.link_url || '');
+}
+
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -115,8 +124,8 @@ export default function Layout() {
           filter: `recipient_id=eq.${session.user.id}`,
         }, (payload) => {
           if (!active) return;
-          const row = payload.new as { id?: string; title?: string; body?: string | null; link_url?: string | null };
-          if (row.id && row.title) {
+          const row = payload.new as { id?: string; title?: string; body?: string | null; link_url?: string | null; category?: string | null; notification_type?: string | null; entity_type?: string | null };
+          if (row.id && row.title && isCommerceToast(row)) {
             setUnreadNotifs(previous => previous + 1);
             play('notification_received');
             setNotificationToast({ id: row.id, title: row.title, body: row.body, link_url: row.link_url });
