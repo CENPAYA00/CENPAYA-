@@ -71,21 +71,10 @@ export default function Subscribe() {
     setLoading(null);
   };
 
-  if (isSubscribed) {
-    return (
-      <div className="px-3 py-3 pb-24">
-        <div className="bg-gradient-to-br from-brand to-brand-dark p-5 rounded-2xl shadow-lg text-white text-center">
-          <Crown size={30} className="mx-auto mb-2 text-accent-light" />
-          <p className="text-base font-black">You're a Premium Member</p>
-        </div>
-        <button onClick={() => navigate('/home')} className="w-full bg-brand text-white font-bold py-2.5 rounded-lg text-xs mt-3">Back to Home</button>
-      </div>
-    );
-  }
-
   return (
     <div className="px-3 py-3 pb-24">
-      <h1 className="text-base font-bold text-navy dark:text-white mb-1">Upgrade to Premium</h1>
+      <h1 className="text-base font-bold text-navy dark:text-white mb-1">{isSubscribed ? 'Manage Premium membership' : 'Upgrade to Premium'}</h1>
+      {isSubscribed && <div className="rounded-xl bg-brand/10 border border-brand/20 p-3 mb-3 text-xs text-navy dark:text-white">Your Premium membership is active. You can renew now to extend your expiry date.</div>}
       
       <div className="bg-gradient-to-br from-brand to-brand-dark p-5 rounded-2xl shadow-lg text-white mb-3">
         <p className="text-[9px] font-bold text-accent-light uppercase tracking-widest">Premium Plan</p>
