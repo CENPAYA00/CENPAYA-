@@ -23,8 +23,8 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 
 - Brevo: Supabase SMTP provider.
 - Resend: Auth for verification and App for notification delivery.
-- Cloudflare R2 (`cenpaya-media`): primary storage for marketplace and freelance listing videos.
-- Tigris: verified backup for listing video source files, HLS renditions and thumbnails.
+- Cloudflare R2 (`cenpaya-media`): primary storage for chat and marketplace/freelance listing videos.
+- Tigris: verified backup for video source files, HLS renditions and thumbnails.
 - Gemini, Workers AI, KV, R2 and Upstash Redis: configured on `cenpaya-app` where used.
 - Payment provider credentials: configured as secrets on `cenpaya-supabase` and managed through the approved Supabase vault flow.
 
@@ -43,4 +43,4 @@ The application has one highest role: Super Admin. The former Owner role is merg
 
 ## Video limits
 
-Videos are supported only on marketplace and freelance listings/services. The maximum duration is **20 minutes (1,200 seconds)**. Cloudflare R2 is primary storage and Tigris is the backup. Enforce the duration limit in the upload API, processor and frontend—not only in the UI. Standalone video posts, Reels, chat videos and order-delivery videos are not supported.
+Videos are supported in chat and marketplace/freelance listings/services, with a maximum duration of **3 minutes (180 seconds)**. Cloudflare R2 is primary storage and Tigris is the verified backup. Enforce the duration limit in the upload API, processor and frontend—not only in the UI. Standalone video posts, Reels and order-delivery videos are not supported.
