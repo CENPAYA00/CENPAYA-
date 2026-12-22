@@ -214,7 +214,7 @@ export default function Layout() {
       {showMainSearch && (
         <div className="px-4 pb-3 shrink-0">
           <button
-            onClick={() => navigate('/search?context=home')}
+            onClick={() => navigate('/search?context=market')}
             className="w-full flex items-center gap-2 px-4 py-3 bg-white dark:bg-darkcard rounded-pill text-[13px] text-gray-600 dark:text-gray-300 text-left shadow-soft border border-gray-100 dark:border-darkline"
           >
             <Search size={16} className="text-gray-500 dark:text-gray-400" />
