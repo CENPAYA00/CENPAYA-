@@ -12,6 +12,7 @@ export type SupabaseUser = {
   id: string;
   username: string | null;
   display_name: string;
+  avatar_url?: string | null;
   email: string | null;
   phone: string | null;
   country_iso?: string | null;
