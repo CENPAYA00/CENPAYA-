@@ -594,7 +594,7 @@ export async function handleSocialRoutes(request: Request, env: Env, context: Ro
   if (path === "/api/me/privacy" && (method === "GET" || method === "PATCH")) {
     if (!user) return fail("Unauthorized", 401);
     if (method === "GET") {
-      const row = await env.DB.prepare("undefined").bind(user.id).first<{ profile_visibility: string; allow_tagging: number; tagging_visibility: string }>();
+      const row = await env.DB.prepare("SELECT profile_visibility,allow_tagging,tagging_visibility FROM user_privacy_settings WHERE user_id=?").bind(user.id).first<{ profile_visibility: string; allow_tagging: number; tagging_visibility: string }>();
       const userRow = await env.DB.prepare("SELECT profile_visibility FROM users WHERE id=?").bind(user.id).first<{ profile_visibility: string }>();
       const storedVisibility = row?.profile_visibility || userRow?.profile_visibility || "public";
       return json({ success: true, data: {
