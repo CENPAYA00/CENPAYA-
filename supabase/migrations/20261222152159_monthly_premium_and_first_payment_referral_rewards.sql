@@ -1,11 +1,25 @@
--- Monthly Premium plan and first-paid-subscription referral reward rules.\ninsert into public.membership_plans(code,name,tier,price_amount,currency_code,duration_days,is_active) values ('membership_monthly','CenPaya Premium Monthly','premium',1000,'XAF',30,true) on conflict(code) do update set name=excluded.name,tier=excluded.tier,price_amount=excluded.price_amount,currency_code=excluded.currency_code,duration_days=excluded.duration_days,is_active=true,updated_at=now();\nupdate public.country_price_overrides set amount=6000,currency_code='XAF' where country_iso='CM' and price_key='membership_yearly' and is_active;\nCREATE OR REPLACE FUNCTION public.cenpaya_activate_membership(p_user_id uuid, p_idempotency_key text, p_plan_code text)
+-- Monthly Premium plan and first-paid-subscription referral reward rules.\ninsert into public.membership_plans(code,name,tier,price_amount,currency_code,duration_days,is_active) values ('membership_monthly','CenPaya Premium Monthly','premium',1000,'XAF',30,true) on conflict(code) do update set name=excluded.name,tier=excluded.tier,price_amount=excluded.price_amount,currency_code=excluded.currency_code,duration_days=excluded.duration_days,is_active=true,updated_at=now();\nupdate public.country_price_overrides set amount=6000,currency_code='XAF' where country_iso='CM' and price_key='membership_yearly' and is_active;\nCREATE OR REPLACE FUNCTION public.cenpaya_activate_membership(p_user_id uuid, p_idempotency_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
- if auth.uid() is not null and auth.uid()<>p_user_id and not coalesce(public.is_payment_worker(),false) then raise exception 'forbidden'; end if;
+ if auth.uid() is null and not coalesce(public.is_payment_worker(),false) then raise exception 'not authenticated'; end if;
+ if auth.uid() is distinct from p_user_id and not coalesce(public.is_payment_worker(),false) then raise exception 'forbidden'; end if;
+ return public.cenpaya_activate_membership_impl(p_user_id,p_idempotency_key);
+end;$function$
+
+
+CREATE OR REPLACE FUNCTION public.cenpaya_activate_membership(p_user_id uuid, p_idempotency_key text, p_plan_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+ if auth.uid() is null and not coalesce(public.is_payment_worker(),false) then raise exception 'not authenticated'; end if;
+ if auth.uid() is distinct from p_user_id and not coalesce(public.is_payment_worker(),false) then raise exception 'forbidden'; end if;
  return public.cenpaya_activate_membership_impl(p_user_id,p_idempotency_key,p_plan_code);
 end;$function$
 
