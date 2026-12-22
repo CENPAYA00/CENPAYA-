@@ -1,4 +1,4 @@
-export const MAX_LISTING_VIDEO_DURATION_SECONDS = 20 * 60;
+export const MAX_LISTING_VIDEO_DURATION_SECONDS = 3 * 60;
 
 export function getVideoDurationSeconds(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -28,5 +28,5 @@ export async function validateListingVideo(file: File): Promise<void> {
   if (!file.type.startsWith('video/')) throw new Error('Choose a supported video file.');
   if (file.size < 1 || file.size > 500 * 1024 * 1024) throw new Error('Each listing video must be no larger than 500 MB.');
   const duration = await getVideoDurationSeconds(file);
-  if (duration > MAX_LISTING_VIDEO_DURATION_SECONDS) throw new Error('Listing videos must be 20 minutes or shorter.');
+  if (duration > MAX_LISTING_VIDEO_DURATION_SECONDS) throw new Error('Videos must be 3 minutes or shorter.');
 }
