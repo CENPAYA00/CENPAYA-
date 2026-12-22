@@ -43,7 +43,6 @@ const SettingsVerification = lazy(() => import('./pages/SettingsVerification'));
 const SettingsNotifications = lazy(() => import('./pages/SettingsNotifications'));
 const SettingsPrivacy = lazy(() => import('./pages/SettingsPrivacy'));
 const SettingsDetails = lazy(() => import('./pages/SettingsDetails'));
-const SettingsTagging = lazy(() => import('./pages/SettingsTagging'));
 const SettingsBlocking = lazy(() => import('./pages/SettingsBlocking'));
 const SettingsAccount = lazy(() => import('./pages/SettingsAccount'));
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
@@ -122,7 +121,6 @@ export default function App() {
             <Route path="/settings/notifications" element={<SettingsNotifications />} />
             <Route path="/settings/privacy" element={<SettingsPrivacy />} />
             <Route path="/settings/details" element={<SettingsDetails />} />
-            <Route path="/settings/tagging" element={<SettingsTagging />} />
             <Route path="/settings/blocking" element={<SettingsBlocking />} />
             <Route path="/settings/account" element={<SettingsAccount />} />
 
