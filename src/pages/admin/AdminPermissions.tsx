@@ -5,13 +5,10 @@ import { UserPlus, Check, Shield } from 'lucide-react';
 
 const PERMISSIONS_BY_ROLE: Record<string, { key: string; label: string }[]> = {
   support_agent: [
-    { key: 'can_resolve_disputes', label: 'Resolve Disputes' },
     { key: 'can_manage_tickets', label: 'Manage Support Tickets' },
     { key: 'can_review_reports', label: 'Review Reports' },
   ],
   staff_member: [
-    { key: 'can_review_kyc', label: 'Review Verification' },
-    { key: 'can_manage_listings', label: 'Manage Marketplace Listings' },
     { key: 'can_review_reports', label: 'Review Reports' },
   ],
 };
