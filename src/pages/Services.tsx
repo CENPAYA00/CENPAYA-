@@ -2,9 +2,6 @@ import { useEffect, useState } from 'react';
 import { searchMarket } from '../lib/marketCatalog';
 import { useNavigate } from 'react-router-dom';
 import { Search, Briefcase, Zap, Plus, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import { getCachedUser } from '../lib/cache';
-import BoostModal from '../components/BoostModal';
-import { InlineBoostBar } from '../components/InlineBoostBar';
 
 export default function Services() {
   const navigate = useNavigate();
@@ -12,16 +9,11 @@ export default function Services() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [meId, setMeId] = useState<string | null>(null);
-  const [boostTarget, setBoostTarget] = useState<any>(null);
-  const [selectedPlanId, setSelectedPlanId] = useState<number | undefined>(undefined);
   const [showDemo, setShowDemo] = useState(true);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const me = await getCachedUser();
-        setMeId(me?.id || null);
         const rows = await searchMarket('service');
         setServices((rows || []).map((row: any) => ({
           ...row,
@@ -143,27 +135,10 @@ export default function Services() {
                     </p>
                   </div>
                 </div>
-                <InlineBoostBar
-                  itemId={s.id}
-                  kind="service"
-                  isOwner={meId === s.seller_id}
-                  onSelectPlan={(plan: any) => { setBoostTarget(s); setSelectedPlanId(plan.id); }}
-                />
               </div>
             );
           })}
         </div>
-      )}
-
-      {boostTarget && (
-        <BoostModal
-          isOpen={!!boostTarget}
-          onClose={() => { setBoostTarget(null); setSelectedPlanId(undefined); }}
-          targetType="listing"
-          targetId={boostTarget.id}
-          targetTitle={boostTarget.title}
-          initialPlanId={selectedPlanId}
-        />
       )}
     </div>
   );
