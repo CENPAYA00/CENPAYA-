@@ -40,7 +40,7 @@ async function analyzeVideoFrames(input,duration,dir,apiKey){
  try{
   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},signal:controller.signal,
-   body:JSON.stringify({contents:[{role:"user",parts:[{text:"Review these evenly sampled frames from a public marketplace or freelance listing video. Identify only visual evidence that the imagery/video may be AI-generated or synthetically altered. This is probabilistic and not forensic proof. Do not infer AI generation from professional editing, filters, animation, compression, or image quality alone. If uncertain choose inconclusive. Return JSON only."},...frames]}],
+   body:JSON.stringify({contents:[{role:"user",parts:[{text:"Review these evenly sampled frames from a CenPaya chat or marketplace/freelance listing video. Identify only visual evidence that the imagery/video may be AI-generated or synthetically altered. This is probabilistic and not forensic proof. Do not infer AI generation from professional editing, filters, animation, compression, or image quality alone. If uncertain choose inconclusive. Return JSON only."},...frames]}],
     generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{classification:{type:"STRING",enum:["possible_ai_generated","no_clear_signal","inconclusive"]},confidence:{type:"NUMBER"},reason:{type:"STRING"}},required:["classification","confidence","reason"]}}})
   });
   if(!response.ok)return {status:"unavailable",classification:"inconclusive",confidence:null,reason:"Gemini video-frame analysis is temporarily unavailable",model:null,sampled_frames:frames.length};
@@ -96,7 +96,7 @@ async function processVideo(d){
   await putObject(r2,primaryBucket,thumbnailKey,thumbnail,"image/jpeg");
   await putObject(tg,backupBucket,d.source_key,bytes,obj.ContentType||"application/octet-stream",{sha256:hash});
   await putObject(tg,backupBucket,thumbnailKey,thumbnail,"image/jpeg");
-  return {status:"ready",hls_key:prefix+"master.m3u8",thumbnail_key:thumbnailKey,duration_seconds:duration,width:Number(video.width),height:Number(video.height),sha256:hash,backup:"verified",renditions:outputs.map(x=>x.name),backup_objects:backupObjects.length+1,video_ai_indicator:videoAiIndicator};
+  return {status:"ready",hls_key:prefix+"master.m3u8",thumbnail_key:thumbnailKey,duration_seconds:duration,width:Number(video.width),height:Number(video.height),sha256:hash,backup:"verified",renditions:outputs.map(x=>x.name),backup_objects:generated.length+3,video_ai_indicator:videoAiIndicator};
  }finally{await rm(dir,{recursive:true,force:true});}
 }
 async function playbackPlaylist(key){
