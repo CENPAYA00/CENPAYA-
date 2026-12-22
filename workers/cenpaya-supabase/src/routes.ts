@@ -539,16 +539,17 @@ export async function handleAuthenticatedApi(
   }
   if (method === "GET" && path === "/api/v1/admin/overview") {
     try {
-      const [users, listings, orders, gains, circulation] = await Promise.all([
+      const [users, listings, services, orders, gains, circulation] = await Promise.all([
         supabase.from("users").select("id", { count: "exact", head: true }).eq("banned", false).is("deleted_at", null).abortSignal(AbortSignal.timeout(5_000)),
-        supabase.from("listings").select("id", { count: "exact", head: true }).abortSignal(AbortSignal.timeout(5_000)),
+        supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active").neq("listing_type", "service").is("deleted_at", null).abortSignal(AbortSignal.timeout(5_000)),
+        supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active").eq("listing_type", "service").is("deleted_at", null).abortSignal(AbortSignal.timeout(5_000)),
         supabase.from("orders").select("id", { count: "exact", head: true }).abortSignal(AbortSignal.timeout(5_000)),
         supabase.from("system_gains").select("amount_earned").abortSignal(AbortSignal.timeout(5_000)),
         rpc(supabase, "admin_money_circulation_full", {}),
       ]);
-      if (users.error || listings.error || orders.error || gains.error || circulation.error) return failure("overview_lookup_failed", 502, headers);
+      if (users.error || listings.error || services.error || orders.error || gains.error || circulation.error) return failure("overview_lookup_failed", 502, headers);
       const platformGains = (gains.data || []).reduce((sum, row) => sum + Number(row.amount_earned || 0), 0);
-      return success({ total_users: users.count || 0, total_listings: listings.count || 0, total_orders: orders.count || 0, platform_gains: platformGains, money_circulation: circulation.data }, headers);
+      return success({ total_users: users.count || 0, total_listings: listings.count || 0, total_services: services.count || 0, total_orders: orders.count || 0, platform_gains: platformGains, money_circulation: circulation.data }, headers);
     } catch { return failure("overview_lookup_failed", 503, headers); }
   }
   if (method === "GET" && path === "/api/v1/admin/finance") {
