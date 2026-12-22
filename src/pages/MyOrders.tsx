@@ -4,6 +4,7 @@ import { ArrowLeft, Package, ShoppingBag } from 'lucide-react';
 import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 import { supabaseApiRequest } from '../lib/supabaseApi';
 import { getCachedUser } from '../lib/cache';
+import { getMarketplaceListingById } from '../lib/marketplaceDirect';
 import { useI18n } from '../contexts/i18n';
 
 type Order = {
@@ -40,7 +41,7 @@ export default function MyOrders() {
 
       const [listingRows, profileRows] = await Promise.all([
         Promise.all(listingIds.filter(Boolean).map((listingId: string) =>
-          supabaseApiRequest<{ data: any }>(`/api/market/listings/${encodeURIComponent(listingId)}`).then(r => r.data).catch(() => null)
+          getMarketplaceListingById(listingId).catch(() => null)
         )),
         Promise.all(counterpartyIds.filter(Boolean).map((userId: string) =>
           supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(userId)}`).then(r => r.data).catch(() => null)
