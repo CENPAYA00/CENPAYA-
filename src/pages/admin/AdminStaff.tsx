@@ -66,12 +66,12 @@ export default function AdminStaff() {
       const colleagues = usersResult.data?.members || [];
       setTeamMembers(colleagues);
       setStaffMembers(colleagues.filter((user: any) => user.role === 'staff_member' && user.appointment_status === 'active'));
-      setCanAppointViceAdmin(['owner','super_admin'].includes(profileResult.data?.role));
+      setCanAppointViceAdmin(['super_admin'].includes(profileResult.data?.role));
       setCanConfigureViceAdmin(profileResult.data?.role === 'super_admin');
-      setCanManageTasks(['owner','super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_tasks') || profileResult.data?.permissions?.includes('can_supervise_staff'));
-      setCanManageSupportAgents(['owner','super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_support_agents'));
-      setCanManageStaffMembers(['owner','super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_staff'));
-      setCanManageDepartments(['owner','super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_departments'));
+      setCanManageTasks(['super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_tasks') || profileResult.data?.permissions?.includes('can_supervise_staff'));
+      setCanManageSupportAgents(['super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_support_agents'));
+      setCanManageStaffMembers(['super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_staff'));
+      setCanManageDepartments(['super_admin'].includes(profileResult.data?.role) || profileResult.data?.permissions?.includes('can_manage_departments'));
       setTasks(taskResult.data?.tasks || []);
       setOverview(overviewResult.data?.ok ? overviewResult.data.overview : null);
       setDepartments(departmentResult.data?.ok ? departmentResult.data.departments || [] : []);
@@ -422,7 +422,7 @@ function InviteSheet({ onClose, onCreated, members = [], departments = [], allow
             <label className="text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-1 block">Supervisor (optional)</label>
             <select value={supervisorId} onChange={e => setSupervisorId(e.target.value)} className="w-full p-2.5 border border-gray-200 dark:border-darkline rounded-lg bg-gray-50 dark:bg-darkbg text-xs">
               <option value="">No direct supervisor</option>
-              {members.filter((m:any) => (['vice_admin','super_admin','owner'].includes(m.role) || (role==='staff_member' && m.role==='support_agent' && m.permissions?.includes('can_supervise_staff'))) && m.appointment_status !== 'suspended').map((m:any) => <option key={m.id} value={m.id}>@{m.username} · {m.role.replace('_',' ')}</option>)}
+              {members.filter((m:any) => (['vice_admin','super_admin'].includes(m.role) || (role==='staff_member' && m.role==='support_agent' && m.permissions?.includes('can_supervise_staff'))) && m.appointment_status !== 'suspended').map((m:any) => <option key={m.id} value={m.id}>@{m.username} · {m.role.replace('_',' ')}</option>)}
             </select>
           </div>
           <div>
@@ -541,7 +541,7 @@ function EditAppointmentSheet({ invitation, members = [], onClose, onSaved }: an
         <div className="flex items-center justify-between"><h3 className="text-sm font-bold text-navy dark:text-white">Edit appointment</h3><button onClick={onClose}><X size={18}/></button></div>
         <label className="block text-[10px] font-bold text-gray-500">Official title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} className="w-full mt-1 p-2.5 rounded-lg bg-gray-50 dark:bg-darkbg border border-gray-200 dark:border-darkline text-xs"/></label>
         <label className="block text-[10px] font-bold text-gray-500">Department<input value={department} onChange={e=>setDepartment(e.target.value)} maxLength={100} list="team-departments" className="w-full mt-1 p-2.5 rounded-lg bg-gray-50 dark:bg-darkbg border border-gray-200 dark:border-darkline text-xs"/><datalist id="team-departments">{members.map((m:any)=>m.department).filter(Boolean).filter((v:string,i:number,a:string[])=>a.indexOf(v)===i).map((d:string)=><option key={d} value={d}/>)}</datalist></label>
-        <label className="block text-[10px] font-bold text-gray-500">Supervisor<select value={supervisorId} onChange={e=>setSupervisorId(e.target.value)} className="w-full mt-1 p-2.5 rounded-lg bg-gray-50 dark:bg-darkbg border border-gray-200 dark:border-darkline text-xs"><option value="">No direct supervisor</option>{members.filter((m:any)=>(['vice_admin','super_admin','owner'].includes(m.role)||(invitation.role==='staff_member'&&m.role==='support_agent'&&m.permissions?.includes('can_supervise_staff')))&&m.appointment_status!=='suspended').map((m:any)=><option key={m.id} value={m.id}>@{m.username} · {m.role.replace('_',' ')}</option>)}</select></label>
+        <label className="block text-[10px] font-bold text-gray-500">Supervisor<select value={supervisorId} onChange={e=>setSupervisorId(e.target.value)} className="w-full mt-1 p-2.5 rounded-lg bg-gray-50 dark:bg-darkbg border border-gray-200 dark:border-darkline text-xs"><option value="">No direct supervisor</option>{members.filter((m:any)=>(['vice_admin','super_admin'].includes(m.role)||(invitation.role==='staff_member'&&m.role==='support_agent'&&m.permissions?.includes('can_supervise_staff')))&&m.appointment_status!=='suspended').map((m:any)=><option key={m.id} value={m.id}>@{m.username} · {m.role.replace('_',' ')}</option>)}</select></label>
         {error&&<p className="text-xs text-red-600">{error}</p>}
         <button disabled={busy||!title.trim()} onClick={()=>void save()} className="w-full bg-accent text-white rounded-lg py-3 text-xs font-bold disabled:opacity-50">{busy?'Saving...':'Save appointment'}</button>
       </div>
