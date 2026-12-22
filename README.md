@@ -30,7 +30,7 @@ CenPaya is a CEMAC-focused commerce and fintech application.
 
 ## Administration and staff
 
-The application retains owner/super-admin controls, user management, finance, wallets, escrow, payments, permissions, security, audit, support and general staff/team workspace features. The separate engineering department feature has been removed from the active application and API Worker code. General staff, support agents, vice-admin workflows and team chat remain.
+The application has one highest role: Super Admin. The former Owner role is merged into Super Admin; there is no separate higher Owner role. Super Admin retains user management, finance, wallets, escrow, payments, permissions, security, audit, support and general staff/team workspace controls. The separate engineering department feature has been removed from the active application and API Worker code. General staff, support agents, vice-admin workflows and team chat remain.
 
 ## Safety rules
 
