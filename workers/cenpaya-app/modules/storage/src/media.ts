@@ -176,7 +176,7 @@ async function upload(request: Request, env: Env, user: User, url: URL, kind: "c
   const maximum = isImage ? 15 * 1024 * 1024 : 100 * 1024 * 1024;
   if (file.size < 1 || file.size > maximum) return fail("Marketplace media file is too large");
   const key = ["marketplace", user.id, folder.replace("/", "-"), uuid() + "." + extension].join("/");
-  await bucket.put(key, file.stream(), {
+  await putMediaObject(env, bucket, key, file.stream(), {
     httpMetadata: { contentType: mime },
     customMetadata: { ownerId: user.id, folder, purpose: isImage ? "listing_image" : "listing_document", originalName: safeFilename(file.name), mimeType: mime, size: String(file.size) }
   }, mime);
