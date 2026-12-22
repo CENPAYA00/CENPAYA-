@@ -238,7 +238,7 @@ export default function Layout() {
       <nav aria-label="Main navigation" className="fixed bottom-3 left-3 right-3 bg-white/95 dark:bg-[#111d32]/95 backdrop-blur-xl border border-[#e3eaf5] dark:border-[#263955] rounded-[24px] flex justify-around items-center py-2 px-1 z-50 shadow-[0_12px_34px_rgba(8,20,38,0.16)]">
         <NavItem to="/market" icon={<Store size={20} />} label="Market" />
         <NavItem to="/services" icon={<Briefcase size={20} />} label="Freelance" />
-        <NavItem to="/my-orders" icon={<ShoppingBag size={20} />} label="Orders" />
+        <NavItem to="/wallet" icon={<Wallet size={20} />} label="Wallet" />
         <NavItem to="/chat" icon={<MessageCircle size={20} />} label="Chat" badge={unread} />
         <NavItem to="/profile" icon={<User size={20} />} label="Profile" />
       </nav>
