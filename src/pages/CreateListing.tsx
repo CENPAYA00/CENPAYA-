@@ -402,7 +402,7 @@ export default function CreateListing() {
         </div>
 
         <div>
-          <p className="text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-2">Listing videos (optional · maximum 20 minutes each)</p>
+          <p className="text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-2">Listing videos (optional · maximum 3 minutes each)</p>
           <button type="button" onClick={() => videoRef.current?.click()} className="w-full p-3 rounded-xl border-2 border-dashed border-gray-300 dark:border-darkline text-[12px] text-gray-500 flex items-center justify-center gap-2 cursor-pointer">
             Add video
           </button>
