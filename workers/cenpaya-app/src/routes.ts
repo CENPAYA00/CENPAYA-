@@ -1,10 +1,10 @@
-export type AppTarget = "AUTH" | "FINANCIAL" | "CHAT" | "PLATFORM" | "SOCIAL";
+export type AppTarget = "AUTH" | "FINANCIAL" | "CHAT" | "PLATFORM" | "PROFILE";
 const is = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
 
 /**
  * Public routing map for the three-Worker architecture.
- * Social and profile data are stored in Supabase and served through the App Worker's
- * authenticated Supabase SQL adapter. Financial actions are routed to cenpaya-supabase.
+ * Profile data is stored in Supabase and served through the App Worker. Retired social
+ * endpoints are intentionally not routed. Financial actions go to cenpaya-supabase.
  * Chat remains in cenpaya-app because it performs pre-save moderation and
  * offline-recipient push delivery.
  */
@@ -39,21 +39,12 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
   if (is(path, "/api/notifications") || is(path, "/api/push") || is(path, "/internal/notifications") ||
       is(path, "/api/chat") || is(path, "/api/messages")) return "CHAT";
 
-  // Social and profile APIs run in the App Worker with Supabase-backed SQL.
-  // The financial Worker intentionally rejects these non-financial endpoints.
-  if (is(path, "/api/feed") || is(path, "/api/posts") || is(path, "/api/me") ||
-      is(path, "/api/profile") || is(path, "/api/profiles") || is(path, "/api/follows") ||
-      is(path, "/api/follow") || is(path, "/api/social") || is(path, "/api/saved") ||
-      is(path, "/api/app-settings") || path === "/api/countries") return "SOCIAL";
+  // Profile reads remain app services; social APIs are retired.
+  if (is(path, "/api/me") || is(path, "/api/profile") || is(path, "/api/profiles")) return "PROFILE";
 
-  // Social, feed, marketplace, escrow and all other data domains go to Supabase.
-  if (is(path, "/api/v1") || is(path, "/api/ads") ||
-      is(path, "/api/feed") || path === "/api/me/feed-interests" ||
-      path === "/api/posts" || is(path, "/api/me") || is(path, "/api/profile") ||
-      is(path, "/api/profiles") || is(path, "/api/follows") || is(path, "/api/follow") ||
-      is(path, "/api/social") || is(path, "/api/community") || is(path, "/api/saved") ||
-      is(path, "/api/legal") || path === "/api/countries" || is(path, "/api/app-settings") ||
-      is(path, "/api/groups") || path === "/api/reports" || path === "/api/report-reasons" ||
+  // Commerce and application data domains use their owning Supabase-backed service.
+  if (is(path, "/api/legal") || path === "/api/countries" || is(path, "/api/app-settings") ||
+      path === "/api/reports" || path === "/api/report-reasons" ||
       is(path, "/api/support") || path === "/api/staff/profile" || is(path, "/api/staff/tickets") ||
       is(path, "/api/config") || is(path, "/api/market") || is(path, "/api/marketplace") ||
       is(path, "/api/listings") || is(path, "/api/listing") || is(path, "/api/products") ||
