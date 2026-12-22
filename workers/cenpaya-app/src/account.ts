@@ -70,27 +70,6 @@ export async function handleAccountRoutes(request: Request, env: Env, context: R
     return json({ success: true });
   }
 
-  if (path === "/api/me/tagging-settings" && (method === "GET" || method === "PATCH")) {
-    if (!user) return fail("Unauthorized", 401);
-    if (method === "GET") {
-      const row = await env.DB.prepare("SELECT tagging_audience,mentioning_visibility FROM user_privacy_settings WHERE user_id=?").bind(user.id).first<{ tagging_audience: string; mentioning_visibility: string }>();
-      const audience = row?.tagging_audience || "everyone";
-      const mentions = row?.mentioning_visibility || "everyone";
-      return json({ success: true, data: { allow_tagging: audience === "following" ? "followers" : audience, allow_mentioning: mentions === "following" ? "followers" : mentions } });
-    }
-    const b = await body(request); if (!b) return fail("Valid JSON body required");
-    const current = await env.DB.prepare("SELECT tagging_audience,mentioning_visibility FROM user_privacy_settings WHERE user_id=?").bind(user.id).first<{ tagging_audience: string; mentioning_visibility: string }>();
-    const tagging = str(b.allow_tagging, 20) || (current?.tagging_audience === "following" ? "followers" : current?.tagging_audience) || "everyone";
-    const mentioning = str(b.allow_mentioning, 20) || (current?.mentioning_visibility === "following" ? "followers" : current?.mentioning_visibility) || "everyone";
-    const valid = ["everyone", "followers", "nobody"];
-    if (!valid.includes(tagging) || !valid.includes(mentioning)) return fail("Invalid tagging or mentioning preference");
-    const storedTagging = tagging === "followers" ? "following" : tagging;
-    const storedMentioning = mentioning === "followers" ? "following" : mentioning;
-    await env.DB.prepare("INSERT INTO user_privacy_settings(user_id,tagging_audience,mentioning_visibility) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET tagging_audience=excluded.tagging_audience,mentioning_visibility=excluded.mentioning_visibility,updated_at=" + NOW)
-      .bind(user.id, storedTagging, storedMentioning).run();
-    return json({ success: true });
-  }
-
   if (path === "/api/me/notification-preferences" && (method === "GET" || method === "PATCH")) {
     if (!user) return fail("Unauthorized", 401);
     const read = async () => {
@@ -125,16 +104,6 @@ export async function handleAccountRoutes(request: Request, env: Env, context: R
     await env.DB.prepare("INSERT INTO user_profile_details_visibility(user_id,bio,phone,email,joined,occupation,location) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET bio=excluded.bio,phone=excluded.phone,email=excluded.email,joined=excluded.joined,occupation=excluded.occupation,location=excluded.location,updated_at=" + NOW)
       .bind(user.id, next.bio, next.phone, next.email, next.joined, next.occupation, next.location).run();
     return json({ success: true });
-  }
-
-  if (path === "/api/me/following" && method === "GET") {
-    if (!user) return fail("Unauthorized", 401);
-    const rows = await env.DB.prepare(`SELECT u.id,u.username,u.display_name,u.avatar_url,u.is_premium,f.created_at AS followed_at,1 AS is_followed_by_me
-      FROM user_follows f JOIN users u ON u.id=f.following_id
-      WHERE f.follower_id=? AND u.account_status='active' AND u.banned=0 AND u.deleted_at IS NULL
-      AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
-      ORDER BY f.created_at DESC LIMIT 200`).bind(user.id, user.id, user.id).all();
-    return json({ success: true, data: rows.results });
   }
 
   if (path === "/api/me/personal-details" && method === "GET") {
