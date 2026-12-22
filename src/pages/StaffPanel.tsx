@@ -31,10 +31,15 @@ export default function StaffPanel() {
 
       if (['support_agent','super_admin'].includes(teamProfile.role)) {
         const staffProfile = await supabaseApiRequest<{ data: any }>('/api/staff/profile');
-        setProfile({ ...teamProfile, ...staffProfile.data, source: 'supabase' });
+        const permissions = Array.isArray(teamProfile.permissions) ? teamProfile.permissions : [];
+        setProfile({ ...teamProfile, ...staffProfile.data, role: teamProfile.role, permissions, source: 'supabase' });
+        setTasks([]);
+        if (teamProfile.role === 'support_agent' && !permissions.includes('can_manage_tickets')) {
+          setTickets([]);
+          return;
+        }
         const ticketRes = await supabaseApiRequest<{ data: any[] }>(`/api/staff/tickets?scope=${tab}&queue_type=support`);
         setTickets(ticketRes.data || []);
-        setTasks([]);
         return;
       }
       throw new Error('This account does not have a staff workspace role.');
@@ -127,6 +132,18 @@ export default function StaffPanel() {
             </section>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (profile?.role === 'support_agent' && !profile.permissions?.includes('can_manage_tickets')) {
+    return (
+      <div className="pb-24 max-w-4xl mx-auto pt-4">
+        <section className="bg-white dark:bg-darkcard rounded-[16px] shadow-sm p-5 text-center">
+          <Shield size={28} className="mx-auto text-[#b4c0ba] mb-2" />
+          <h2 className="text-[15px] font-bold text-[#0a3d2b] dark:text-white">Support workspace</h2>
+          <p className="text-[12px] text-gray-500 mt-2">Your active appointment does not include ticket-management permission. Ask the Super Admin to assign the required permission.</p>
+        </section>
       </div>
     );
   }
