@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Store, ChevronRight } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
-import { getCachedUser, setCached } from '../lib/cache';
+import { getCachedUser } from '../lib/cache';
 import { useI18n } from '../contexts/i18n';
 import ProfileHeader from '../components/ProfileHeader';
 import { loadProfileData, uploadProfileMedia } from '../lib/profileApi';
@@ -59,7 +59,6 @@ export default function Profile() {
     try {
       const url = await uploadProfileMedia(user.id, file, kind);
       setUser((c: any) => ({ ...c, [kind === 'avatar' ? 'avatar_url' : 'cover_url']: url }));
-      setCached('home_posts', null);
     } catch (e: any) {
       console.error('[Profile] uploadImage failed:', e);
       const message =
