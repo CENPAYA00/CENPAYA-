@@ -6,6 +6,7 @@ import { getCachedUser } from '../lib/cache';
 import { supabase } from '../lib/supabase';
 import { createMarketplaceListing, createMarketplaceListingPackage, getListingCategories } from '../lib/marketplaceDirect';
 import { compressImage } from '../utils/compressImage';
+import { validateListingVideo } from '../utils/listingVideo';
 import { useI18n } from '../contexts/i18n';
 import Select from '../components/Select';
 
@@ -14,6 +15,7 @@ export default function CreateService() {
   const { t } = useI18n();
   const imageRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
@@ -28,6 +30,7 @@ export default function CreateService() {
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [docs, setDocs] = useState<File[]>([]);
+  const [videoFiles, setVideoFiles] = useState<File[]>([]);
   const [price, setPrice] = useState('');
   const [priceMin, setPriceMin] = useState('');
   const [priceMax, setPriceMax] = useState('');
@@ -136,6 +139,28 @@ export default function CreateService() {
         revisions: Number(packageRevisions) || 0,
         features: [],
       });
+      if (videoFiles.length) {
+        const videoIds: string[] = [];
+        for (const videoFile of videoFiles.slice(0, 5)) {
+          await validateListingVideo(videoFile);
+          const intent = await supabaseApiRequest<{ data: { video_id: string; upload_url: string; method: string; headers: Record<string, string> } }>('/api/video-assets/upload-intent', {
+            method: 'POST', body: JSON.stringify({ purpose: 'listing', related_id: result.id, mime_type: videoFile.type, size_bytes: videoFile.size, filename: videoFile.name }),
+          });
+          const uploaded = await fetch(intent.data.upload_url, { method: intent.data.method, headers: intent.data.headers, body: videoFile });
+          if (!uploaded.ok) throw new Error('A service video could not be uploaded.');
+          await supabaseApiRequest(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/complete`, { method: 'POST', body: JSON.stringify({}) });
+          let ready = false;
+          for (let attempt = 0; attempt < 120; attempt++) {
+            await new Promise(resolve => window.setTimeout(resolve, 3000));
+            const status = await supabaseApiRequest<{ data: { status: string } }>(`/api/video-assets/${encodeURIComponent(intent.data.video_id)}/status`);
+            if (status.data.status === 'ready') { ready = true; break; }
+            if (status.data.status === 'failed') throw new Error('A service video failed processing.');
+          }
+          if (!ready) throw new Error('Service video processing is taking longer than expected.');
+          videoIds.push(intent.data.video_id);
+        }
+        await supabaseApiRequest(`/api/market/listings/${encodeURIComponent(result.id)}/videos`, { method: 'POST', body: JSON.stringify({ video_ids: videoIds }) });
+      }
       alert('Service and package published!');
       navigate(boostAfterPublish ? `/boosted?type=listing&id=${encodeURIComponent(result.id)}` : `/service/${result.id}`);
     } catch (e: any) {
@@ -220,6 +245,23 @@ export default function CreateService() {
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => e.target.files && handleImagePick(e.target.files)}
         />
 
+        <div className="mb-3">
+          <label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-2">Service videos (optional · maximum 20 minutes each)</label>
+          <button type="button" onClick={() => videoRef.current?.click()} className="w-full p-3 rounded-lg border-2 border-dashed border-gray-300 dark:border-darkline text-[11px] text-gray-500 flex items-center justify-center gap-2">
+            <Upload size={13} /> Add service video
+          </button>
+          <input ref={videoRef} type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska" multiple className="hidden" onChange={e => {
+            const selected = Array.from(e.target.files || []);
+            setVideoFiles(prev => [...prev, ...selected].slice(0, 5));
+            if (videoRef.current) videoRef.current.value = '';
+          }} />
+          {videoFiles.map((file, i) => (
+            <div key={i} className="flex items-center gap-2 mt-2 p-2 rounded-lg bg-gray-50 dark:bg-darkbg">
+              <span className="flex-1 text-[11px] truncate">{file.name}</span>
+              <button type="button" onClick={() => setVideoFiles(prev => prev.filter((_, index) => index !== i))} className="text-red-500"><X size={12} /></button>
+            </div>
+          ))}
+        </div>
         <label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-1 flex items-center gap-1">
           <FileText size={11} /> Documents (optional)
         </label>
