@@ -8,6 +8,7 @@ export default function SuperAdminDashboard() {
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalListings: 0,
+    totalServices: 0,
     totalOrders: 0,
     platformGains: 0,
   });
@@ -17,10 +18,11 @@ export default function SuperAdminDashboard() {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const result = await supabaseWorkerRequest<{ data: { total_users: number; total_listings: number; total_orders: number; platform_gains: number; money_circulation: any } }>('/api/v1/admin/overview');
+        const result = await supabaseWorkerRequest<{ data: { total_users: number; total_listings: number; total_services: number; total_orders: number; platform_gains: number; money_circulation: any } }>('/api/v1/admin/overview');
         setStats({
           totalUsers: result.data.total_users || 0,
           totalListings: result.data.total_listings || 0,
+          totalServices: result.data.total_services || 0,
           totalOrders: result.data.total_orders || 0,
           platformGains: result.data.platform_gains || 0,
         });
@@ -46,8 +48,12 @@ export default function SuperAdminDashboard() {
           <p className="text-[24px] font-bold text-[#0a3d2b] dark:text-white mt-1">{stats.totalUsers}</p>
         </div>
         <div className="bg-white dark:bg-darkcard p-4 rounded-[14px] shadow-[0_1px_4px_rgba(10,61,43,0.08)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6f8077]">Active Listings</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6f8077]">Active Product Listings</p>
           <p className="text-[24px] font-bold text-[#0a3d2b] dark:text-white mt-1">{stats.totalListings}</p>
+        </div>
+        <div className="bg-white dark:bg-darkcard p-4 rounded-[14px] shadow-[0_1px_4px_rgba(10,61,43,0.08)]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6f8077]">Active Freelance Services</p>
+          <p className="text-[24px] font-bold text-[#0a3d2b] dark:text-white mt-1">{stats.totalServices}</p>
         </div>
         <div className="bg-white dark:bg-darkcard p-4 rounded-[14px] shadow-[0_1px_4px_rgba(10,61,43,0.08)]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6f8077]">Total Orders</p>
