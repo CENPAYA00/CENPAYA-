@@ -7,7 +7,9 @@ export async function searchMarket(type: MarketType, query = '', limit = 50) {
   let request = supabase
     .from('listings')
     .select('*')
-    .eq('listing_type', type)
+    type === 'product'
+    ? request.in('listing_type', ['physical', 'digital'])
+    : request.eq('listing_type', 'service')
     .eq('status', 'active')
     .is('removed_at', null)
     .order('created_at', { ascending: false })
@@ -18,7 +20,27 @@ export async function searchMarket(type: MarketType, query = '', limit = 50) {
 
   const { data, error } = await request;
   if (error) throw new Error(error.message);
-  return (data ?? []) as any[];
+  return (data ?? []).map((row: any) => {
+    const parseArray = (value: unknown): any[] => {
+      if (Array.isArray(value)) return value;
+      if (typeof value === 'string') {
+        try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; }
+        catch { return value ? [value] : []; }
+      }
+      return [];
+    };
+    return {
+      ...row,
+      price: row.price ?? row.price_amount ?? 0,
+      price_amount: row.price ?? row.price_amount ?? 0,
+      images: parseArray(row.images_json ?? row.images ?? row.image_url),
+      documents: parseArray(row.documents_json ?? row.documents),
+      category: row.category ?? row.category_label ?? null,
+      location_city: row.location_city ?? row.city ?? null,
+      location_region: row.location_region ?? row.region ?? null,
+      currency_code: row.currency_code || 'XAF',
+    };
+  });
 }
 
 /** Attach public seller profiles to cards without exposing private user-table reads. */
