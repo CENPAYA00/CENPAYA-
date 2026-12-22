@@ -83,7 +83,7 @@ export default function Layout() {
         const result = await supabaseApiRequest<{ user: any }>('/api/me');
         const user = result.user;
         if (user && active) {
-          let role = user.role || '';
+          let role = user.role === 'super_admin' ? 'super_admin' : '';
           // The authenticated profile is authoritative for the Super Admin role.
           // Appointed team roles must come from the active workspace appointment,
           // not from a stale client-side role or a locally cached value.
