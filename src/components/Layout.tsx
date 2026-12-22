@@ -217,9 +217,10 @@ export default function Layout() {
               onClick={goToPanel}
               aria-label={staffRole === 'super_admin' ? 'Switch to Super Admin panel' : staffRole === 'vice_admin' ? 'Switch to vice admin panel' : staffRole === 'support_agent' ? 'Switch to support panel' : 'Switch to staff panel'}
               title={staffRole === 'super_admin' ? 'Open Super Admin panel' : staffRole === 'vice_admin' ? 'Open vice admin panel' : staffRole === 'support_agent' ? 'Open support panel' : 'Open staff panel'}
-              className="text-white/90 relative p-2 rounded-xl hover:bg-white/10"
+              className="text-white relative px-3 py-2 rounded-xl hover:bg-white/10 border border-white/35 flex items-center gap-1.5"
             >
-              <Shield size={20} />
+              <Shield size={18} />
+              <span className="text-[11px] font-bold">Switch</span>
               {staffBadge > 0 && <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[9px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center">{staffBadge > 9 ? '9+' : staffBadge}</span>}
             </button>
           )}
