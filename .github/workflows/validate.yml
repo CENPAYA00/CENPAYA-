@@ -19,4 +19,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run dup-check
+      - name: Deploy frontend to Cloudflare Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: \${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=cenpaya --branch=main
 
