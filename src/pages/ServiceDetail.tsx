@@ -253,7 +253,6 @@ useEffect(() => {
         <ImageViewer images={images} startIndex={viewerStart} onClose={() => setViewerOpen(false)} />
       )}
 
->
     </div>
   );
 }
