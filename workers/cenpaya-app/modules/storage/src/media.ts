@@ -180,58 +180,6 @@ export async function hydrateUserMedia(env: Env, origin: string, rows: Array<Rec
   })));
 }
 
-export async function hydratePosts(env: Env, origin: string, rows: Array<Record<string, unknown>>): Promise<Array<Record<string, unknown>>> {
-  if (!rows.length) return rows;
-  const ids = rows.map(row => String(row.id || "")).filter(Boolean);
-  if (!ids.length) return rows;
-  const placeholders = ids.map(() => "?").join(",");
-  const [mediaResult, tagResult, documentResult] = await Promise.all([
-    env.DB.prepare("SELECT id,post_id,media_type,r2_object_key,mime_type,file_size_bytes,width,height,duration_seconds,alt_text,position FROM post_media WHERE post_id IN (" + placeholders + ") ORDER BY post_id,position").bind(...ids).all<Record<string, unknown>>(),
-    env.DB.prepare("SELECT t.post_id,u.id,u.username,u.display_name,u.avatar_url FROM post_tagged_users t JOIN users u ON u.id=t.tagged_user_id WHERE t.post_id IN (" + placeholders + ") AND u.account_status='active' AND u.banned=0 AND u.deleted_at IS NULL ORDER BY t.created_at").bind(...ids).all<Record<string, unknown>>(),
-    env.DB.prepare("SELECT id,post_id,original_name,mime_type,file_size_bytes,r2_object_key,created_at FROM post_attachments WHERE post_id IN (" + placeholders + ") ORDER BY post_id,created_at").bind(...ids).all<Record<string, unknown>>()
-  ]);
-  const mediaByPost = new Map<string, Array<Record<string, unknown>>>();
-  for (const item of mediaResult.results) {
-    const postId = String(item.post_id);
-    const { r2_object_key, ...metadata } = item;
-    const signedUrl = await signMediaUrl(env, origin, String(r2_object_key));
-    const values = mediaByPost.get(postId) || [];
-    values.push({ ...metadata, url: signedUrl });
-    mediaByPost.set(postId, values);
-  }
-  const documentsByPost = new Map<string, Array<Record<string, unknown>>>();
-  for(const item of documentResult.results){
-    const postId=String(item.post_id),key=String(item.r2_object_key),signedUrl=await signMediaUrl(env,origin,key);
-    const values=documentsByPost.get(postId)||[];
-    values.push({id:item.id,name:item.original_name,mime_type:item.mime_type,size:item.file_size_bytes,url:signedUrl});
-    documentsByPost.set(postId,values);
-  }
-  const tagsByPost = new Map<string, Array<Record<string, unknown>>>();
-  for (const tag of tagResult.results) {
-    const postId = String(tag.post_id);
-    const { post_id, ...taggedUser } = tag;
-    const values = tagsByPost.get(postId) || [];
-    values.push(taggedUser);
-    tagsByPost.set(postId, values);
-  }
-  return Promise.all(rows.map(async row => {
-    const media = mediaByPost.get(String(row.id)) || [];
-    const urls = media.map(item => item.url).filter((value): value is string => typeof value === "string" && value.length > 0);
-    const backgroundId = typeof row.background_id === "string" ? row.background_id : null;
-    return {
-      ...row,
-      avatar_url: await resolveMediaUrl(row.avatar_url, env, origin),
-      post_type: backgroundId && row.post_type === "text" ? "colored" : row.post_type,
-      bg_color: backgroundId,
-      media,
-      media_urls: urls,
-      documents: documentsByPost.get(String(row.id)) || [],
-      image_url: urls.length ? urls.join(",") : (typeof row.image_url === "string" ? row.image_url : ""),
-      tagged_users: tagsByPost.get(String(row.id)) || []
-    };
-  }));
-}
-
 export async function handleMediaRoutes(request: Request, env: Env, context: RouteContext): Promise<Response | null> {
   const { url, path, method, user } = context;
   if (path === "/api/me/media" && method === "POST") {
