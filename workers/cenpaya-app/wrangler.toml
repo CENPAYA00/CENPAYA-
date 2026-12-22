@@ -41,6 +41,5 @@ binding = "AI"
 # id = "<EXISTING_KV_NAMESPACE_ID>"
 
 [triggers]
-# Preserves the existing four-hour social maintenance schedule and runs
-# platform queues through the same consolidated application Worker.
+# Runs platform maintenance queues through the consolidated application Worker every four hours.
 crons = ["0 */4 * * *"]
