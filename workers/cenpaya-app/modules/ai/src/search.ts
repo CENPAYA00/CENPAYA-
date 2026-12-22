@@ -1,6 +1,6 @@
 import type { Env } from "./types.js";
 import { digest, cacheGet, cachePut } from "./security.js";
-import { hydratePosts, resolveMediaUrl } from "./media.js";
+import { resolveMediaUrl } from "./media.js";
 
 type SearchHit = {
   id: string; kind: string; title: string; subtitle: string; cover: string | null;
@@ -30,42 +30,19 @@ function relevanceSql(columns:string[],terms:string[],weight:number):{sql:string
 
 async function fallbackSearch(env:Env,url:URL,q:string,kind:string,limit:number,viewerId:string|null):Promise<SearchHit[]>{
   if(kind==="all"){
-    const [posts,listings,services]=await Promise.all([
-      fallbackSearch(env,url,q,"home",limit,viewerId),
+    const [listings,services]=await Promise.all([
       fallbackSearch(env,url,q,"market",limit,viewerId),
       fallbackSearch(env,url,q,"services",limit,viewerId),
     ]);
-    return [...posts,...listings,...services].slice(0,limit);
+    return [...listings,...services].slice(0,limit);
   }
   const term="%"+q.toLowerCase().replace(/[%_]/g,"")+"%",results:SearchHit[]=[];
-  if(kind==="home"){
-    const terms=searchTopics(q),postScore=relevanceSql(["COALESCE(p.content,'')","COALESCE(u.username,'')","COALESCE(u.display_name,'')"],terms,3);
-    const tokenMatch=terms.length?` OR ${terms.map(()=>"(instr(lower(COALESCE(p.content,'')||' '||COALESCE(u.username,'')||' '||COALESCE(u.display_name,'')),?)>0)").join(" OR ")}`:"";
-    const rows=await env.DB.prepare(`SELECT p.*,u.username,u.display_name,u.avatar_url,u.is_demo,
-      (CASE WHEN lower(COALESCE(p.content,'')) LIKE ? THEN 12 ELSE 0 END+
-       CASE WHEN lower(COALESCE(u.username,'')) LIKE ? THEN 8 ELSE 0 END+
-       CASE WHEN lower(COALESCE(u.display_name,'')) LIKE ? THEN 6 ELSE 0 END+
-       ${postScore.sql}) AS relevance_score
-      FROM posts p JOIN users u ON u.id=p.author_id
-      WHERE p.status='published' AND p.deleted_at IS NULL AND p.visibility='public'
-      AND u.account_status='active' AND u.banned=0 AND u.deleted_at IS NULL
-      AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?)))
-      AND (lower(COALESCE(p.content,'')) LIKE ? OR lower(COALESCE(u.username,'')) LIKE ? OR lower(COALESCE(u.display_name,'')) LIKE ?${tokenMatch})
-      ORDER BY relevance_score DESC,COALESCE(p.published_at,p.created_at) DESC LIMIT ?`)
-      .bind(term,term,term,...postScore.binds,viewerId,viewerId,viewerId,term,term,term,...terms,limit).all<Record<string,unknown>>();
-    const posts=await hydratePosts(env,url.origin,rows.results);
-    for(const post of posts){
-      const content=firstString(post.content,"Post");
-      const image=firstString(typeof post.image_url==="string"?post.image_url.split(",")[0]:"");
-      results.push({id:String(post.id),kind:"post",title:content.slice(0,100),subtitle:firstString(post.username?"@"+String(post.username):"",post.display_name),cover:image||null,meta:post.created_at?new Date(String(post.created_at)).toLocaleDateString():"",is_demo:post.is_demo===true||post.is_demo===1,score:null,snippet:content.slice(0,320)});
-    }
-  }else{
+  {
     const listingType=kind==="services"?"service":"product";
     const terms=searchTopics(q),listingScore=relevanceSql(["COALESCE(l.title,'')","COALESCE(l.description,'')","COALESCE(u.username,'')"],terms,2);
     const tokenMatch=terms.length?` OR ${terms.map(()=>"(instr(lower(COALESCE(l.title,'')||' '||COALESCE(l.description,'')||' '||COALESCE(u.username,'')),?)>0)").join(" OR ")}`:"";
     const rows=await env.DB.prepare(`SELECT l.id AS listing_id,l.title AS product_title,l.description,l.price_amount,l.currency_code,l.listing_type,l.images_json,l.city,l.country_code,
       COALESCE(l.published_at,l.created_at) AS published_date,u.username AS merchant_name,l.is_demo AS is_demo,
-      CASE WHEN EXISTS(SELECT 1 FROM user_follows f WHERE f.follower_id=? AND f.following_id=l.seller_id) THEN 18 ELSE 0 END AS relationship_score,
       COALESCE((SELECT SUM(i.score) FROM user_interest_signals i WHERE i.user_id=? AND i.score>0 AND instr(lower(l.title||' '||COALESCE(l.description,'')),i.topic_key)>0),0) AS interest_score,
       (CASE WHEN lower(COALESCE(l.title,'')) LIKE ? THEN 18 ELSE 0 END+
        CASE WHEN lower(COALESCE(l.description,'')) LIKE ? THEN 9 ELSE 0 END+
@@ -77,8 +54,8 @@ async function fallbackSearch(env:Env,url:URL,q:string,kind:string,limit:number,
       AND (l.hide_from_friends=0 OR ? IS NULL OR NOT EXISTS(SELECT 1 FROM friendships fr WHERE (fr.user_a_id=? AND fr.user_b_id=l.seller_id) OR (fr.user_a_id=l.seller_id AND fr.user_b_id=?)))
       AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?)))
       AND (lower(COALESCE(l.title,'')) LIKE ? OR lower(COALESCE(l.description,'')) LIKE ? OR lower(COALESCE(u.username,'')) LIKE ?${tokenMatch})
-      ORDER BY relevance_score DESC,(l.boosted_until IS NOT NULL AND l.boosted_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')) DESC,(relationship_score+interest_score) DESC,COALESCE(l.published_at,l.created_at) DESC LIMIT ?`)
-      .bind(viewerId,viewerId,term,term,term,...listingScore.binds,listingType,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,term,term,term,...terms,limit).all<Record<string,unknown>>();
+      ORDER BY relevance_score DESC,(l.boosted_until IS NOT NULL AND l.boosted_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')) DESC,interest_score DESC,COALESCE(l.published_at,l.created_at) DESC LIMIT ?`)
+      .bind(viewerId,term,term,term,...listingScore.binds,listingType,viewerId,viewerId,viewerId,viewerId,viewerId,term,term,term,...terms,limit).all<Record<string,unknown>>();
     for(const row of rows.results){
       let keys:string[]=[];
       if(typeof row.images_json==="string"){try{const parsed:unknown=JSON.parse(row.images_json);if(Array.isArray(parsed))keys=parsed.filter((value):value is string=>typeof value==="string");}catch{}}
@@ -98,7 +75,7 @@ export async function handleSearchRoute(request:Request,env:Env,viewerId:string|
   const url=new URL(request.url);
   if(url.pathname.replace(/\/$/,"")!=="/api/search"||request.method.toUpperCase()!=="GET")return null;
   const q=str(url.searchParams.get("q"),200),requestedKind=str(url.searchParams.get("type"),20)||"all";
-  const kind=["all","home","market","services"].includes(requestedKind)?requestedKind:"all";
+  const kind=["all","market","services"].includes(requestedKind)?requestedKind:"all";
   const limit=Math.min(Math.max(Number(url.searchParams.get("limit")||30),1),50);
   if(!q)return json({success:true,data:[]});
   if(viewerId){
@@ -137,8 +114,8 @@ export async function handleSearchRoute(request:Request,env:Env,viewerId:string|
   const normalized:SearchHit[]=rawResults.map((rawItem:unknown)=>{
     const item=asRecord(rawItem),metadata=asRecord(item.metadata??item.attributes??item.meta??item._source);
     const content=firstString(item.content,item.text,item.snippet,metadata.content);
-    const rawKind=firstString(metadata.kind,metadata.entity_type,metadata.type,"post").toLowerCase();
-    const entityKind=rawKind.includes("service")?"service":rawKind.includes("listing")||rawKind.includes("product")||rawKind.includes("marketplace")?"listing":rawKind.includes("post")?"post":rawKind;
+    const rawKind=firstString(metadata.kind,metadata.entity_type,metadata.type,"listing").toLowerCase();
+    const entityKind=rawKind.includes("service")?"service":rawKind.includes("listing")||rawKind.includes("product")||rawKind.includes("marketplace")?"listing":rawKind.includes("post")?"unsupported":rawKind;
     const cover=firstString(metadata.cover_url,metadata.image_url,metadata.thumbnail_url)||null;
     return {
       id:firstString(metadata.id,metadata.entity_id,item.id,item._id),kind:entityKind,
@@ -148,7 +125,6 @@ export async function handleSearchRoute(request:Request,env:Env,viewerId:string|
       score:item.score??item._score??null,snippet:content.slice(0,320),
     };
   }).filter(item=>item.id.length>0&&(
-    (kind==="home"&&item.kind==="post")||
     (kind==="market"&&item.kind==="listing")||
     (kind==="services"&&item.kind==="service")
   ));
@@ -157,20 +133,7 @@ export async function handleSearchRoute(request:Request,env:Env,viewerId:string|
   const placeholders=ids.map(()=>"?").join(",");
   let verified:SearchHit[]=[];
   const hitMap=new Map(normalized.map(item=>[item.id,item]));
-  if(kind==="post"||kind==="home"){
-    const rows=await env.DB.prepare(`SELECT p.id,p.content,p.post_type,p.created_at,p.author_id,u.username,u.display_name,u.avatar_url
-      FROM posts p JOIN users u ON u.id=p.author_id
-      WHERE p.id IN (${placeholders}) AND p.status='published' AND p.deleted_at IS NULL AND p.visibility='public'
-      AND u.account_status='active' AND u.banned=0 AND u.deleted_at IS NULL
-      AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?)))`).bind(...ids,viewerId,viewerId,viewerId).all();
-    verified=(rows.results as Array<Record<string,unknown>>).map(row=>{
-      const hit=hitMap.get(String(row.id)),content=firstString(row.content,hit?.title,"Post");
-      return {id:String(row.id),kind:"post",title:content.slice(0,100),
-        subtitle:firstString(row.username?"@"+String(row.username):"",hit?.subtitle),cover:hit?.cover??null,
-        meta:row.created_at?new Date(String(row.created_at)).toLocaleDateString():"",
-        is_demo:hit?.is_demo??false,score:hit?.score??null,snippet:hit?.snippet??""};
-    });
-  }else{
+  {
     const rows=await env.DB.prepare(`SELECT s.* FROM public_marketplace_search s
       JOIN marketplace_listings l ON l.id=s.listing_id JOIN users u ON u.id=l.seller_id
       WHERE s.listing_id IN (${placeholders}) AND l.status='active' AND l.deleted_at IS NULL
