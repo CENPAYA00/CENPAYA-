@@ -7,6 +7,7 @@ import { supabaseWorkerRequest } from '../lib/supabaseWorkerApi';
 export default function StaffLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const location = useLocation();
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [workspaceRole, setWorkspaceRole] = useState('');
@@ -96,6 +97,28 @@ export default function StaffLayout() {
 
   const visibleTabs = tabs;
 
+  // Route-level checks mirror the navigation permissions. Hiding a tab alone
+  // is not access control; direct URL navigation must be denied as well.
+  const pathname = location.pathname;
+  const isTicketThread = /^\\/staff\\/tickets\\/[0-9a-f-]{36}$/i.test(pathname);
+  const canOpenPath = workspaceRole === 'super_admin'
+    ? pathname === '/staff/team'
+    : workspaceRole === 'vice_admin'
+      ? pathname === '/vice-admin' ||
+        pathname === '/staff/team' ||
+        (pathname === '/staff/tasks' && workspacePermissions.includes('can_manage_tasks')) ||
+        (pathname === '/staff/management' && ['can_manage_staff', 'can_manage_support_agents'].some(p => workspacePermissions.includes(p))) ||
+        (pathname === '/staff/reports' && workspacePermissions.includes('can_review_reports'))
+      : workspaceRole === 'support_agent'
+        ? pathname === '/staff' ||
+          pathname === '/staff/team' ||
+          (pathname === '/staff/tasks' && workspacePermissions.includes('can_supervise_staff')) ||
+          (pathname === '/staff/reports' && workspacePermissions.includes('can_review_reports')) ||
+          isTicketThread
+        : workspaceRole === 'staff_member'
+          ? pathname === '/staff' || pathname === '/staff/team'
+          : false;
+
   // Hide navigation is not a security boundary: enforce the same role/permission
   // policy for direct URLs before rendering any staff workspace route.
   const path = location.pathname;
@@ -123,6 +146,18 @@ export default function StaffLayout() {
   }
 
   if (!authorized) return null;
+
+  if (!canOpenPath) {
+    return (
+      <div className="min-h-screen bg-offwhite dark:bg-darkbg flex items-center justify-center px-5">
+        <div className="max-w-sm rounded-2xl bg-white dark:bg-darkcard p-5 text-center shadow-sm">
+          <h2 className="text-base font-bold text-navy dark:text-white">This panel section is not assigned to your role</h2>
+          <p className="text-xs text-gray-500 mt-2">Your active appointment does not include access to this section.</p>
+          <button onClick={() => navigate('/home')} className="mt-4 rounded-lg bg-accent px-4 py-2 text-xs font-bold text-white">Back to app</button>
+        </div>
+      </div>
+    );
+  }
   if (!routeAllowed) return <Navigate to={isViceAdmin ? '/vice-admin' : '/staff'} replace />;
 
   return (
