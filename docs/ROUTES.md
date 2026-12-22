@@ -19,6 +19,6 @@ Social feed/posts, comments/reactions, follows, Reels, social saved folders, cou
 - Supabase PostgreSQL remains the only application database. Cloudflare KV/R2, Workers AI, Gemini and Redis are supporting infrastructure only.
 - `cenpaya-supabase` is the sole authority for wallet balances, ledger entries, payment authorization, subscription payments, referral monetary rewards/withdrawals, boost charges/campaigns and escrow settlement.
 - `cenpaya-app` may orchestrate marketplace orders and escrow requests, but it must call Financial for all monetary state transitions. It must never mutate balances or settle funds itself.
-- Tigris is primary video storage and Backblaze B2 is backup. The 180-second upload limit remains enforced by the application media pipeline.
+- R2 (`cenpaya-media`) is primary video storage and Tigris is the backup. Only marketplace and freelance listing videos are supported, with a 20-minute maximum enforced by the application media pipeline.
 - App background jobs run from the consolidated App Worker; database/financial maintenance remains on the Financial Worker schedule.
 - Internal service bindings are used for Auth and Financial calls. Public clients cannot supply trusted internal headers.
