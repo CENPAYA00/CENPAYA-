@@ -31,7 +31,7 @@ export function selectAppTarget(rawPath: string, rawMethod: string): AppTarget |
   // App-owned media and AI capabilities must precede broad /api/me and /api/chat matches.
   if (path === "/api/chat/media" || is(path, "/api/chat/videos") ||
       is(path, "/api/media") || is(path, "/api/videos") || is(path, "/api/video-assets") ||
-      path === "/api/reels" || path === "/api/posts/media" || path === "/api/me/media" ||
+      path === "/api/me/media" ||
       path === "/api/market/media" || is(path, "/api/ai") || path === "/api/search" ||
       /^\/api\/market\/listings\/[^/]+\/ai-indicator$/.test(path)) return "PLATFORM";
 
