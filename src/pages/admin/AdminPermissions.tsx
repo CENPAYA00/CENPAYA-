@@ -132,7 +132,7 @@ export default function AdminPermissions() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[12px] font-bold text-navy dark:text-white truncate">@{s.username}</p>
-              <p className="text-[10px] text-gray-500 uppercase tracking-wider">{s.role === 'super_admin' ? 'Admin' : s.role === 'vice_admin' ? 'Vice Admin' : s.role}</p>
+              <p className="text-[10px] text-gray-500 uppercase tracking-wider">{s.role === 'super_admin' ? 'Super Admin' : s.role === 'vice_admin' ? 'Vice Admin' : s.role}</p>
             </div>
 
             {['support_agent','staff_member'].includes(s.role) && (
@@ -148,11 +148,6 @@ export default function AdminPermissions() {
             {s.role === 'super_admin' && (
               <span className="text-[9px] font-bold bg-navy text-white px-2 py-1 rounded-full uppercase">
                 Super Admin
-              </span>
-            )}
-            {s.role === 'super_admin' && (
-              <span className="text-[9px] font-bold bg-accent text-white px-2 py-1 rounded-full uppercase">
-                Super
               </span>
             )}
           </div>
