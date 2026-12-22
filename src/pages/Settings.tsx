@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Moon, Sun, Languages, Lock, User, Eye, Tag,
+  ArrowLeft, Moon, Sun, Languages, Lock, User, Eye,
   Ban, Shield, FileText, Bell, Search, ChevronRight, LogOut, Flag,
-  Activity, UserX
+  UserX
 } from 'lucide-react';
 import { supabaseLogout } from '../lib/supabaseApi';
 import { useI18n } from '../contexts/i18n';
@@ -28,7 +28,6 @@ export default function Settings() {
         { icon: <User size={16} />, label: 'Personal details', sub: 'Name, phone, location, occupation', path: '/settings/personal' },
         { icon: <Lock size={16} />, label: 'Password & security', sub: 'Change password, sessions', path: '/settings/security' },
         { icon: <Shield size={16} />, label: 'Verification', sub: 'Email and phone verification', path: '/settings/verification' },
-        { icon: <Activity size={16} />, label: 'Activity log', sub: 'Your recent actions', path: '/activity' },
         { icon: <UserX size={16} />, label: 'Account management', sub: 'Deactivate or delete account', path: '/settings/account' },
       ],
     },
@@ -37,9 +36,7 @@ export default function Settings() {
       items: [
         { icon: <Lock size={16} />, label: 'Profile locking', sub: 'Public or followers only', path: '/settings/privacy' },
         { icon: <Eye size={16} />, label: 'Profile details', sub: 'Who can see your info', path: '/settings/details' },
-        { icon: <Tag size={16} />, label: 'Profile and tagging', sub: 'Who can tag you', path: '/settings/tagging' },
         { icon: <Ban size={16} />, label: 'Blocking', sub: 'Manage blocked users', path: '/settings/blocking' },
-        { icon: <Activity size={16} />, label: 'Feed preferences', sub: 'Manage topics and recommendations', path: '/settings/feed' },
       ],
     },
     {
