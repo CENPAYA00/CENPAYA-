@@ -59,8 +59,8 @@ export default function ServiceOrder() {
         setPkg(selectedPackage);
         setWalletBalance(walletBalance?.available_funds || 0);
 
-        if (svcRes.data?.seller_id) {
-          const { data: s } = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(svcRes.data.seller_id)}`);
+        if (serviceRow?.seller_id) {
+          const { data: s } = await supabaseApiRequest<{ data: any }>(`/api/profiles/${encodeURIComponent(serviceRow.seller_id)}`);
           setSeller(s);
         }
       } else if (id) {
