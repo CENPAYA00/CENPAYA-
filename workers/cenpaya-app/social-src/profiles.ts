@@ -82,10 +82,6 @@ export async function handleProfileRoutes(request:Request,env:Env,context:RouteC
     const profile=await loadOwnProfile(env,url,user.id);
     return json({success:true,user:profile});
   }
-  if(path==="/api/app-settings/video_posts_enabled"&&method==="GET"){
-    const setting=await env.DB.prepare("SELECT enabled FROM feature_flags WHERE key='video_posts'").first<{enabled:number}>();
-    return json({value:setting?.enabled ? "true" : "false"});
-  }
   if(path==="/api/profiles/search"&&method==="GET"){
     if(!user)return fail("Unauthorized",401);
     const q=str(url.searchParams.get("q"),60).replace(/[%_]/g,"").trim();
