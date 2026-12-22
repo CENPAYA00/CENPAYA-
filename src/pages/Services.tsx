@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { searchMarket } from '../lib/marketCatalog';
+import { searchMarket, hydrateMarketSellers } from '../lib/marketCatalog';
 import { useNavigate } from 'react-router-dom';
 import { Search, Briefcase, Zap, Plus, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
@@ -15,7 +15,7 @@ export default function Services() {
     const load = async () => {
       try {
         const rows = await searchMarket('service');
-        setServices((rows || []).map((row: any) => ({
+        const normalizedRows = (rows || []).map((row: any) => ({
           ...row,
           id: row.listing_id || row.id,
           title: row.product_title || row.title || 'Untitled',
@@ -29,7 +29,8 @@ export default function Services() {
           ai_text_classification: row.ai_text_classification,
           ai_media_classification: row.ai_media_classification,
           ai_video_classification: row.ai_video_classification,
-        })));
+        }));
+        setServices(await hydrateMarketSellers(normalizedRows));
       } catch (err: any) {
         console.error('Services load error', err);
         setError(err?.message || 'Could not load services');
@@ -132,6 +133,23 @@ export default function Services() {
                     <p className="text-[15px] font-black text-[#12935a] mt-1">
                       From {Number(s.starting_price || 0).toLocaleString()} XAF
                     </p>
+                    {s.seller_id && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/seller/${s.seller_id}`)}
+                        className="mt-2 flex items-center gap-2 text-left min-w-0"
+                        aria-label={`View freelancer ${s.seller?.username || 'profile'}`}
+                      >
+                        <span className="w-7 h-7 rounded-full overflow-hidden bg-[#eaf6ef] text-[#12935a] flex items-center justify-center text-[11px] font-bold shrink-0">
+                          {s.seller?.avatar_url
+                            ? <img src={s.seller.avatar_url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                            : (s.seller?.username?.[0]?.toUpperCase() || 'U')}
+                        </span>
+                        <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 truncate">
+                          {s.seller?.username ? `@${s.seller.username}` : 'View freelancer profile'}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
