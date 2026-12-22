@@ -246,7 +246,7 @@ export default function CreateService() {
         />
 
         <div className="mb-3">
-          <label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-2">Service videos (optional · maximum 20 minutes each)</label>
+          <label className="block text-[10px] font-bold text-gray-600 dark:text-gray-400 mb-2">Service videos (optional · maximum 3 minutes each)</label>
           <button type="button" onClick={() => videoRef.current?.click()} className="w-full p-3 rounded-lg border-2 border-dashed border-gray-300 dark:border-darkline text-[11px] text-gray-500 flex items-center justify-center gap-2">
             <Upload size={13} /> Add service video
           </button>
