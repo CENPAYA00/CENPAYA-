@@ -333,7 +333,11 @@ export async function handleAdminRoutes(
   }
 
   if (path === "/api/admin/reports" && method === "GET") {
-    if (!user || !["owner","super_admin"].includes(user.role)) return fail("Admin access required",403);
+    if (!user) return fail("Authentication required",401);
+    const reportAccess = await getTeamTaskContext(env,user);
+    const canReviewReports = reportAccess.isAdmin ||
+      (["vice_admin","support_agent","staff_member"].includes(reportAccess.role) && reportAccess.permissions.includes("can_review_reports"));
+    if (!canReviewReports) return fail("Report review permission required",403);
     const url = new URL(request.url);
     const requested = url.searchParams.get("status") || "open";
     const status = requested === "open" ? "pending" : requested;
@@ -371,7 +375,11 @@ export async function handleAdminRoutes(
 
   const reportAction = path.match(/^\/api\/admin\/reports\/([0-9a-f-]{36})$/i);
   if (reportAction && method === "PATCH") {
-    if (!user || !["owner","super_admin"].includes(user.role)) return fail("Admin access required",403);
+    if (!user) return fail("Authentication required",401);
+    const reportAccess = await getTeamTaskContext(env,user);
+    const canReviewReports = reportAccess.isAdmin ||
+      (["vice_admin","support_agent","staff_member"].includes(reportAccess.role) && reportAccess.permissions.includes("can_review_reports"));
+    if (!canReviewReports) return fail("Report review permission required",403);
     const contentType = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
     if (contentType !== "application/json") return fail("JSON body required",415);
     const body = await request.json().catch(() => null) as Record<string, unknown> | null;
