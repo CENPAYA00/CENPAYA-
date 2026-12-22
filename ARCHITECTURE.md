@@ -8,7 +8,7 @@ Cloudflare services are infrastructure around Supabase, not alternate applicatio
 
 ## Three-Worker deployment target
 
-- `cenpaya-app` is the only public entry point. It owns social, posts, feed, chat, notifications, profiles, follows, community, marketplace, listings, order/escrow orchestration, media/video, AI, admin/moderation, staff workspace, cache and application scheduled jobs.
+- `cenpaya-app` is the only public entry point. It owns commerce marketplace/listings, profiles, buyer–seller chat, transactional notifications, order/escrow orchestration, listing media, AI, admin/moderation, staff workspace, cache and application scheduled jobs. Social feed/posts, follows, Reels, social saved folders and social notifications are deferred and their API routes are blocked.
 - `cenpaya-auth` is private. It owns signup/session exchange, OTP, email/SMS verification, password reset and verification delivery.
 - `cenpaya-supabase` is private and is the Financial Worker. It owns wallet, ledger, deposits, withdrawals, payment authorization/provider operations, subscriptions, referral relationships/rewards/withdrawals, boost charges/campaigns, financial settings and escrow settlement.
 
@@ -16,7 +16,11 @@ The App Worker calls Auth and Financial through private Cloudflare Service Bindi
 
 ## Application source modules
 
-The existing domain source modules are retained under the former Commerce, Social and Platform source paths and imported directly by `cenpaya-app`. Those paths are source libraries only: their old Worker entrypoints, Wrangler configs and deployment packages have been removed. They must not be deployed as separate Workers.
+The existing domain source modules are retained under the former Commerce, Social and Platform source paths. Only active commerce, profile, chat, media, AI and platform modules are imported by `cenpaya-app`; retired social page and handler modules remain in Git but are not active routes. Those paths are source libraries only: their old Worker entrypoints, Wrangler configs and deployment packages have been removed. They must not be deployed as separate Workers.
+
+## Retired social product surfaces
+
+Social feed/posts, comments/reactions, follows, Reels, social saved folders, coupons and social notifications are deferred from the commerce launch. Frontend paths redirect to Marketplace and the App Worker returns 404 for retired social APIs. Source files and historical data are preserved; no social data or schema is deleted. Seller listing/service boosts remain active commerce functionality.
 
 ## Identity and financial security
 
