@@ -6,8 +6,12 @@ Source of truth: `workers/cenpaya-app/src/routes.ts` and its route tests. `cenpa
 |---|---|
 | `cenpaya-auth` | `/api/auth/*`, `/api/session/*`; registration/login session exchange, email and SMS verification |
 | `cenpaya-supabase` (Financial) | All financial `/api/v1/*` APIs except application-owned order/escrow orchestration: wallet, ledger, checkout, payment methods/providers, subscriptions, referrals/rewards/withdrawals, boosts/campaigns, financial profile and staff financial permissions |
-| `cenpaya-app` | Social, posts, feed, chat, notifications, profiles, follows, community, marketplace/listings, order/escrow orchestration, media/video, AI, admin/moderation, staff workspace, cache and scheduled application jobs |
+| `cenpaya-app` | Commerce marketplace/listings, profiles, buyer–seller chat, transactional notifications, order/escrow orchestration, listing media, AI, admin/moderation, staff workspace, cache and scheduled application jobs. Retired social APIs return 404. |
 | unmatched paths | JSON 404 from `cenpaya-app`; no legacy API fallback |
+
+## Retired product surfaces
+
+Social feed/posts, comments/reactions, follows, Reels, social saved folders, coupons and social notifications are not active launch routes. Their source is retained for future review, but the App Worker blocks their API paths. Listing/service promotion remains commerce functionality and is still routed through Financial.
 
 ## Cross-domain ownership
 
