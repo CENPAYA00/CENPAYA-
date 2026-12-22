@@ -55,7 +55,7 @@ export default function AdminFeatures() {
     }
 
     // Voice/video controls use the separate Supabase Worker. Their availability
-    // must not prevent Owner/Super Admin from managing Supabase-backed feature flags.
+    // must not prevent Owner/Admin from managing Supabase-backed feature flags.
     try {
       const [callsResult, videoResult] = await Promise.all([
         supabaseWorkerRequest<{ data: AssistanceStatus }>('/api/v1/admin/rpc/admin_call_status', {
@@ -201,7 +201,7 @@ export default function AdminFeatures() {
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
           <h2 className="text-2xl font-bold text-navy dark:text-white">Feature controls</h2>
-          <p className="text-xs text-gray-500 mt-1">Owner and Super Admin controls for platform-wide feature availability.</p>
+          <p className="text-xs text-gray-500 mt-1">Owner and Admin controls for platform-wide feature availability.</p>
         </div>
         <button onClick={() => void load()} disabled={!!saving} aria-label="Refresh feature controls" className="p-2 rounded-xl border border-gray-200 dark:border-darkline text-gray-600 dark:text-gray-300">
           <RefreshCw size={17} />
