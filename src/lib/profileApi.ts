@@ -4,25 +4,14 @@ import { getMyMarketplaceListings } from './marketplaceDirect';
 import { compressImage } from '../utils/compressImage';
 
 export async function loadProfileData(currentUser: any) {
-  const [postsResult, listingsResult, servicesResult, socialResult] = await Promise.all([
-    supabaseApiRequest<{ data: any[] }>('/api/posts/mine').catch(() => ({ data: [] as any[] })),
+  const [listingsResult, servicesResult] = await Promise.all([
     getMyMarketplaceListings(currentUser.id, 'products').then(data => ({ data })).catch(() => ({ data: [] as any[] })),
     getMyMarketplaceListings(currentUser.id, 'services').then(data => ({ data })).catch(() => ({ data: [] as any[] })),
-    supabaseApiRequest<{ data: any }>('/api/me/social-summary').catch(() => ({ data: {} as any })),
   ]);
 
   return {
-    posts: (postsResult.data || []).map((post: any) => ({
-      ...post,
-      user_id: post.author_id || post.user_id,
-      username: currentUser.username,
-    })),
     listings: listingsResult.data || [],
     services: servicesResult.data || [],
-    followerCount: socialResult.data?.followers_count || currentUser.followers_count || 0,
-    followingCount: socialResult.data?.following_count || 0,
-    likedPostIds: socialResult.data?.liked_post_ids || [],
-    savedPostIds: socialResult.data?.saved_post_ids || [],
   };
 }
 
