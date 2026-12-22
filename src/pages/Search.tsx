@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Search as SearchIcon, X, Clock, User as UserIcon, Store, Briefcase, FileText } from 'lucide-react';
+import { ArrowLeft, Search as SearchIcon, X, Clock, Store, Briefcase } from 'lucide-react';
 import { supabaseApiRequest } from '../lib/supabaseApi';
-import { getCachedUser } from '../lib/cache';
 import DemoBadge from '../components/DemoBadge';
 
-type Context = 'home' | 'market' | 'services';
-type ResultKind = 'post' | 'listing' | 'service';
+type Context = 'market' | 'services';
+type ResultKind = 'listing' | 'service';
 type Result = {
   id: string;
   kind: ResultKind;
@@ -23,17 +22,16 @@ const MAX_RECENT = 8;
 export default function Search() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const contextParam = (params.get('context') || 'home') as Context;
+  const requestedContext = params.get('context');
+  const contextParam: Context = requestedContext === 'services' ? 'services' : 'market';
   const [context, setContext] = useState<Context>(contextParam);
 
   const [query, setQuery] = useState(params.get('q') || '');
   const [debounced, setDebounced] = useState('');
   const [results, setResults] = useState<Result[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
-  const [people, setPeople] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [meId, setMeId] = useState<string | null>(null);
 
   useEffect(() => { setContext(contextParam); setQuery(params.get('q') || ''); }, [contextParam, params]);
 
@@ -42,22 +40,6 @@ export default function Search() {
       const raw = localStorage.getItem(RECENT_KEY);
       if (raw) setRecent(JSON.parse(raw));
     } catch {}
-  }, []);
-
-  useEffect(() => {
-    const load = async () => {
-      const me = await getCachedUser();
-      setMeId(me?.id || null);
-
-      try {
-        const { data } = await supabaseApiRequest<{ data: any[] }>('/api/profiles/suggestions');
-        setPeople((data || []).filter((u: any) => u.id !== me?.id).slice(0, 8));
-      } catch (error) {
-        console.warn('Could not load Supabase profile suggestions:', error);
-        setPeople([]);
-      }
-    };
-    load();
   }, []);
 
   useEffect(() => {
@@ -76,7 +58,7 @@ export default function Search() {
       setLoading(true);
       setSearchError('');
       try {
-        const type = context === 'home' ? 'home' : context === 'market' ? 'market' : 'services';
+        const type = context;
         const { data } = await supabaseApiRequest<{ data: Result[] }>(
           `/api/search?q=${encodeURIComponent(debounced)}&type=${type}&limit=40`
         );
@@ -121,25 +103,17 @@ export default function Search() {
 
   const openResult = (r: Result) => {
     saveRecent(debounced || query);
-    if (r.kind === 'post') navigate(`/post/${r.id}`);
-    else if (r.kind === 'listing') navigate(`/listing/${r.id}`);
+    if (r.kind === 'listing') navigate(`/listing/${r.id}`);
     else navigate(`/service/${r.id}`);
   };
 
-  const openPerson = (u: any) => {
-    navigate(`/seller/${u.id}`);
-  };
-
   const contextLabel = useMemo(() => {
-    if (context === 'home') return 'Posts';
-    if (context === 'market') return 'Marketplace';
-    return 'Freelance Services';
+    return context === 'market' ? 'Marketplace' : 'Freelance Services';
   }, [context]);
 
   const tabs: { key: Context; label: string }[] = [
-    { key: 'home', label: 'Posts' },
-    { key: 'market', label: 'Market' },
-    { key: 'services', label: 'Services' },
+    { key: 'market', label: 'Marketplace' },
+    { key: 'services', label: 'Freelance' },
   ];
 
   return (
@@ -226,8 +200,6 @@ export default function Search() {
                 <div className="w-12 h-12 rounded-lg bg-gray-100 dark:bg-darkbg shrink-0 flex items-center justify-center overflow-hidden">
                   {r.cover ? (
                     <img src={r.cover} alt="" className="w-full h-full object-cover" />
-                  ) : r.kind === 'post' ? (
-                    <FileText size={18} className="text-gray-400" />
                   ) : r.kind === 'listing' ? (
                     <Store size={18} className="text-gray-400" />
                   ) : (
@@ -285,52 +257,12 @@ export default function Search() {
               </div>
             )}
 
-            {people.length > 0 && (
-              <div>
-                <p className="text-[11px] font-bold text-navy dark:text-white mb-2">People you may know</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {people.map(u => (
-                    <button
-                      key={u.id}
-                      onClick={() => openPerson(u)}
-                      className="bg-white dark:bg-darkcard rounded-xl overflow-hidden shadow-sm text-left cursor-pointer"
-                    >
-                      <div className="h-28 bg-gradient-to-br from-brand to-brand-dark flex items-center justify-center overflow-hidden">
-                        {u.avatar_url ? (
-                          <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-white font-black text-3xl">
-                            {u.username?.[0]?.toUpperCase() || 'U'}
-                          </span>
-                        )}
-                      </div>
-                      <div className="p-2">
-                        <div className="flex items-center gap-1">
-                          <UserIcon size={10} className="text-accent shrink-0" />
-                          <p className="text-[11px] font-bold text-navy dark:text-white truncate">
-                            @{u.username}
-                          </p>
-                        </div>
-                        {(u.occupation || u.city) && (
-                          <p className="text-[9px] text-gray-500 truncate mt-0.5">
-                            {u.occupation || u.city}
-                          </p>
-                        )}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {recent.length === 0 && people.length === 0 && (
+            {recent.length === 0 && (
               <div className="text-center py-12">
                 <SearchIcon size={32} className="mx-auto text-gray-400 mb-3" />
                 <p className="text-[11px] font-bold text-navy dark:text-white">Start searching</p>
                 <p className="text-[10px] text-gray-500 mt-1">
-                  {context === 'home' ? 'Try a user, post, or keyword.' : 
-                   context === 'market' ? 'Try a product, brand, or seller.' : 
-                   'Try a service, skill, or freelancer.'}
+                  {context === 'market' ? 'Try a product, brand, or seller.' : 'Try a service, skill, or freelancer.'}
                 </p>
               </div>
             )}
