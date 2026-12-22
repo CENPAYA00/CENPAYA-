@@ -71,7 +71,7 @@ export async function handleTeamWorkspaceRoutes(request:Request,env:Env,{path,me
   await ensureGeneralRoom(env.DB,user!.id);
   const rows=await env.DB.prepare(`SELECT u.id,u.username,u.role
    FROM users u WHERE u.banned=0 AND u.deleted_at IS NULL AND (
-    u.role IN ('owner','super_admin','vice_admin','support_agent','staff_member')
+    u.role IN ('super_admin')
     OR EXISTS(SELECT 1 FROM team_workspace_members tw WHERE tw.user_id=u.id AND tw.status='active')
     OR EXISTS(SELECT 1 FROM staff_workspace_members sw WHERE sw.user_id=u.id AND sw.is_active=1)
    ) ORDER BY u.username LIMIT 300`).all();
