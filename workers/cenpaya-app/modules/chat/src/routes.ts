@@ -57,7 +57,7 @@ export async function handleChatRoutes(request:Request,env:Env,context:RouteCont
     try{
       await env.DB.batch([
         env.DB.prepare("INSERT INTO chat_threads(id,thread_type,direct_key,created_by,listing_id,listing_snapshot) VALUES(?,'direct',?,?,?,?)").bind(id,directKey,user.id,listingId||null,listingSnapshot?JSON.stringify(listingSnapshot):null),
-        env.DB.prepare("INSERT INTO chat_thread_members(thread_id,user_id,role,joined_at,chat_theme) VALUES(?,?, 'member',${NOW},'emerald'),(?,?, 'member',${NOW},'emerald')").bind(id,user.id,id,other)
+        env.DB.prepare(`INSERT INTO chat_thread_members(thread_id,user_id,role,joined_at,chat_theme) VALUES(?,?, 'member',${NOW},'emerald'),(?,?, 'member',${NOW},'emerald')`).bind(id,user.id,id,other)
       ]);
       return json({success:true,id,listing_id:listingId||null},201);
     }catch{
