@@ -92,63 +92,32 @@ export default function Settings() {
         />
       </div>
 
-      <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden mb-3">
-        <p className="px-3 pt-3 pb-2 text-[9px] uppercase tracking-widest text-gray-400 font-bold flex items-center gap-1">
-          <Languages size={10} /> Preferred language
-        </p>
-        <div className="px-3 pb-3 flex gap-2">
-          <button
-            onClick={() => setLang('en')}
-            className={`flex-1 p-3 rounded-xl border-2 text-[11px] font-bold cursor-pointer ${
-              lang === 'en' ? 'border-accent bg-accent/5 text-accent' : 'border-gray-200 dark:border-darkline text-navy dark:text-white'
-            }`}
-          >
-            English
-          </button>
-          <button
-            onClick={() => setLang('fr')}
-            className={`flex-1 p-3 rounded-xl border-2 text-[11px] font-bold cursor-pointer ${
-              lang === 'fr' ? 'border-accent bg-accent/5 text-accent' : 'border-gray-200 dark:border-darkline text-navy dark:text-white'
-            }`}
-          >
-            Français
-          </button>
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden mb-3">
-        <p className="px-3 pt-3 pb-2 text-[9px] uppercase tracking-widest text-gray-400 font-bold flex items-center gap-1">
-          <Settings2 size={10} /> Appearance
-        </p>
-        <div className="px-3 pb-3 flex gap-2">
-          <button
-            onClick={() => setTheme('light')}
-            className={`flex-1 p-3 rounded-xl border-2 flex items-center justify-center gap-2 cursor-pointer ${
-              theme === 'light' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'
-            }`}
-          >
-            <Sun size={16} className={theme === 'light' ? 'text-accent' : 'text-gray-400'} />
-            <span className="text-[10px] font-bold text-navy dark:text-white">Light</span>
-          </button>
-          <button
-            onClick={() => setTheme('dark')}
-            className={`flex-1 p-3 rounded-xl border-2 flex items-center justify-center gap-2 cursor-pointer ${
-              theme === 'dark' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'
-            }`}
-          >
-            <Moon size={16} className={theme === 'dark' ? 'text-accent' : 'text-gray-400'} />
-            <span className="text-[10px] font-bold text-navy dark:text-white">Dark</span>
-          </button>
-        </div>
-      </div>
-
-      <SoundToggle />
-
       {filtered.map(section => (
         <div key={section.label} className="bg-white dark:bg-darkcard rounded-2xl shadow-sm overflow-hidden mb-3">
           <p className="px-3 pt-3 pb-1 text-[9px] uppercase tracking-widest text-gray-400 font-bold">
             {section.label}
           </p>
+          {section.label === 'Country & Language' && (
+            <div className="px-3 pb-3">
+              <p className="text-[10px] text-gray-500 mb-2 flex items-center gap-1"><Languages size={11} /> Preferred language</p>
+              <div className="flex gap-2 mb-3">
+                <button onClick={() => setLang('en')} className={`flex-1 p-2.5 rounded-xl border-2 text-[11px] font-bold cursor-pointer ${lang === 'en' ? 'border-accent bg-accent/5 text-accent' : 'border-gray-200 dark:border-darkline text-navy dark:text-white'}`}>English</button>
+                <button onClick={() => setLang('fr')} className={`flex-1 p-2.5 rounded-xl border-2 text-[11px] font-bold cursor-pointer ${lang === 'fr' ? 'border-accent bg-accent/5 text-accent' : 'border-gray-200 dark:border-darkline text-navy dark:text-white'}`}>Français</button>
+              </div>
+              <div className="border-t border-gray-100 dark:border-darkline pt-3">
+                <p className="text-[10px] text-gray-500 mb-2 flex items-center gap-1"><Settings2 size={11} /> Appearance</p>
+                <div className="flex gap-2">
+                  <button onClick={() => setTheme('light')} className={`flex-1 p-2.5 rounded-xl border-2 flex items-center justify-center gap-2 cursor-pointer ${theme === 'light' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'}`}>
+                    <Sun size={15} className={theme === 'light' ? 'text-accent' : 'text-gray-400'} /><span className="text-[10px] font-bold text-navy dark:text-white">Light</span>
+                  </button>
+                  <button onClick={() => setTheme('dark')} className={`flex-1 p-2.5 rounded-xl border-2 flex items-center justify-center gap-2 cursor-pointer ${theme === 'dark' ? 'border-accent bg-accent/5' : 'border-gray-200 dark:border-darkline'}`}>
+                    <Moon size={15} className={theme === 'dark' ? 'text-accent' : 'text-gray-400'} /><span className="text-[10px] font-bold text-navy dark:text-white">Dark</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {section.items.map((item, index) => (
             <button
               key={item.path}
