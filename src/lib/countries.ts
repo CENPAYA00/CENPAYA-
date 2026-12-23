@@ -36,14 +36,14 @@ const CAMEROON_CITIES: Record<string, string[]> = {
   West: ['Bafoussam', 'Dschang', 'Mbouda', 'Foumban', 'Bandjoun', 'Bangangté'],
 };
 
-export async function listCountries(): Promise<SupportedCountry[]> {
+export async function listCountries(includeInactive = false): Promise<SupportedCountry[]> {
   let rows: SupportedCountry[] = [];
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('supported_countries')
-      .select('country_iso, country_code:country_iso, code, name, phone_prefix, currency_code, currency_value_in_xaf, flag_emoji, regions, enabled_methods, is_active')
-      .eq('is_active', true)
-      .order('name');
+      .select('country_iso, country_code:country_iso, code, name, phone_prefix, currency_code, currency_value_in_xaf, flag_emoji, regions, enabled_methods, is_active');
+    if (!includeInactive) query = query.eq('is_active', true) as typeof query;
+    const { data, error } = await query.order('name');
     if (error) throw error;
     rows = (data ?? []).map((country: any) => ({ ...country, status: country.is_active ? 'active' : 'inactive' })) as SupportedCountry[];
   } catch (error) {
