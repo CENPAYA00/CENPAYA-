@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Store, ChevronRight } from 'lucide-react';
 import { supabaseGetCurrentUser } from '../lib/supabaseApi';
-import { getCachedUser, clearCache } from '../lib/cache';
+import { clearCache } from '../lib/cache';
 import { useI18n } from '../contexts/i18n';
 import ProfileHeader from '../components/ProfileHeader';
 import { loadProfileData, uploadProfileMedia } from '../lib/profileApi';
