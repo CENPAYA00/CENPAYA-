@@ -36,23 +36,20 @@ const CAMEROON_CITIES: Record<string, string[]> = {
   West: ['Bafoussam', 'Dschang', 'Mbouda', 'Foumban', 'Bandjoun', 'Bangangté'],
 };
 
-export async function listCountries(includeInactive = false): Promise<SupportedCountry[]> {
+export async function listCountries(): Promise<SupportedCountry[]> {
   let rows: SupportedCountry[] = [];
   try {
     let query = supabase
       .from('supported_countries')
       .select('country_iso, country_code:country_iso, code, name, phone_prefix, currency_code, currency_value_in_xaf, flag_emoji, regions, enabled_methods, is_active');
-    if (!includeInactive) query = query.eq('is_active', true) as typeof query;
-    const { data, error } = await query.order('name');
+    const { data, error } = await query.eq('is_active', true).order('name');
     if (error) throw error;
     rows = (data ?? []).map((country: any) => ({ ...country, status: country.is_active ? 'active' : 'inactive' })) as SupportedCountry[];
   } catch (error) {
     console.warn('[CenPaya] Supported country lookup failed; using Cameroon fallback.', error);
   }
-  if (!rows.some(country => (country.country_iso || country.country_code || country.code)?.toUpperCase() === 'CM')) {
-    rows = [CAMEROON, ...rows];
-  }
-  return rows;
+  const cameroon = rows.find(country => (country.country_iso || country.country_code || country.code)?.toUpperCase() === 'CM');
+  return [cameroon || CAMEROON];
 }
 
 export function getCountryCities(country: SupportedCountry, region: string): string[] {
