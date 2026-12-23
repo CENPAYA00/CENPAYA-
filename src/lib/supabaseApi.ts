@@ -118,8 +118,15 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const getRequestToken = (force = false) => financialRequest
     ? refreshSupabaseSession(force)
     : force ? refreshCenPayaGatewaySession(true) : sessionToken || refreshCenPayaGatewaySession();
+  // Profile writes must not reuse an old exchanged Worker session. They often happen
+  // after a long editing/upload flow, when the in-memory API session may have expired.
+  const profileWrite = !financialRequest && (
+    (normalizedPath === '/api/me/profile' && options.method?.toUpperCase() === 'PATCH') ||
+    (normalizedPath === '/api/me/personal-details' && options.method?.toUpperCase() === 'PATCH') ||
+    (normalizedPath === '/api/me/media' && options.method?.toUpperCase() === 'POST')
+  );
   if (!headers.has('Authorization')) {
-    const token = await getRequestToken();
+    const token = await getRequestToken(profileWrite);
     if (token) headers.set('Authorization', `Bearer ${token}`);
   }
   const send = async () => {
