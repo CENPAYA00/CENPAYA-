@@ -123,13 +123,6 @@ export async function supabaseApiRequest<T>(path: string, options: RequestInit =
   const getRequestToken = (force = false) => financialRequest
     ? refreshSupabaseSession(force)
     : force ? refreshCenPayaGatewaySession(true) : sessionToken || refreshCenPayaGatewaySession();
-  // Profile writes must not reuse an old exchanged Worker session. They often happen
-  // after a long editing/upload flow, when the in-memory API session may have expired.
-  const profileWrite = !financialRequest && (
-    (normalizedPath === '/api/me/profile' && options.method?.toUpperCase() === 'PATCH') ||
-    (normalizedPath === '/api/me/personal-details' && options.method?.toUpperCase() === 'PATCH') ||
-    (normalizedPath === '/api/me/media' && options.method?.toUpperCase() === 'POST')
-  );
   if (!headers.has('Authorization')) {
     const token = await getRequestToken(profileWrite);
     if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -344,8 +337,8 @@ export async function supabaseUpdateProfile(input: Record<string, unknown>) {
   }
 
   const aliases: Record<string, string> = {
-    country_code: 'country_code',
-    preferred_language: 'preferred_language',
+    country_code: 'country_iso',
+    preferred_language: 'preferred_lang',
   };
   const allowed = [
     'username', 'display_name', 'bio', 'country_iso', 'country_code', 'gender',
@@ -353,16 +346,17 @@ export async function supabaseUpdateProfile(input: Record<string, unknown>) {
     'occupation', 'preferred_lang', 'preferred_language', 'onboarding_completed',
     'profile_visibility',
   ];
-  const patch: Record<string, unknown> = {};
+  const changes: Record<string, unknown> = {};
   for (const key of allowed) {
-    if (Object.prototype.hasOwnProperty.call(input, key)) patch[aliases[key] || key] = input[key];
+    if (Object.prototype.hasOwnProperty.call(input, key)) changes[aliases[key] || key] = input[key];
   }
 
-  if (Object.keys(patch).length) {
-    await supabaseApiRequest('/api/me/profile', {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
+  if (Object.keys(changes).length) {
+    const { data, error } = await supabase.rpc('update_my_profile', { p_changes: changes });
+    if (error) throw new Error(error.message);
+    if (data && typeof data === 'object' && (data as any).ok === false) {
+      throw new Error((data as any).error || 'Profile could not be saved');
+    }
   }
   const current = await supabaseGetCurrentUser();
   return { ...current, verification_required: Boolean(requestedPhone), verification_channel: requestedPhone ? 'sms' as const : null };
