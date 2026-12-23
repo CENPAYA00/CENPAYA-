@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Store, ChevronRight } from 'lucide-react';
-import { supabaseApiRequest } from '../lib/supabaseApi';
+import { supabaseGetCurrentUser } from '../lib/supabaseApi';
 import { getCachedUser, clearCache } from '../lib/cache';
 import { useI18n } from '../contexts/i18n';
 import ProfileHeader from '../components/ProfileHeader';
@@ -22,14 +22,7 @@ export default function Profile() {
   useEffect(() => {
     const load = async () => {
       try {
-        const cached = await getCachedUser();
-        let current = cached;
-        try {
-          const meResult = await supabaseApiRequest<{ user: any }>('/api/me');
-          current = meResult.user || current;
-        } catch (error) {
-          if (!current) throw error;
-        }
+        const { user: current } = await supabaseGetCurrentUser();
         if (!current) throw new Error('Your profile could not be loaded. Please sign in again.');
 
         const normalizedUser = {
