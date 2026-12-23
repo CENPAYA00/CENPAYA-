@@ -41,23 +41,24 @@ export default function SettingsPersonal() {
 
   useEffect(() => {
     const load = async () => {
+      // Load the country list independently. A failed profile request must not
+      // hide the Cameroon selector or make country configuration look unavailable.
+      const countryData = (await listCountries()).map((c: any) => ({
+        ...c, code: c.country_code || c.code, phone_prefix: c.phone_prefix || '',
+        flag_emoji: c.flag_emoji || '', regions: c.regions?.length ? c.regions : (c.code === 'CM' ? ['Adamawa', 'Centre', 'East', 'Far North', 'Littoral', 'North', 'Northwest', 'South', 'Southwest', 'West'] : []), cities: c.cities || {},
+      }));
+      setCountries(countryData);
+      setCountry('CM');
+
       try {
-        const [profileResult, countryResult] = await Promise.all([
-          supabaseApiRequest<{ user?: any; data?: any }>('/api/me/personal-details'),
-          listCountries().then(data => ({ data })),
-        ]);
-        const countryData = (countryResult.data || []).map((c: any) => ({
-          ...c, code: c.country_code || c.code, phone_prefix: c.phone_prefix || '',
-          flag_emoji: c.flag_emoji || '', regions: c.regions?.length ? c.regions : (c.code === 'CM' ? ['Adamawa', 'Centre', 'East', 'Far North', 'Littoral', 'North', 'Northwest', 'South', 'Southwest', 'West'] : []), cities: c.cities || {},
-        }));
-        setCountries(countryData);
+        const profileResult = await supabaseApiRequest<{ user?: any; data?: any }>('/api/me/personal-details');
         const p = profileResult.user ?? profileResult.data?.user ?? profileResult.data;
         if (p) {
           setDetails(p);
           setUsername(p.username || '');
           setBio(p.bio || '');
           setDob(p.date_of_birth || '');
-          setCountry(p.country_code || p.country_iso || 'CM');
+          setCountry('CM');
           setRegion(p.location_region || p.region || '');
           setCity(p.location_city || p.city || '');
           setOccupation(p.occupation || '');
@@ -68,8 +69,11 @@ export default function SettingsPersonal() {
             setPhoneNumber(fullPhone.replace(matchedCountry.phone_prefix, '').trim());
           } else setPhoneNumber(fullPhone.replace(/^\\+\\d+\\s?/, ''));
         }
-      } catch (error: any) { setErrorMsg(error.message || 'Could not load personal details'); }
-      finally { setLoading(false); }
+      } catch (error: any) {
+        setErrorMsg(error.message || 'Could not load personal details');
+      } finally {
+        setLoading(false);
+      }
     };
     void load();
   }, []);
