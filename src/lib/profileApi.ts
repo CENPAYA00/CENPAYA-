@@ -25,7 +25,7 @@ export async function uploadProfileMedia(userId: string, file: File, kind: 'avat
 
     const { error: uploadErr } = await supabase.storage
       .from('avatars')
-      .upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
+      .upload(path, compressed, { contentType: 'image/jpeg', upsert: false });
 
     if (uploadErr) {
       throw new Error(`Storage upload failed: ${uploadErr.message}`);
