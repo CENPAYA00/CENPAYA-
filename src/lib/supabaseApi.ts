@@ -13,6 +13,11 @@ export type SupabaseUser = {
   username: string | null;
   display_name: string;
   avatar_url?: string | null;
+  cover_url?: string | null;
+  bio?: string | null;
+  referral_code?: string | null;
+  location_city?: string | null;
+  location_region?: string | null;
   email: string | null;
   phone: string | null;
   country_iso?: string | null;
@@ -312,6 +317,12 @@ export async function supabaseGetCurrentUser(): Promise<{ user: SupabaseUser }> 
     id: data.id,
     username: data.username,
     display_name: String(metadata.display_name || data.display_name || data.username || ''),
+    avatar_url: data.avatar_url || null,
+    cover_url: data.cover_url || null,
+    bio: data.bio || null,
+    referral_code: data.referral_code || null,
+    location_city: data.location_city || data.city || null,
+    location_region: data.location_region || data.region || null,
     email: data.email || authData.user.email || null,
     phone: data.phone,
     country_iso: data.country_iso,
