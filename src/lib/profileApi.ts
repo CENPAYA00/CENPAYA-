@@ -49,15 +49,10 @@ export async function uploadProfileMedia(userId: string, file: File, kind: 'avat
     resolvedUrl = resolvedUrl || fallbackUrl;
     if (!resolvedUrl) throw new Error('Avatar was uploaded but no permanent URL was returned');
 
-    // Keep the App Worker profile mirror in sync; all screens read this profile record.
-    const synced = await supabaseApiRequest<{ user: any }>('/api/me/profile', {
-      method: 'PATCH',
-      body: JSON.stringify({ avatar_url: resolvedUrl }),
-    });
-    if (!synced?.user?.avatar_url) {
-      throw new Error('Avatar was stored but your profile could not be updated. Please try again.');
-    }
-    return synced.user.avatar_url;
+    // set_my_avatar already updates public.users atomically. Do not make a second
+    // authenticated Worker PATCH after the upload; that duplicate call can fail
+    // with an expired API session even though the avatar was saved successfully.
+    return resolvedUrl;
   }
 
   const form = new FormData();
