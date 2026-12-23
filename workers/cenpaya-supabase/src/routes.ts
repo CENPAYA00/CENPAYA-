@@ -188,6 +188,11 @@ export async function handleAuthenticatedApi(
     path === "/api/v1/admin/gains/withdraw-to-wallet" ||
     path === "/api/v1/admin/gateway-credentials" ||
     path === "/api/v1/admin/gateway-credentials/remove" ||
+    // These admin-password endpoints protect financial administration and are
+    // intentionally served by this Worker; keep them inside its explicit allowlist.
+    path === "/api/v1/admin/security/password/status" ||
+    path === "/api/v1/admin/security/password/verify" ||
+    path === "/api/v1/admin/security/password" ||
     /^\/api\/v1\/admin\/disputes\/[0-9a-f-]{36}\/resolve$/i.test(path) ||
     /^\/api\/v1\/admin\/rpc\/(admin_available_gains|admin_gains_breakdown|admin_list_ledger|admin_list_open_escrows|admin_list_providers|admin_money_circulation|admin_money_circulation_full|admin_remove_gateway_credentials|admin_set_gateway_credentials|admin_set_app_setting|admin_set_provider_active|admin_toggle_payment_method|admin_update_region)$/i.test(path);
   if (!financialPath) return failure("not_found", 404, headers);
