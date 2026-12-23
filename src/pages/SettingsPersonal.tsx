@@ -124,7 +124,6 @@ export default function SettingsPersonal() {
       }
       if (fullPhone !== details?.phone && fullPhone) {
         await supabaseStartPhoneVerification(fullPhone.replace(/[^0-9+]/g, ''));
-        setErrorMsg('Profile saved. A phone verification code has been sent; your phone number changes only after verification.');
       }
       setSuccessMsg(fullPhone !== details?.phone ? '✓ Profile saved. Verify your new phone number to complete the change.' : '✓ Saved');
       setDetails((current: any) => ({ ...current, username, bio, country_iso: country, country_code: country, location_region: region, location_city: city, occupation, date_of_birth: dob || null }));
