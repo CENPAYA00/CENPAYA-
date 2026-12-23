@@ -1,4 +1,3 @@
-import { supabaseApiRequest } from './supabaseApi';
 import { supabase } from './supabase';
 import { getMyMarketplaceListings } from './marketplaceDirect';
 import { compressImage } from '../utils/compressImage';
@@ -55,13 +54,17 @@ export async function uploadProfileMedia(userId: string, file: File, kind: 'avat
     return resolvedUrl;
   }
 
-  const form = new FormData();
-  form.append('file', compressed, compressed.name || 'cover.jpg');
-  form.append('kind', kind);
-  const result = await supabaseApiRequest<{ url: string }>('/api/me/media', {
-    method: 'POST',
-    body: form,
-  });
-  if (!result?.url) throw new Error('Cover upload failed: no URL returned');
-  return result.url;
-        }
+  const path = `${userId}/cover-${Date.now()}.jpg`;
+  const { error: uploadErr } = await supabase.storage
+    .from('avatars')
+    .upload(path, compressed, { contentType: 'image/jpeg', upsert: false });
+  if (uploadErr) throw new Error(`Storage upload failed: ${uploadErr.message}`);
+
+  const { data: rpcData, error: rpcErr } = await (supabase as any).rpc('set_my_cover', { p_path: path });
+  if (rpcErr) throw new Error(`Cover could not be saved to your profile: ${rpcErr.message}`);
+
+  const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(path);
+  const resolvedUrl = (typeof rpcData === 'string' ? rpcData : (rpcData as any)?.url || (rpcData as any)?.cover_url) || publicUrlData?.publicUrl;
+  if (!resolvedUrl) throw new Error('Cover was uploaded but no permanent URL was returned');
+  return resolvedUrl;
+}
