@@ -24,12 +24,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   useEffect(() => {
     const load = async () => {
       try {
-        const { user: cachedUser } = await supabaseGetCurrentUser();
-        let user = cachedUser;
-        try {
-          const current = await supabaseApiRequest<{ user: any }>('/api/me');
-          user = current.user || cachedUser;
-        } catch { /* Keep the authenticated cached profile if the profile endpoint is temporarily unavailable. */ }
+        const { user } = await supabaseGetCurrentUser();
         let role = ['super_admin', 'owner'].includes(String(user.role || '').toLowerCase()) ? 'super_admin' : '';
         if (role !== 'super_admin') {
           try {
@@ -50,13 +45,8 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           console.error("Wallet load error", e);
         }
 
-        // Fetch Referral Code
-        try {
-          const refRes = await supabaseApiRequest<{ data: { referral_code: string } }>('/api/v1/referrals');
-          setReferralCode(refRes.data?.referral_code);
-        } catch (e) {
-          console.error("Referral load error", e);
-        }
+        // Referral code and role come from the same authenticated users row.
+        setReferralCode(user.referral_code || null);
 
       } catch (error) { 
         console.error("Sidebar user load error", error);
