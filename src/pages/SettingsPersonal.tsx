@@ -44,7 +44,7 @@ export default function SettingsPersonal() {
       try {
         const [profileResult, countryResult] = await Promise.all([
           supabaseApiRequest<{ user?: any; data?: any }>('/api/me/personal-details'),
-          listCountries().then(data => ({ data })),
+          listCountries(true).then(data => ({ data })),
         ]);
         const countryData = (countryResult.data || []).map((c: any) => ({
           ...c, code: c.country_code || c.code, phone_prefix: c.phone_prefix || '',
