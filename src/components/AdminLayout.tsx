@@ -33,7 +33,7 @@ export default function AdminLayout() {
 
       // Supabase Auth and the Supabase users profile are the account authority.
       const role = user.role || '';
-      if (role !== 'super_admin') {
+      if (!['super_admin', 'owner'].includes(String(role).toLowerCase())) {
         if (!cancelled) navigate('/home');
         return;
       }
