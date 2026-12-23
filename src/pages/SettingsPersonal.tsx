@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { listCountries, getCountryCities } from '../lib/countries';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, User, Mail, Phone, MapPin, Info, Crown, Calendar } from 'lucide-react';
-import { supabaseApiRequest } from '../lib/supabaseApi';
+import { supabaseGetCurrentUser, supabaseStartPhoneVerification } from '../lib/supabaseApi';
+import { supabase } from '../lib/supabase';
 import Select from '../components/Select';
 import DobPicker from '../components/DobPicker';
 import PhoneInput from '../components/PhoneInput';
@@ -51,8 +52,7 @@ export default function SettingsPersonal() {
       setCountry('CM');
 
       try {
-        const profileResult = await supabaseApiRequest<{ user?: any; data?: any }>('/api/me/personal-details');
-        const p = profileResult.user ?? profileResult.data?.user ?? profileResult.data;
+        const { user: p } = await supabaseGetCurrentUser();
         if (p) {
           setDetails(p);
           setUsername(p.username || '');
@@ -108,21 +108,26 @@ export default function SettingsPersonal() {
     setSuccessMsg('');
     const fullPhone = phoneNumber.trim() ? `${phonePrefix} ${phoneNumber.trim()}` : null;
     try {
-      await supabaseApiRequest('/api/me/profile', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          username: username !== details?.username ? username : undefined,
-          phone: fullPhone !== details?.phone ? fullPhone : undefined,
-          bio: bio !== details?.bio ? bio : undefined,
-          country_iso: country !== (details?.country_code || details?.country_iso) ? country : undefined,
-          location_region: region !== (details?.location_region || details?.region) ? region : undefined,
-          location_city: city !== (details?.location_city || details?.city) ? city : undefined,
-          occupation: occupation !== details?.occupation ? occupation : undefined,
-          date_of_birth: dob !== details?.date_of_birth ? (dob || null) : undefined,
-        }),
-      });
-      setSuccessMsg('✓ Saved');
-      setDetails((current: any) => ({ ...current, username, phone: fullPhone, bio, country_iso: country, country_code: country, location_region: region, location_city: city, occupation, date_of_birth: dob || null }));
+      const changes: Record<string, unknown> = {
+        username: username !== details?.username ? username : undefined,
+        bio: bio !== details?.bio ? bio : undefined,
+        country_iso: country,
+        location_region: region !== (details?.location_region || details?.region) ? region : undefined,
+        location_city: city !== (details?.location_city || details?.city) ? city : undefined,
+        occupation: occupation !== details?.occupation ? occupation : undefined,
+        date_of_birth: dob !== details?.date_of_birth ? (dob || null) : undefined,
+      };
+      const { data: savedProfile, error: profileError } = await supabase.rpc('update_my_profile', { p_changes: changes });
+      if (profileError) throw new Error(profileError.message);
+      if (savedProfile && typeof savedProfile === 'object' && (savedProfile as any).ok === false) {
+        throw new Error((savedProfile as any).error || 'Profile could not be saved');
+      }
+      if (fullPhone !== details?.phone && fullPhone) {
+        await supabaseStartPhoneVerification(fullPhone.replace(/[^0-9+]/g, ''));
+        setErrorMsg('Profile saved. A phone verification code has been sent; your phone number changes only after verification.');
+      }
+      setSuccessMsg(fullPhone !== details?.phone ? '✓ Profile saved. Verify your new phone number to complete the change.' : '✓ Saved');
+      setDetails((current: any) => ({ ...current, username, bio, country_iso: country, country_code: country, location_region: region, location_city: city, occupation, date_of_birth: dob || null }));
       setTimeout(() => setSuccessMsg(''), 2000);
     } catch (error: any) { setErrorMsg(error.message || 'Save failed'); }
     finally { setSaving(false); }
